@@ -1,0 +1,226 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-primary-color: #ffffff;
+  --color-background-color: #fbfbfa;
+  --color-secondary-color: #1668d6;
+  --color-base-color: #0f172a;
+  --color-secondbase-color: #0f52ac;
+  --color-third-color: #1668d6;
+  --color-highlight: #5e6062;
+  --color-input-color: #f4f4f2;
+  --color-error: #e53935;
+  --color-success: #11c186;
+  --color-warning: #ffa500;
+}
+
+html,
+body {
+  font-family: "Figtree", sans-serif;
+  scroll-behavior: smooth;
+  background-color: #fbfbfa;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(45deg, #1668d6, #1668d6);
+  margin-left: 2px;
+  margin-right: 2px;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: #ffffff;
+}
+th {
+  border-bottom: 0px solid #0a0a08 !important;
+}
+
+.swiper-pagination-bullet {
+  width: 15px !important;
+  height: 15px !important;
+  background-color: #170c28 !important;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.active {
+  color: #f9f9f9 !important;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* :root (light mode) */
+:root {
+  --radius: 0.625rem;
+
+  /* Background & Foreground Colors */
+  --background: #ffffff; /* Updated */
+  --foreground: #170c28; /* Updated */
+
+  /* Card Colors */
+  --card: #ffffff; /* Updated */
+  --card-foreground: #170c28; /* Updated */
+
+  /* Popover Colors */
+  --popover: #ffffff; /* Updated */
+  --popover-foreground: #170c28; /* Updated */
+
+  /* Primary and Secondary Colors */
+  --primary: #170c28; /* Updated */
+  --primary-foreground: #ffffff; /* Updated */
+  --secondary: #170c28; /* Updated */
+  --secondary-foreground: #ffffff; /* Updated */
+
+  /* Muted Colors */
+  --muted: #efefef; /* Updated */
+  --muted-foreground: #170c28; /* Updated */
+
+  /* Accent Colors */
+  --accent: #efefef; /* Updated */
+  --accent-foreground: #170c28; /* Updated */
+
+  /* Destructive Colors */
+  --destructive: #e53935; /* Updated */
+
+  /* Border Colors */
+  --border: #efefef; /* Updated */
+
+  /* Input Colors */
+  --input: #efefef; /* Updated */
+
+  /* Ring Colors */
+  --ring: #170c28; /* Updated */
+
+  /* Chart Colors */
+  --chart-1: #170c28; /* Updated */
+  --chart-2: #170c28; /* Updated */
+  --chart-3: #00c566; /* Updated */
+  --chart-4: #facc15; /* Updated */
+  --chart-5: #170c28; /* Updated */
+
+  /* Sidebar Colors */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3a3b40;
+  --sidebar-primary: #1668d6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef4fd;
+  --sidebar-accent-foreground: #1668d6;
+  --sidebar-border: #e8e8e4;
+  --sidebar-ring: #1668d6;
+}
+
+/* .dark (dark mode) */
+.dark {
+  --background: #170c28; /* Updated */
+  --foreground: #ffffff; /* Updated */
+
+  /* Card Colors */
+  --card: #170c28; /* Updated */
+  --card-foreground: #ffffff; /* Updated */
+
+  /* Popover Colors */
+  --popover: #170c28; /* Updated */
+  --popover-foreground: #ffffff; /* Updated */
+
+  /* Primary and Secondary Colors */
+  --primary: #170c28; /* Updated */
+  --primary-foreground: #ffffff; /* Updated */
+  --secondary: #170c28; /* Updated */
+  --secondary-foreground: #ffffff; /* Updated */
+
+  /* Muted Colors */
+  --muted: #efefef; /* Updated */
+  --muted-foreground: #170c28; /* Updated */
+
+  /* Accent Colors */
+  --accent: #efefef; /* Updated */
+  --accent-foreground: #170c28; /* Updated */
+
+  /* Destructive Colors */
+  --destructive: #e53935; /* Updated */
+
+  /* Border Colors */
+  --border: #170c28; /* Updated */
+
+  /* Input Colors */
+  --input: #efefef; /* Updated */
+
+  /* Ring Colors */
+  --ring: #170c28; /* Updated */
+
+  /* Chart Colors */
+  --chart-1: #170c28; /* Updated */
+  --chart-2: #170c28; /* Updated */
+  --chart-3: #00c566; /* Updated */
+  --chart-4: #facc15; /* Updated */
+  --chart-5: #170c28; /* Updated */
+
+  /* Sidebar Colors */
+  --sidebar: #170c28; /* Updated */
+  --sidebar-foreground: #ffffff; /* Updated */
+  --sidebar-primary: #170c28; /* Updated */
+  --sidebar-primary-foreground: #ffffff; /* Updated */
+  --sidebar-accent: #170c28; /* Updated */
+  --sidebar-accent-foreground: #ffffff; /* Updated */
+  --sidebar-border: #170c28; /* Updated */
+  --sidebar-ring: #170c28; /* Updated */
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
