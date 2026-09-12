@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Button } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
-import { ScrollArea, ScrollBar } from "../../scroll-area";
 
 // Define possible props for the component
 interface DateTimePickerProps {
@@ -44,8 +43,49 @@ export function ReuseTimePicker({
 
     const [selectedTime, setSelectedTime] = useState<Date | undefined>(value);
     const [timeAMPMFormat, setTimeAMPMFormat] = useState<"AM" | "PM">(getCurrentAMPM());
+    const [open, setOpen] = useState(false);
 
-    console.log("Selected Time:", selectedTime, "AM/PM:", timeAMPMFormat);
+    const popoverContentRef = useRef<HTMLDivElement>(null);
+    const hoursRef = useRef<HTMLDivElement>(null);
+    const minutesRef = useRef<HTMLDivElement>(null);
+
+    // Stop wheel and touchmove events from bubbling to document where Radix Dialog's RemoveScroll prevents scrolling
+    useEffect(() => {
+        const el = popoverContentRef.current;
+        if (!el) return;
+
+        const stopScrollPropagation = (e: Event) => {
+            e.stopPropagation();
+        };
+
+        el.addEventListener("wheel", stopScrollPropagation, { passive: false });
+        el.addEventListener("touchmove", stopScrollPropagation, { passive: false });
+
+        return () => {
+            el.removeEventListener("wheel", stopScrollPropagation);
+            el.removeEventListener("touchmove", stopScrollPropagation);
+        };
+    }, [open]);
+
+    // Scroll selected hour and minute into view when opened or changed
+    useEffect(() => {
+        if (!open) return;
+        const timer = setTimeout(() => {
+            if (hoursRef.current) {
+                const activeHour = hoursRef.current.querySelector('[data-selected="true"]');
+                if (activeHour) {
+                    (activeHour as HTMLElement).scrollIntoView({ block: "center", behavior: "auto" });
+                }
+            }
+            if (minutesRef.current) {
+                const activeMinute = minutesRef.current.querySelector('[data-selected="true"]');
+                if (activeMinute) {
+                    (activeMinute as HTMLElement).scrollIntoView({ block: "center", behavior: "auto" });
+                }
+            }
+        }, 30);
+        return () => clearTimeout(timer);
+    }, [open, selectedTime, timeAMPMFormat]);
 
     // Effect to update selectedTime if selectedDate or value prop changes
     useEffect(() => {
@@ -150,7 +190,7 @@ export function ReuseTimePicker({
     }
 
     return (
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button variant={"outline"} className="w-fit pl-3 text-left font-normal">
                     {selectedTime ? (
@@ -161,84 +201,96 @@ export function ReuseTimePicker({
                     <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-                <div className="flex flex-col sm:flex-row py-5 divide-y sm:divide-y-0 sm:divide-x">
-                    {/* ScrollArea for Hours */}
-                    <ScrollArea className="w-64 sm:w-auto h-[250px] overflow-auto">
-                        <div className="flex sm:flex-col p-2">
-                            {Array.from({ length: timeFormat === "12-hour" ? 12 : 24 }, (_, i) => i).map(
-                                (hour) => {
-                                    const displayHour = timeFormat === "12-hour" && hour === 0 ? 12 : hour;
-                                    return (
-                                        <Button
-                                            key={hour}
-                                            size="icon"
-                                            variant={
-                                                selectedTime &&
-                                                    (timeFormat === "12-hour"
-                                                        ? (selectedTime.getHours() % 12 === 0 ? 12 : selectedTime.getHours() % 12) === displayHour
-                                                        : selectedTime.getHours() === hour)
-                                                    ? "default"
-                                                    : "ghost"
-                                            }
-                                            className="sm:w-full shrink-0 aspect-square"
-                                            onClick={() => handleTimeChange("hour", displayHour.toString())}
-                                            disabled={isTimeDisabled(displayHour, 0, timeAMPMFormat, true)} // Pass AM/PM and isHourCheck=true
-                                        >
-                                            {displayHour}
-                                        </Button>
-                                    );
-                                }
-                            )}
-                        </div>
-                        <ScrollBar orientation="horizontal" className="sm:hidden" />
-                    </ScrollArea>
-                    {/* ScrollArea for Minutes */}
-                    <ScrollArea className="w-64 sm:w-auto h-[250px] overflow-auto">
-                        <div className="flex sm:flex-col p-2">
-                            {Array.from({ length: 60 }, (_, i) => i).map((minute) => {
-                                const currentHour = selectedTime ? selectedTime.getHours() : 0;
-                                const displayHour = timeFormat === "12-hour"
-                                    ? (currentHour % 12 === 0 ? 12 : currentHour % 12)
-                                    : currentHour;
-
+            <PopoverContent
+                ref={popoverContentRef}
+                className="w-auto p-0 z-50"
+                onWheel={(e) => {
+                    e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
+                }}
+                onTouchMove={(e) => {
+                    e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
+                }}
+            >
+                <div className="flex flex-row py-3 divide-x select-none">
+                    {/* Hours list */}
+                    <div
+                        ref={hoursRef}
+                        className="w-16 h-[250px] overflow-y-auto overflow-x-hidden p-1.5 flex flex-col gap-1 overscroll-contain"
+                        style={{ scrollbarWidth: "thin" }}
+                    >
+                        {Array.from({ length: timeFormat === "12-hour" ? 12 : 24 }, (_, i) => i).map(
+                            (hour) => {
+                                const displayHour = timeFormat === "12-hour" && hour === 0 ? 12 : hour;
+                                const isSelected = selectedTime &&
+                                    (timeFormat === "12-hour"
+                                        ? (selectedTime.getHours() % 12 === 0 ? 12 : selectedTime.getHours() % 12) === displayHour
+                                        : selectedTime.getHours() === hour);
                                 return (
                                     <Button
-                                        key={minute}
+                                        key={hour}
                                         size="icon"
-                                        variant={
-                                            selectedTime && selectedTime.getMinutes() === minute
-                                                ? "default"
-                                                : "ghost"
-                                        }
-                                        className="sm:w-full shrink-0 aspect-square"
-                                        onClick={() => handleTimeChange("minute", minute.toString())}
-                                        disabled={isTimeDisabled(displayHour, minute, timeAMPMFormat)} // Pass AM/PM
+                                        data-selected={isSelected ? "true" : undefined}
+                                        variant={isSelected ? "default" : "ghost"}
+                                        className="w-full shrink-0 aspect-square text-sm font-medium"
+                                        onClick={() => handleTimeChange("hour", displayHour.toString())}
+                                        disabled={isTimeDisabled(displayHour, 0, timeAMPMFormat, true)}
                                     >
-                                        {minute.toString().padStart(2, "0")}
+                                        {displayHour}
                                     </Button>
                                 );
-                            })}
-                        </div>
-                        <ScrollBar orientation="horizontal" className="sm:hidden" />
-                    </ScrollArea>
-                    {/* ScrollArea for AM/PM (Only for 12-hour format) */}
+                            }
+                        )}
+                    </div>
+
+                    {/* Minutes list */}
+                    <div
+                        ref={minutesRef}
+                        className="w-16 h-[250px] overflow-y-auto overflow-x-hidden p-1.5 flex flex-col gap-1 overscroll-contain"
+                        style={{ scrollbarWidth: "thin" }}
+                    >
+                        {Array.from({ length: 60 }, (_, i) => i).map((minute) => {
+                            const currentHour = selectedTime ? selectedTime.getHours() : 0;
+                            const displayHour = timeFormat === "12-hour"
+                                ? (currentHour % 12 === 0 ? 12 : currentHour % 12)
+                                : currentHour;
+                            const isSelected = selectedTime && selectedTime.getMinutes() === minute;
+
+                            return (
+                                <Button
+                                    key={minute}
+                                    size="icon"
+                                    data-selected={isSelected ? "true" : undefined}
+                                    variant={isSelected ? "default" : "ghost"}
+                                    className="w-full shrink-0 aspect-square text-sm font-medium"
+                                    onClick={() => handleTimeChange("minute", minute.toString())}
+                                    disabled={isTimeDisabled(displayHour, minute, timeAMPMFormat)}
+                                >
+                                    {minute.toString().padStart(2, "0")}
+                                </Button>
+                            );
+                        })}
+                    </div>
+
+                    {/* AM/PM list (Only for 12-hour format) */}
                     {timeFormat === "12-hour" && (
-                        <ScrollArea className="h-[250px] overflow-auto">
-                            <div className="flex sm:flex-col p-2">
-                                {["AM", "PM"].map((ampm) => (
-                                    <Button
-                                        key={ampm}
-                                        size="icon"
-                                        variant={timeAMPMFormat === ampm ? "default" : "ghost"}
-                                        className="sm:w-full shrink-0 aspect-square"
-                                        onClick={() => handleTimeChange("ampm", ampm)}
-                                    >
-                                        {ampm}
-                                    </Button>
-                                ))}
-                            </div>
-                        </ScrollArea>
+                        <div
+                            className="w-16 h-[250px] overflow-y-auto overflow-x-hidden p-1.5 flex flex-col gap-1 overscroll-contain"
+                            style={{ scrollbarWidth: "thin" }}
+                        >
+                            {["AM", "PM"].map((ampm) => (
+                                <Button
+                                    key={ampm}
+                                    size="icon"
+                                    variant={timeAMPMFormat === ampm ? "default" : "ghost"}
+                                    className="w-full shrink-0 aspect-square text-sm font-medium"
+                                    onClick={() => handleTimeChange("ampm", ampm)}
+                                >
+                                    {ampm}
+                                </Button>
+                            ))}
+                        </div>
                     )}
                 </div>
             </PopoverContent>

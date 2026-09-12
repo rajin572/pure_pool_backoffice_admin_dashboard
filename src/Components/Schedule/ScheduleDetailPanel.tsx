@@ -3,8 +3,8 @@ import StatusBadge from '@/Components/Shared/StatusBadge'
 import { Visit } from './ScheduleData'
 import ReusableSheet from '@/Components/ui/CustomUi/ReuseableSheet'
 
-export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenReport, onAssign }: {
-  visit: Visit; techName: string; onClose: () => void; onOpenReport: () => void; onAssign: (t: string, a: string) => void
+export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenReport, onAssign, onChangeTime, onCancelVisit }: {
+  visit: Visit; techName: string; onClose: () => void; onOpenReport: () => void; onAssign: (t: string, a: string) => void; onChangeTime?: () => void; onCancelVisit?: () => void
 }) {
   const isDone = visit.status === 'Done'
   const isInProgress = visit.status === 'In progress'
@@ -37,10 +37,10 @@ export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenRe
     <div className="flex gap-2 flex-wrap w-full">
       {visit.status === 'Scheduled' && (
         <>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Reassign</button>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Change time</button>
+          <button onClick={() => { onAssign(visit.customer, visit.address || ''); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Reassign</button>
+          <button onClick={() => { onChangeTime?.(); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Change time</button>
           <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call customer</button>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FDEEEC', color: '#D6493C' }}>Cancel visit</button>
+          <button onClick={() => { onCancelVisit?.(); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FDEEEC', color: '#D6493C' }}>Cancel visit</button>
         </>
       )}
       {visit.status === 'In progress' && (
@@ -224,7 +224,12 @@ export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenRe
                   <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>{visit.techInitials}</div>
                   <span className="text-sm font-medium" style={{ color: '#16171A' }}>{techName}</span>
                 </div>
-                <button className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 28, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Change</button>
+                <button
+                  onClick={() => { onAssign(visit.customer, visit.address || ''); onClose() }}
+                  className="text-xs font-medium px-3 rounded-lg cursor-pointer"
+                  style={{ height: 28, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+                  Change
+                </button>
               </div>
             </div>
           </>

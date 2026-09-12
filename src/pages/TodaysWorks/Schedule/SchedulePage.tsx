@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageWraper from '@/Components/ui/CustomUi/PageWraper'
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable'
@@ -7,25 +7,32 @@ import { Visit, techSchedules, unassigned } from '@/Components/Schedule/Schedule
 import NewJobModal from '@/Components/Schedule/NewJobModal'
 import AssignJobModal from '@/Components/Schedule/AssignJobModal'
 import ScheduleDetailPanel from '@/Components/Schedule/ScheduleDetailPanel'
-import { EyeBtn, VisitMenu } from '@/Components/Schedule/VisitMenu'
 import { EyeBtn } from '@/Components/Schedule/VisitMenu'
+import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput'
+import { DatePicker } from '@/Components/ui/CustomUi/ReuseForm/ReuseDatePicker'
+import ChangeVisitTimeModal from '@/Components/Schedule/ChangeVisitTimeModal'
+import CancelVisitModal from '@/Components/Schedule/CancelVisitModal'
 // TODO: wire to useGetSchedulesQuery once the endpoint exists.
 // import { useGetSchedulesQuery } from '@/redux/features/schedule/scheduleApi'
 
 export default function SchedulePage() {
   const navigate = useNavigate()
-  const [dateOffset, setDateOffset] = useState(0)
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [detailVisit, setDetailVisit] = useState<{ visit: Visit; techName: string } | null>(null)
   const [showNewJob, setShowNewJob] = useState(false)
   const [assignJob, setAssignJob] = useState<{ title: string; address: string } | null>(null)
+  const [changeTimeJob, setChangeTimeJob] = useState<{ visit: Visit; techName: string } | null>(null)
+  const [cancelVisitJob, setCancelVisitJob] = useState<{ visit: Visit; techName: string } | null>(null)
   const [queueJobs, setQueueJobs] = useState(unassigned)
 
-  // TODO: wire to useGetSchedulesQuery once the endpoint exists.
-  // const { data, isFetching } = useGetSchedulesQuery({ page: 1, limit: 10 })
+  const [search, setSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
 
-  const today = new Date()
-  today.setDate(today.getDate() + dateOffset)
-  const dateStr = today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  // TODO: wire to useGetSchedulesQuery once the endpoint exists.
+  // const { data, isFetching } = useGetSchedulesQuery({ page: currentPage, limit: 10, search, date: selectedDate.toISOString() })
+
+  const isToday = selectedDate.toDateString() === new Date().toDateString()
+  const dateStr = selectedDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   const onAssign = (title: string, address: string) => {
     setAssignJob({ title, address })
@@ -62,35 +69,66 @@ export default function SchedulePage() {
       header: 'Actions',
       accessorKey: 'time',
       cellClassName: 'text-right',
-      width: 80,
+      width: 60,
       render: (_, visit) => (
-        <div className="flex items-center justify-end gap-0.5" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-end" onClick={e => e.stopPropagation()}>
           <EyeBtn onClick={() => setDetailVisit({ visit, techName })} title="View details" />
-          <VisitMenu
-            visit={visit}
-            onView={() => setDetailVisit({ visit, techName })}
-            onOpenReport={() => navigate(`/admin/schedule/${visit.id}`)}
-            onAssign={onAssign}
-          />
         </div>
       )
     }
   ]
 
+  const handlePrevDay = () => {
+    const d = new Date(selectedDate)
+    d.setDate(d.getDate() - 1)
+    setSelectedDate(d)
+  }
+
+  const handleNextDay = () => {
+    const d = new Date(selectedDate)
+    d.setDate(d.getDate() + 1)
+    setSelectedDate(d)
+  }
+
+  const handleToday = () => {
+    setSelectedDate(new Date())
+  }
+
+  const headerActions = (
+    <div className="flex items-center gap-3">
+      <ReuseSearchInput
+        setSearch={setSearch}
+        setPage={setCurrentPage}
+        placeholder="Search customer, pool, or technician..."
+        className="w-[320px]"
+        showIcon={false}
+      />
+      <DatePicker
+        value={selectedDate}
+        onChange={(d) => {
+          if (d) setSelectedDate(d)
+        }}
+        displayText="Full calendar"
+        className="p-0 w-auto justify-start"
+        triggerClassName=" bg-[#F5F5F5] border-[#E5E5E5] text-base font-medium px-4 text-[#16171A] rounded-md shadow-none hover:bg-gray-200/50"
+      />
+    </div>
+  )
+
   return (
     <>
-      <PageWraper title="Schedule" description="Who is visiting which pools today">
+      <PageWraper title="Schedule" description="Who is visiting which pools today" actions={headerActions}>
         {/* Date picker */}
         <div className="flex items-center gap-3 mb-6">
-          <button onClick={() => setDateOffset((o) => o - 1)}
+          <button onClick={handlePrevDay}
             className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'<'}</button>
           <span className="text-sm font-medium" style={{ color: '#16171A', minWidth: 200, textAlign: 'center' }}>{dateStr}</span>
-          <button onClick={() => setDateOffset((o) => o + 1)}
+          <button onClick={handleNextDay}
             className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'>'}</button>
-          {dateOffset !== 0 && (
-            <button onClick={() => setDateOffset(0)}
+          {!isToday && (
+            <button onClick={handleToday}
               className="text-sm font-medium px-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
               style={{ height: 40, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Today</button>
           )}
@@ -169,6 +207,12 @@ export default function SchedulePage() {
             navigate(`/admin/schedule/${id}`)
           }}
           onAssign={onAssign}
+          onChangeTime={() => {
+            setChangeTimeJob(detailVisit)
+          }}
+          onCancelVisit={() => {
+            setCancelVisitJob(detailVisit)
+          }}
         />
       )}
 
@@ -191,6 +235,24 @@ export default function SchedulePage() {
             setAssignJob(null)
             setQueueJobs((prev) => prev.filter(j => j.title !== assignJob.title))
           }}
+        />
+      )}
+
+      {changeTimeJob && (
+        <ChangeVisitTimeModal
+          open={!!changeTimeJob}
+          visit={changeTimeJob.visit}
+          techName={changeTimeJob.techName}
+          onClose={() => setChangeTimeJob(null)}
+        />
+      )}
+
+      {cancelVisitJob && (
+        <CancelVisitModal
+          open={!!cancelVisitJob}
+          visit={cancelVisitJob.visit}
+          techName={cancelVisitJob.techName}
+          onClose={() => setCancelVisitJob(null)}
         />
       )}
     </>

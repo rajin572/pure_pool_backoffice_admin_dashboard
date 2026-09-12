@@ -511,3 +511,36 @@ export const FormDatePicker: FormControlFunc<{
       </FormBase>
     );
   };
+
+import { ReuseTimePicker } from "./ReuseTimePicker";
+
+export const FormTimePicker: FormControlFunc<{
+  placeholder?: string;
+  formatString?: string;
+  timeFormat?: "12-hour" | "24-hour";
+  disablePast?: boolean;
+  disable?: boolean;
+}> = ({
+  placeholder = "Select a time",
+  formatString = "hh:mm aa",
+  timeFormat = "12-hour",
+  disablePast = false,
+  disable = false,
+  ...props
+}) => {
+  return (
+    <FormBase {...props}>
+      {({ onChange, value }) => (
+        <ReuseTimePicker
+          value={value as Date | undefined}
+          onChange={onChange}
+          placeholder={placeholder}
+          formatString={formatString}
+          timeFormat={timeFormat}
+          disablePast={disablePast}
+          disable={disable}
+        />
+      )}
+    </FormBase>
+  );
+};

@@ -20,7 +20,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
     className = "",
     showIcon = true,
 }) => {
-    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const debounceTimerRef = useRef<any | null>(null);
 
     const debouncedSearch = useCallback(
         (value: string) => {
@@ -48,7 +48,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
                 type="text"
                 placeholder={placeholder}
                 onChange={handleSearch}
-                className={`${showIcon ? 'pl-10 py-5' : ''} border-[#E5E5E5] bg-[#F5F5F5] outline-none! shadow-none! ring-0! text-base`}
+                className={`${showIcon ? 'pl-10' : 'px-4'} py-5 border-[#E5E5E5] bg-[#F5F5F5] outline-none! shadow-none! ring-0! text-base`}
             />
         </div>
     );
