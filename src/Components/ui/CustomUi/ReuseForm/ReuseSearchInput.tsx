@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils";
 interface ReuseSearchInputProps {
     placeholder?: string;
     setSearch: (value: string) => void;
-    setPage: (page: number) => void;
+    setPage?: (page: number) => void;
     debounceDelay?: number;
     className?: string;
+    inputClassName?: string;
     showIcon?: boolean;
 }
 
@@ -18,6 +19,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
     setPage,
     debounceDelay = 500,
     className = "",
+    inputClassName = "",
     showIcon = true,
 }) => {
     const debounceTimerRef = useRef<any | null>(null);
@@ -35,7 +37,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
     );
 
     const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
-        setPage(1);
+        setPage?.(1);
         debouncedSearch(e.target.value);
     };
 
@@ -48,7 +50,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
                 type="text"
                 placeholder={placeholder}
                 onChange={handleSearch}
-                className={`${showIcon ? 'pl-10' : 'px-4'} py-5 border-[#E5E5E5] bg-[#F5F5F5] outline-none! shadow-none! ring-0! text-base`}
+                className={cn(`${showIcon ? 'pl-10' : 'px-4'} py-5 border-[#E5E5E5] bg-[#F5F5F5] outline-none! shadow-none! ring-0! text-base`, inputClassName)}
             />
         </div>
     );

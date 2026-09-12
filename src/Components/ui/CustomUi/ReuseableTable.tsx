@@ -43,6 +43,7 @@ interface ReusableTableProps<T> {
     scroll?: boolean;
     hideHeader?: boolean;
     rowClassName?: (row: T) => string;
+    headerClassName?: string;
 }
 
 const ReusableTable = <T,>({
@@ -58,7 +59,8 @@ const ReusableTable = <T,>({
     onRowClick,
     scroll = true,
     hideHeader = false,
-    rowClassName
+    rowClassName,
+    headerClassName
 }: ReusableTableProps<T>) => {
     // Helper function to format width
     const formatWidth = (width: string | number | undefined) => {
@@ -76,27 +78,27 @@ const ReusableTable = <T,>({
                     {caption && <TableCaption>{caption}</TableCaption>}
 
                     {!hideHeader && (
-                        <TableHeader className='rounded-2xl! bg-[#F5F5F5]'>
-                        <TableRow>
-                            {columns.map((column, index) => (
-                                <TableHead
-                                    key={index}
-                                    className={cn("text-xl font-bold px-5 py-4", column.headerClassName)}
-                                    style={{
-                                        width: formatWidth(column.width),
-                                        minWidth: formatWidth(column.width) || (scroll ? '150px' : "auto"),
-                                        maxWidth: formatWidth(column.width),
-                                        position: column.fixed ? 'sticky' : 'static',
-                                        left: column.fixed ? 0 : 'auto',
-                                        backgroundColor: column.fixed ? '#F5F5F5' : undefined,
-                                        zIndex: column.fixed ? 10 : undefined,
-                                    }}
-                                >
-                                    {column.header}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
+                        <TableHeader className={cn('rounded-2xl! bg-[#F5F5F5]', headerClassName)}>
+                            <TableRow>
+                                {columns.map((column, index) => (
+                                    <TableHead
+                                        key={index}
+                                        className={cn("text-xl font-bold px-5 py-4", column.headerClassName)}
+                                        style={{
+                                            width: formatWidth(column.width),
+                                            minWidth: formatWidth(column.width) || (scroll ? '150px' : "auto"),
+                                            maxWidth: formatWidth(column.width),
+                                            position: column.fixed ? 'sticky' : 'static',
+                                            left: column.fixed ? 0 : 'auto',
+                                            backgroundColor: column.fixed ? '#F5F5F5' : undefined,
+                                            zIndex: column.fixed ? 10 : undefined,
+                                        }}
+                                    >
+                                        {column.header}
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
                     )}
 
                     <TableBody>

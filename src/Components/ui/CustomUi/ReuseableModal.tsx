@@ -22,6 +22,7 @@ interface ReusableModalProps {
     maxWidth?: string;
     showCloseButton?: boolean;
     closeButtonText?: string;
+    showXCloseButton?: boolean;
 }
 
 function ReusableModal({
@@ -35,16 +36,23 @@ function ReusableModal({
     maxWidth = "sm:max-w-[765px]",
     showCloseButton = false,
     closeButtonText = "Cancel",
+    showXCloseButton = true,
 }: ReusableModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
 
-            <DialogContent className={maxWidth}>
-                <DialogHeader>
-                    <DialogTitle className='text-lg sm:text-xl lg:text-2xl font-bold'>{title}</DialogTitle>
-                    {description && <DialogDescription>{description}</DialogDescription>}
-                </DialogHeader>
+            <DialogContent className={maxWidth} showCloseButton={showXCloseButton}>
+                {title ? (
+                    <DialogHeader>
+                        <DialogTitle className='text-lg sm:text-xl lg:text-2xl font-bold'>{title}</DialogTitle>
+                        {description && <DialogDescription>{description}</DialogDescription>}
+                    </DialogHeader>
+                ) : (
+                    <DialogHeader className="sr-only">
+                        <DialogTitle>Dialog</DialogTitle>
+                    </DialogHeader>
+                )}
 
                 <div className="py-4 px-5 max-h-[70vh] overflow-y-auto">{children}</div>
 

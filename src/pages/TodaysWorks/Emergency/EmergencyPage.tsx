@@ -5,6 +5,7 @@ import ReuseTabs, { ReuseTabOption } from '@/Components/ui/CustomUi/ReuseTabs';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
+import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import { Eye } from 'lucide-react';
 // TODO: wire to useGetProblemsQuery once the endpoint exists.
 // import { useGetProblemsQuery } from '@/redux/features/emergency/emergencyApi';
@@ -63,7 +64,7 @@ export default function EmergencyPage() {
   //   limit, 
   //   searchTerm: search.length > 0 ? search : undefined 
   // }, { refetchOnMountOrArgChange: true });
-  
+
   const isFetching = false;
   const problemsRes = null;
 
@@ -145,37 +146,29 @@ export default function EmergencyPage() {
   return (
     <>
       {/* Global Alert Banner */}
-      <div className="bg-[#D6493C] text-white px-8 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">!</div>
-            <span className="font-medium text-sm">Emergency at Los Olivos Pool — reported 22 minutes ago</span>
-        </div>
-        <button onClick={() => navigate(`/admin/emergency/1`)} className="bg-white/20 hover:bg-white/30 transition-colors px-4 py-1.5 rounded-md text-sm font-medium cursor-pointer">
-          View
-        </button>
-      </div>
+      <EmergencyBanner viewHref="/admin/emergency/1" />
 
       <PageWraper title="Emergency" description="Issues your technicians have reported" className="pt-8">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-5">
             <ReuseTabs options={tabOptions} value={tab} onChange={setTab} />
-            
+
             <div className="w-full md:w-80">
-              <ReuseSearchInput 
-                placeholder="Search problems..." 
-                setSearch={setSearch} 
-                setPage={setCurrentPage} 
+              <ReuseSearchInput
+                placeholder="Search problems..."
+                setSearch={setSearch}
+                setPage={setCurrentPage}
               />
             </div>
           </div>
-          
+
           <div className="bg-white rounded-xl border border-[#E8E8E4] overflow-hidden">
             {isFetching ? (
               <div className="flex justify-center items-center py-12"><SpinLoader /></div>
             ) : (
-              <ReusableTable 
-                data={filtered} 
-                columns={columns} 
+              <ReusableTable
+                data={filtered}
+                columns={columns}
                 onRowClick={(row) => navigate(`/admin/emergency/${row.id}`)}
                 pagination
                 currentPage={currentPage}

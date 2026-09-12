@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Button } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
+import { cn } from "@/lib/utils";
 
 // Define possible props for the component
 interface DateTimePickerProps {
@@ -16,6 +17,8 @@ interface DateTimePickerProps {
     placeholder?: string; // Placeholder text
     disablePast?: boolean; // Disable past times if today
     disable?: boolean; // Disable the popover if true
+    triggerClassName?: string; // Custom button styling
+    className?: string; // Custom container styling
 }
 
 export function ReuseTimePicker({
@@ -27,6 +30,8 @@ export function ReuseTimePicker({
     placeholder = "Select a time", // Default placeholder
     disablePast = false, // Default disablePast to false
     disable = false, // Default to false (popover enabled)
+    triggerClassName,
+    className,
 }: DateTimePickerProps) {
     // Get today's date and current time to disable past times
     const today = new Date();
@@ -192,7 +197,7 @@ export function ReuseTimePicker({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button variant={"outline"} className="w-fit pl-3 text-left font-normal">
+                <Button variant={"outline"} className={cn("w-fit pl-3 text-left font-normal", triggerClassName, className)}>
                     {selectedTime ? (
                         format(selectedTime, formatString) // Only show time without date
                     ) : (

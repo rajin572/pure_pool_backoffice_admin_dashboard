@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import Container from '@/Components/ui/CustomUi/Container';
 import EmergencyDetail from '@/Components/Emergency/EmergencyDetail';
+import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 // TODO: wire to useGetProblemByIdQuery once the endpoint exists.
 // import { useGetProblemByIdQuery } from '@/redux/features/emergency/emergencyApi';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
@@ -51,16 +52,8 @@ export default function ProblemDetailView() {
   return (
     <>
       {/* Global Alert Banner */}
-      <div className="bg-[#D6493C] text-white px-8 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">!</div>
-            <span className="font-medium text-sm">Emergency at Los Olivos Pool — reported 22 minutes ago</span>
-        </div>
-        <button className="bg-white/20 hover:bg-white/30 transition-colors px-4 py-1.5 rounded-md text-sm font-medium cursor-pointer">
-          View
-        </button>
-      </div>
-      
+      <EmergencyBanner viewHref="/admin/emergency/1" />
+
       <Container className="p-10">
         <EmergencyDetail
           problem={problem}
