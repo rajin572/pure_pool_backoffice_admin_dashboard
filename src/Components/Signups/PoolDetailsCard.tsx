@@ -244,8 +244,8 @@ export default function PoolDetailsCard({
                         type="button"
                         onClick={() => setShape(s.key)}
                         className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer ${isSelected
-                            ? 'border-[#1668D6] bg-[#EEF4FD]/40 text-[#1668D6]'
-                            : 'border-[#E8E8E4] bg-white text-[#3A3B40] hover:bg-[#F4F4F2]'
+                          ? 'border-[#1668D6] bg-[#EEF4FD]/40 text-[#1668D6]'
+                          : 'border-[#E8E8E4] bg-white text-[#3A3B40] hover:bg-[#F4F4F2]'
                           }`}
                       >
                         <ShapeIcon shape={s.key} />
@@ -289,3 +289,4 @@ export default function PoolDetailsCard({
     </div>
   );
 }
+

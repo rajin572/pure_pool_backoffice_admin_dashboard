@@ -99,10 +99,10 @@ export default function AccountCard({
                 <div className="text-xs text-[#9A9CA3] font-medium mb-1">Waiting</div>
                 <div
                   className={`text-sm font-medium ${isOldWaiting
-                      ? 'text-[#D6493C]'
-                      : isMediumWaiting
-                        ? 'text-[#C77A0A]'
-                        : 'text-[#6B6D75]'
+                    ? 'text-[#D6493C]'
+                    : isMediumWaiting
+                      ? 'text-[#C77A0A]'
+                      : 'text-[#6B6D75]'
                     }`}
                 >
                   {signup.waitingDays}
@@ -159,8 +159,8 @@ export default function AccountCard({
                     onClick={handleConfirmTurnDown}
                     disabled={!turnDownReason.trim()}
                     className={`w-full py-2.5 px-4 font-medium text-sm rounded-xl transition-colors ${turnDownReason.trim()
-                        ? 'bg-[#D6493C] hover:bg-[#c23d31] text-white cursor-pointer shadow-xs'
-                        : 'bg-[#F4F4F2] text-[#9A9CA3] cursor-not-allowed'
+                      ? 'bg-[#D6493C] hover:bg-[#c23d31] text-white cursor-pointer shadow-xs'
+                      : 'bg-[#F4F4F2] text-[#9A9CA3] cursor-not-allowed'
                       }`}
                   >
                     Confirm turn down
@@ -174,3 +174,4 @@ export default function AccountCard({
     </div>
   );
 }
+

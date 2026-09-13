@@ -43,9 +43,9 @@ export default function SignupsPage() {
   // const { data, isFetching } = useGetSignupsQuery();
   const isFetching = false;
 
-  const [signupsList] = useState<ISignup[]>(() => getSignupsList());
   const [tab, setTab] = useState<ISignupStatus>('Waiting');
   const [search, setSearch] = useState('');
+  const signupsList = getSignupsList();
 
   const filtered = signupsList
     .filter((s) => s.status === tab)
@@ -57,13 +57,13 @@ export default function SignupsPage() {
         s.pool.address.toLowerCase().includes(search.toLowerCase())
     );
 
-  const columns: Column<ISignup>[] = [
+  const baseColumns: Column<ISignup>[] = [
     {
       header: 'Name',
       accessorKey: 'name',
-      headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white pl-6 py-3.5',
-      cellClassName: 'pl-6 py-4 text-sm font-medium text-[#16171A]',
-      render: (val) => <span>{val}</span>,
+      headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 pl-6',
+      cellClassName: 'pl-6 py-4 font-medium text-sm text-[#1A1A1E]',
+      render: (val) => <span className="font-semibold text-[#1A1A1E]">{val}</span>,
     },
     {
       header: 'Email',
@@ -100,25 +100,31 @@ export default function SignupsPage() {
         return <span className="text-sm font-medium text-[#C77A0A]">Pending</span>;
       },
     },
-    {
-      header: '',
-      accessorKey: 'id',
-      headerClassName: '!bg-white pr-6 py-3.5 text-right',
-      cellClassName: 'pr-6 py-4 text-right',
-      render: (_, row) =>
-        tab === 'Waiting' ? (
-          <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => navigate(`/admin/signups/${row.id}`)}
-              className="bg-[#1668D6] hover:bg-[#1357b3] text-white text-xs font-medium px-4 py-1.5 rounded-lg transition-colors cursor-pointer shadow-xs"
-            >
-              Review
-            </button>
-          </div>
-        ) : null,
-    },
   ];
+
+  const columns: Column<ISignup>[] =
+    tab === 'Waiting'
+      ? [
+        ...baseColumns,
+        {
+          header: '',
+          accessorKey: 'id',
+          headerClassName: '!bg-white pr-6 py-3.5 text-right',
+          cellClassName: 'pr-6 py-4 text-right',
+          render: (_, row) => (
+            <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => navigate(`/admin/signups/${row.id}`)}
+                className="bg-[#1668D6] hover:bg-[#1357b3] text-white text-xs font-medium px-4 py-1.5 rounded-lg transition-colors cursor-pointer shadow-xs"
+              >
+                Review
+              </button>
+            </div>
+          ),
+        },
+      ]
+      : baseColumns;
 
   return (
     <>

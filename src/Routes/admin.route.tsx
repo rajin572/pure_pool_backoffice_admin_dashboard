@@ -83,6 +83,7 @@ export const adminRoutes = [
         url: "signups",
         icon: UserPlus,
         element: <SignupsPage />,
+        badge: "6",
       },
       {
         title: "Pool details",

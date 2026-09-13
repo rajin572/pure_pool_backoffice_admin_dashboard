@@ -67,3 +67,4 @@ export interface IUpdatePoolDetailsPayload {
   id: number | string;
   pool: Partial<IPoolDetails>;
 }
+
