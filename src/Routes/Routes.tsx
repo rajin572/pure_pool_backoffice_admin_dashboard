@@ -2,6 +2,8 @@ import {
   createBrowserRouter,
   RouteObject,
   useNavigate,
+  useParams,
+  Navigate,
 } from "react-router-dom";
 import DashboardLayout from "@/Components/Layout/DashboardLayout";
 import { routeGenerator } from "@/utils/routesGenerator";
@@ -17,6 +19,24 @@ import NotFound from "@/Components/ui/CustomUi/NotFound/NotFound";
 import ProtectedRoute from "./ProtectedRoute";
 import ProblemDetailView from "@/pages/TodaysWorks/Emergency/ProblemDetailView";
 import ScheduleDetailView from "@/pages/TodaysWorks/Schedule/ScheduleDetailView";
+import QuoteDetailView from "@/pages/TodaysWorks/Quotes/QuoteDetailView";
+import RequestDetailView from "@/pages/TodaysWorks/Requests/RequestDetailView";
+import SignupDetailView from "@/pages/NewCustomers/Signups/SignupDetailView";
+
+function QuoteRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/admin/quotes/${id}`} replace />;
+}
+
+function RequestRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/admin/requests/${id}`} replace />;
+}
+
+function SignupRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/admin/signups/${id}`} replace />;
+}
 
 function AuthRedirect() {
   // const user = useUserData();
@@ -81,7 +101,43 @@ const router: RouteObject[] = [
         path: "schedule/:id",
         element: <ScheduleDetailView />,
       },
+      {
+        path: "quotes/:id",
+        element: <QuoteDetailView />,
+      },
+      {
+        path: "requests/:id",
+        element: <RequestDetailView />,
+      },
+      {
+        path: "signups/:id",
+        element: <SignupDetailView />,
+      },
     ],
+  },
+  {
+    path: "/quotes/:id",
+    element: <QuoteRedirect />,
+  },
+  {
+    path: "/quotes",
+    element: <Navigate to="/admin/quotes" replace />,
+  },
+  {
+    path: "/requests/:id",
+    element: <RequestRedirect />,
+  },
+  {
+    path: "/requests",
+    element: <Navigate to="/admin/requests" replace />,
+  },
+  {
+    path: "/signups/:id",
+    element: <SignupRedirect />,
+  },
+  {
+    path: "/signups",
+    element: <Navigate to="/admin/signups" replace />,
   },
   {
     path: "sign-in",

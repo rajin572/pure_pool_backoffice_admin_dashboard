@@ -1,56 +1,66 @@
 import { baseApi } from '../../api/baseApi';
-
-export interface Quote {
-  id: string | number;
-  customer: string;
-  pool: string;
-  what: string;
-  reporter: string;
-  waiting: string;
-  status: string;
-  amount?: string;
-}
+import { tagTypes } from '../../tagTypes';
+import {
+  IGetQuotesResponse,
+  IQuoteDetailResponse,
+  ICreateQuotePayload,
+  IUpdateQuotePayload,
+} from '@/types';
 
 export const quotesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getQuotes: builder.query<{ data: Quote[]; success: boolean }, void>({
-      query: () => '/quotes',
-      providesTags: ['Quotes' as any],
+    getQuotes: builder.query<IGetQuotesResponse, { page?: number; limit?: number; searchTerm?: string; status?: string } | void>({
+      query: (params) => ({
+        url: '/admin/quotes',
+        method: 'GET',
+        params: params || undefined,
+      }),
+      providesTags: [tagTypes.quotes],
     }),
-    getQuoteById: builder.query<Quote, string>({
-      query: (id) => `/quotes/${id}`,
-      providesTags: ['Quotes' as any],
+    getQuoteById: builder.query<IQuoteDetailResponse, string | number>({
+      query: (id) => `/admin/quotes/${id}`,
+      providesTags: [tagTypes.quotes],
     }),
-    createQuote: builder.mutation<Quote, Partial<Quote>>({
+    createQuote: builder.mutation<IQuoteDetailResponse, ICreateQuotePayload>({
       query: (data) => ({
-        url: '/quotes',
+        url: '/admin/quotes',
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Quotes' as any],
+      invalidatesTags: [tagTypes.quotes],
     }),
-    updateQuote: builder.mutation<Quote, { id: string; data: Partial<Quote> }>({
+    updateQuote: builder.mutation<IQuoteDetailResponse, { id: string | number; data: IUpdateQuotePayload }>({
       query: ({ id, data }) => ({
-        url: `/quotes/${id}`,
+        url: `/admin/quotes/${id}`,
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: ['Quotes' as any],
+      invalidatesTags: [tagTypes.quotes],
     }),
-    deleteQuote: builder.mutation<{ success: boolean }, string>({
+    sendReminderQuote: builder.mutation<{ success: boolean; message: string }, string | number>({
       query: (id) => ({
-        url: `/quotes/${id}`,
+        url: `/admin/quotes/${id}/send-reminder`,
+        method: 'POST',
+      }),
+      invalidatesTags: [tagTypes.quotes],
+    }),
+    deleteQuote: builder.mutation<{ success: boolean; message: string }, string | number>({
+      query: (id) => ({
+        url: `/admin/quotes/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Quotes' as any],
+      invalidatesTags: [tagTypes.quotes],
     }),
   }),
 });
 
-export const { 
+export const {
   useGetQuotesQuery,
   useGetQuoteByIdQuery,
   useCreateQuoteMutation,
   useUpdateQuoteMutation,
-  useDeleteQuoteMutation
+  useSendReminderQuoteMutation,
+  useDeleteQuoteMutation,
 } = quotesApi;
+
+export default quotesApi;

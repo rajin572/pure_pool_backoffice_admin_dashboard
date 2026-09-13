@@ -1,148 +1,28 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageWraper from '@/Components/ui/CustomUi/PageWraper';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
 import AssignJobModal from '@/Components/Schedule/AssignJobModal';
-import RequestDetail from '@/Components/Requests/RequestDetail';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Eye } from 'lucide-react';
 import { IRequestData } from '@/types/requests.type';
-import { cn } from '@/lib/utils';
-// TODO: wire to useGetRequestsQuery once the endpoint exists.
-// import { useGetRequestsQuery, useUpdateRequestMutation } from '@/redux/features/requests/requestsApi';
-// import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { getRequestsList, updateRequestInStore } from '@/Components/Requests/data';
 
-const DUMMY_REQUESTS: IRequestData[] = [
-  {
-    id: 1,
-    customer: 'Miramar Hotel',
-    pool: 'Main Pool',
-    type: 'Equipment broken',
-    urgency: 'urgent',
-    age: '2 days',
-    status: 'New',
-    customerNote: "The pump is making a grinding noise and isn't pulling water. Could someone come look at it?",
-    photos: ['Photo 1', 'Photo 2', 'Photo 3'],
-  },
-  {
-    id: 2,
-    customer: 'Ana Torres',
-    pool: 'Family Pool',
-    type: 'Water problem',
-    urgency: 'normal',
-    age: '4 hours',
-    status: 'New',
-    customerNote: 'The water has turned cloudy over the weekend. Needs chemical balance check.',
-    photos: ['Photo 1', 'Photo 2'],
-  },
-  {
-    id: 3,
-    customer: 'Villa Sol',
-    pool: 'Garden Pool',
-    type: 'Cleaning',
-    urgency: 'normal',
-    age: '1 day',
-    status: 'New',
-    customerNote: "Heavy leaves and debris after yesterday's storm.",
-    photos: ['Photo 1'],
-  },
-  {
-    id: 4,
-    customer: 'José Ramírez',
-    pool: 'Terrace Pool',
-    type: 'General question',
-    urgency: 'low',
-    age: '3 hours',
-    status: 'New',
-    customerNote: 'Inquiring about winterization schedule and options.',
-    photos: [],
-  },
-  {
-    id: 5,
-    customer: 'Residencial Las Acacias',
-    pool: 'Community Pool',
-    type: 'Emergency',
-    urgency: 'emergency',
-    age: '22 min',
-    status: 'New',
-    customerNote: 'Water leak detected near the main valve room. Water level dropping fast.',
-    photos: ['Photo 1', 'Photo 2', 'Photo 3'],
-  },
-  {
-    id: 6,
-    customer: 'Club Náutico',
-    pool: 'Training Pool',
-    type: 'Equipment broken',
-    urgency: 'urgent',
-    age: '5 hours',
-    status: 'Assigned',
-    technician: 'Carlos Martínez',
-    technicianAvatar: 'CM',
-    scheduledFor: 'Tomorrow, 26 August · 09:00',
-    assignedBy: 'Laura García',
-    assignedTimeAgo: '5 hours ago',
-    customerNote: "The pump is making a grinding noise and isn't pulling water. Could someone come look at it?",
-    photos: ['Photo 1', 'Photo 2', 'Photo 3'],
-  },
-  {
-    id: 7,
-    customer: 'Urbanización El Bosque',
-    pool: 'Olympic Pool',
-    type: 'Green water',
-    urgency: 'normal',
-    age: '1 day',
-    status: 'Assigned',
-    technician: 'Javier Ruiz',
-    technicianAvatar: 'JR',
-    scheduledFor: 'Today, 15:30',
-    assignedBy: 'Laura García',
-    assignedTimeAgo: '1 day ago',
-    customerNote: 'Algae bloom in the shallow section despite chlorine tabs.',
-    photos: ['Photo 1', 'Photo 2'],
-  },
-  {
-    id: 8,
-    customer: 'Hotel Castellana',
-    pool: 'Spa Pool',
-    type: 'Cleaning',
-    urgency: 'normal',
-    age: '1 day',
-    status: 'In progress',
-    technician: 'Carlos Martínez',
-    technicianAvatar: 'CM',
-    startedAt: 'Today, 10:15 · 45 minutes ago',
-    customerNote: 'Regular scheduled cleaning requested.',
-    photos: ['Photo 1', 'Photo 2', 'Photo 3'],
-  },
-  {
-    id: 9,
-    customer: 'Isabel Castro',
-    pool: 'Villa Sol Pool',
-    type: 'Equipment broken',
-    urgency: 'urgent',
-    age: '3 days',
-    status: 'Done',
-    technician: 'Carlos Martínez',
-    technicianAvatar: 'CM',
-    completedBy: 'Carlos Martínez',
-    visitSummary: 'Arrived 09:30 · Left 10:15 · 45 minutes',
-    whatWasDone: 'Pump bearing replaced. Tested and running quietly.',
-    customerNote: 'The pump stopped working entirely. Water not circulating.',
-    photos: ['Photo 1', 'Photo 2', 'Photo 3'],
-  },
-];
+// TODO: wire to useGetRequestsQuery once the endpoint exists.
+// import { useGetRequestsQuery } from '@/redux/features/requests/requestsApi';
 
 export default function RequestsPage() {
+  const navigate = useNavigate();
+
   // TODO: wire to useGetRequestsQuery once the endpoint exists.
   // const { data, isFetching } = useGetRequestsQuery();
-  // const [updateRequest] = useUpdateRequestMutation();
   const isFetching = false;
 
-  const [requestsList, setRequestsList] = useState<IRequestData[]>(DUMMY_REQUESTS);
+  const [requestsList, setRequestsList] = useState<IRequestData[]>(() => getRequestsList());
   const [tab, setTab] = useState<'New' | 'Assigned' | 'In progress' | 'Done'>('New');
   const [search, setSearch] = useState('');
-  const [viewing, setViewing] = useState<IRequestData | null>(null);
   const [assignJob, setAssignJob] = useState<{
     request: IRequestData;
     title: string;
@@ -166,94 +46,18 @@ export default function RequestsPage() {
 
   const handleAssignSuccess = () => {
     if (!assignJob) return;
-    setRequestsList((prev) =>
-      prev.map((r) =>
-        r.id === assignJob.request.id
-          ? {
-            ...r,
-            status: 'Assigned' as const,
-            technician: 'Carlos Martínez',
-            technicianAvatar: 'CM',
-            scheduledFor: 'Today, 14:00',
-            assignedBy: 'Laura García',
-            assignedTimeAgo: 'Just now',
-          }
-          : r
-      )
-    );
-    if (viewing && viewing.id === assignJob.request.id) {
-      setViewing((prev) =>
-        prev
-          ? {
-            ...prev,
-            status: 'Assigned' as const,
-            technician: 'Carlos Martínez',
-            technicianAvatar: 'CM',
-            scheduledFor: 'Today, 14:00',
-            assignedBy: 'Laura García',
-            assignedTimeAgo: 'Just now',
-          }
-          : null
-      );
+    const updated = updateRequestInStore(assignJob.request.id, {
+      status: 'Assigned',
+      technician: 'Carlos Martínez',
+      technicianAvatar: 'CM',
+      scheduledFor: 'Today, 14:00',
+      assignedBy: 'Laura García',
+      assignedTimeAgo: 'Just now',
+    });
+    if (updated) {
+      setRequestsList([...getRequestsList()]);
     }
-  };
-
-  const handleReassign = (requestId: number | string, newTech: string) => {
-    setRequestsList((prev) =>
-      prev.map((r) =>
-        r.id === requestId
-          ? {
-            ...r,
-            technician: newTech,
-            technicianAvatar: newTech
-              .split(' ')
-              .map((n) => n[0])
-              .join(''),
-          }
-          : r
-      )
-    );
-    if (viewing && viewing.id === requestId) {
-      setViewing((prev) =>
-        prev
-          ? {
-            ...prev,
-            technician: newTech,
-            technicianAvatar: newTech
-              .split(' ')
-              .map((n) => n[0])
-              .join(''),
-          }
-          : null
-      );
-    }
-  };
-
-  const handleCancelAssignment = (requestId: number | string) => {
-    setRequestsList((prev) =>
-      prev.map((r) =>
-        r.id === requestId
-          ? {
-            ...r,
-            status: 'New' as const,
-            technician: undefined,
-            technicianAvatar: undefined,
-          }
-          : r
-      )
-    );
-    if (viewing && viewing.id === requestId) {
-      setViewing((prev) =>
-        prev
-          ? {
-            ...prev,
-            status: 'New' as const,
-            technician: undefined,
-            technicianAvatar: undefined,
-          }
-          : null
-      );
-    }
+    setAssignJob(null);
   };
 
   const filtered = requestsList
@@ -419,8 +223,9 @@ export default function RequestsPage() {
           render: (_, row) => (
             <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
               <button
-                onClick={() => setViewing(row)}
+                onClick={() => navigate(`/admin/requests/${row.id}`)}
                 className="flex items-center justify-center rounded-lg cursor-pointer hover:bg-[#EAEAE8] transition-colors w-8 h-8 bg-[#F4F4F2] text-[#3A3B40]"
+                title="View details"
               >
                 <Eye size={16} />
               </button>
@@ -434,79 +239,65 @@ export default function RequestsPage() {
       {/* Top Emergency Notification Banner */}
       <EmergencyBanner viewHref="/admin/emergency" />
 
-      {/* Main Content Area */}
-      {viewing ? (
-        <div className="p-10">
-          <RequestDetail
-            request={viewing}
-            onBack={() => setViewing(null)}
-            onAssign={handleOpenAssign}
-            onReassign={handleReassign}
-            onCancelAssignment={handleCancelAssignment}
-          />
-        </div>
-      ) : (
-        <PageWraper title="Requests" description="Things customers have asked for">
-          {isFetching ? (
-            <div className="py-20 flex justify-center">
-              <SpinLoader />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-6">
-              {/* Underline Tabs matching design */}
-              <div className="flex items-center gap-6 border-b border-[#E8E8E4]">
-                {tabLabels.map((t) => {
-                  const isActive = tab === t;
-                  const count = requestsList.filter((r) => r.status === t).length;
-                  return (
-                    <button
-                      key={t}
-                      onClick={() => setTab(t)}
-                      className={cn(
-                        'flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer',
-                        isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
-                      )}
+      <PageWraper title="Requests" description="Things customers have asked for">
+        {isFetching ? (
+          <div className="py-20 flex justify-center">
+            <SpinLoader />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            {/* Underline Tabs matching design */}
+            <div className="flex items-center gap-6 border-b border-[#E8E8E4]">
+              {tabLabels.map((t) => {
+                const isActive = tab === t;
+                const count = requestsList.filter((r) => r.status === t).length;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTab(t)}
+                    className={`flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer ${isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
+                      }`}
+                  >
+                    <span>{t}</span>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full transition-colors ${isActive
+                        ? 'bg-[#EEF4FD] text-[#1668D6] font-medium'
+                        : 'bg-[#F4F4F2] text-[#9A9CA3] font-normal'
+                        }`}
                     >
-                      <span>{t}</span>
-                      <span
-                        className={cn(
-                          'px-2 py-0.5 rounded-full text-xs font-normal',
-                          isActive ? 'bg-[#F4F4F2] text-[#16171A]' : 'bg-[#F4F4F2] text-[#9A9CA3]'
-                        )}
-                      >
-                        {count}
-                      </span>
-                      {isActive && (
-                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1668D6] rounded-full" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Search Bar */}
-              <div className="max-w-md">
-                <ReuseSearchInput
-                  placeholder="Search requests..."
-                  setSearch={setSearch}
-                  setPage={() => { }}
-                />
-              </div>
-
-              {/* Requests Table */}
-              <div className="bg-white rounded-xl border border-[#E8E8E4] overflow-hidden">
-                <ReusableTable
-                  data={filtered}
-                  columns={columns}
-                  scroll={false}
-                  headerClassName="!bg-white border-b border-[#E8E8E4]"
-                  onRowClick={(row) => setViewing(row)}
-                />
-              </div>
+                      {count}
+                    </span>
+                    {isActive && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1668D6] rounded-full" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </PageWraper>
-      )}
+
+            {/* Search Bar */}
+            <div className="max-w-md">
+              <ReuseSearchInput
+                placeholder="Search requests..."
+                setSearch={setSearch}
+                setPage={() => { }}
+              />
+            </div>
+
+            {/* Requests Table */}
+            <div className="bg-white rounded-xl border border-[#E8E8E4] overflow-hidden">
+              <ReusableTable
+                data={filtered}
+                columns={columns}
+                scroll={false}
+                headerClassName="!bg-white border-b border-[#E8E8E4]"
+                onRowClick={(row) => navigate(`/admin/requests/${row.id}`)}
+              />
+            </div>
+          </div>
+        )}
+      </PageWraper>
 
       {/* Assign Job Modal */}
       {assignJob && (

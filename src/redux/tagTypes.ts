@@ -17,6 +17,7 @@ export const tagTypes = {
   problems: "Problems",
   schedules: "Schedules",
   quotes: "Quotes",
+  signups: "Signups",
 };
 
 export const tagTypesList = [
@@ -38,4 +39,6 @@ export const tagTypesList = [
   tagTypes.problems,
   tagTypes.schedules,
   tagTypes.quotes,
+  tagTypes.signups,
 ];
+

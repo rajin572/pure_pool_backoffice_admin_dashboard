@@ -2,6 +2,7 @@ import OverviewPage from "@/pages/Overview/OverviewPage";
 import SchedulePage from "@/pages/TodaysWorks/Schedule/SchedulePage";
 import RequestsPage from "@/pages/TodaysWorks/Requests/RequestsPage";
 import QuotesPage from "@/pages/TodaysWorks/Quotes/QuotesPage";
+import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
 
 import {
   LayoutDashboard,
@@ -81,7 +82,7 @@ export const adminRoutes = [
         title: "Sign-ups",
         url: "signups",
         icon: UserPlus,
-        element: <PlaceholderPage title="Sign-ups" />,
+        element: <SignupsPage />,
       },
       {
         title: "Pool details",
