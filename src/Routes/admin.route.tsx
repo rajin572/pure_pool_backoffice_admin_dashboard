@@ -5,6 +5,7 @@ import QuotesPage from "@/pages/TodaysWorks/Quotes/QuotesPage";
 import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
 import CustomersPage from "@/pages/Customers/CustomersPage";
 import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
+import TechniciansPage from "@/pages/Technicians/TechniciansPage";
 
 import {
   LayoutDashboard,
@@ -120,7 +121,7 @@ export const adminRoutes = [
         title: "Technicians",
         url: "technicians",
         icon: Wrench,
-        element: <PlaceholderPage title="Technicians" />,
+        element: <TechniciansPage />,
       },
     ],
   },

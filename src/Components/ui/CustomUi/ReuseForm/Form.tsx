@@ -463,6 +463,7 @@ export const FormDatePicker: FormControlFunc<{
   endMonth?: Date;
   triggerClassName?: string;
   showText?: boolean;
+  showIcon?: boolean;
 }> = ({
   placeholder = "Pick a date",
   disablePast = false,
@@ -472,6 +473,7 @@ export const FormDatePicker: FormControlFunc<{
   endMonth,
   triggerClassName,
   showText = true,
+  showIcon = true,
   ...props
 }) => {
     const today = new Date();
@@ -510,7 +512,9 @@ export const FormDatePicker: FormControlFunc<{
                   triggerClassName
                 )}
               >
-                <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+                {showIcon && (
+                  <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+                )}
                 {showText && (value ? format(value as Date, formatString) : placeholder)}
               </button>
             </PopoverTrigger>
