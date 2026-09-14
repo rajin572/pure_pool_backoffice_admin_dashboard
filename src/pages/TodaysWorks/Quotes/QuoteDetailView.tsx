@@ -6,6 +6,7 @@ import { QuotePricingView } from '@/Components/Quotes/QuotePricingView';
 import { SentQuoteView } from '@/Components/Quotes/SentQuoteView';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
+import Container from '@/Components/ui/CustomUi/Container';
 
 // TODO: wire to RTK Query hooks once the endpoints exist:
 /*
@@ -112,7 +113,7 @@ export default function QuoteDetailView() {
       <EmergencyBanner viewHref="/admin/emergency" />
 
       {/* Quote Detail View */}
-      <div className="p-10">
+      <Container className="py-10">
         {quote.status === 'To price' || isEditing ? (
           <QuotePricingView
             quote={quote}
@@ -134,7 +135,7 @@ export default function QuoteDetailView() {
             onReminderSent={handleReminderSent}
           />
         )}
-      </div>
+      </Container>
     </>
   );
 }

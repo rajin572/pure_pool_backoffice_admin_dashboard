@@ -54,7 +54,7 @@ export default function ProblemDetailView() {
       {/* Global Alert Banner */}
       <EmergencyBanner viewHref="/admin/emergency/1" />
 
-      <Container className="p-10">
+      <Container className="py-10">
         <EmergencyDetail
           problem={problem}
           onBack={() => navigate('/admin/emergency')}

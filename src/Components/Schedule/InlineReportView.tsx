@@ -44,7 +44,7 @@ export default function InlineReportView({ visit, techName, onBack }: { visit: V
   })
 
   return (
-    <div className="px-10 py-8">
+    <div className="">
       {/* Breadcrumb */}
       <div className="flex items-center gap-3 mb-6">
         <button onClick={onBack} className="text-sm font-medium cursor-pointer" style={{ color: '#1668D6' }}>← Schedule</button>

@@ -3,6 +3,7 @@ import SchedulePage from "@/pages/TodaysWorks/Schedule/SchedulePage";
 import RequestsPage from "@/pages/TodaysWorks/Requests/RequestsPage";
 import QuotesPage from "@/pages/TodaysWorks/Quotes/QuotesPage";
 import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
+import CustomersPage from "@/pages/Customers/CustomersPage";
 
 import {
   LayoutDashboard,
@@ -100,7 +101,7 @@ export const adminRoutes = [
         title: "Customers",
         url: "customers",
         icon: Users,
-        element: <PlaceholderPage title="Customers" />,
+        element: <CustomersPage />,
       },
       {
         title: "Visit reports",

@@ -7,3 +7,4 @@ export * from "./signups.type";
 export * from "./auth.type";
 export * from "./charts.type";
 export * from "./category.type";
+export * from "./customer.type";

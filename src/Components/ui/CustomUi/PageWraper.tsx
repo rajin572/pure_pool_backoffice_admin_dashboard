@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import Container from './Container';
 
 
 interface PageWraperProps {
@@ -12,7 +13,7 @@ interface PageWraperProps {
 
 const PageWraper: React.FC<PageWraperProps> = ({ className, preTitle, title, description, actions, children }) => {
     return (
-        <section className={cn("space-y-5 min-h-screen p-10", className)}>
+        <Container className={cn("space-y-5 min-h-screen py-10", className)}>
             <div className="flex items-start justify-between gap-4 mb-8">
                 <div>
                     {preTitle && (
@@ -29,7 +30,7 @@ const PageWraper: React.FC<PageWraperProps> = ({ className, preTitle, title, des
                 {actions && <div className="shrink-0">{actions}</div>}
             </div>
             {children}
-        </section>
+        </Container>
     );
 };
 

@@ -19,14 +19,14 @@ export default function ScheduleDetailView() {
 
   if (!foundVisit) {
     return (
-      <Container className="p-10">
+      <Container className="py-10">
         <div className="text-center py-20 text-gray-400">Visit not found.</div>
       </Container>
     )
   }
 
   return (
-    <Container className="p-10">
+    <Container className="py-10">
       <InlineReportView
         visit={foundVisit.visit}
         techName={foundVisit.techName}

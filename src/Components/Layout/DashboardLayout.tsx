@@ -1,7 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { SidebarProvider } from "../ui/sidebar";
 import { AppSidebar } from "../Shared/app-sidebar";
-import Container from "../ui/CustomUi/Container";
 import Topbar from "./Topbar";
 
 export default function DashboardLayout() {
@@ -15,9 +14,7 @@ export default function DashboardLayout() {
           <Topbar />
         </div>
         <div className="">
-          <Container>
-            <Outlet />
-          </Container>
+          <Outlet />
         </div>
       </main>
     </SidebarProvider>
