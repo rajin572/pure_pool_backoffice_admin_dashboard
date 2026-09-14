@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -32,39 +32,95 @@ import {
   type NavGroup as NavGroupProps,
 } from "./types";
 import { Link, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
-export function NavGroup({ title, items }: NavGroupProps) {
+export function NavGroup({ title, items, dividerAbove, dividerBelow }: NavGroupProps) {
   const { state, isMobile } = useSidebar();
   const href = useLocation().pathname;
+
   return (
-    <SidebarGroup>
-      {title && (
-        <SidebarGroupLabel className="text-[#9A9CA3] tracking-[0.07em] text-[10.5px] font-semibold uppercase">
-          {title}
-        </SidebarGroupLabel>
-      )}
-      <SidebarMenu>
-        {items.map((item) => {
-          const key = `${item.title}-${item.url}`;
+    <>
+      {dividerAbove && <div className="my-2 border-t border-[#E8E8E4] mx-2" />}
 
-          if (!item.items)
-            return <SidebarMenuLink key={key} item={item} href={href} />;
+      <SidebarGroup className="p-1.5">
+        {title ? (
+          <Collapsible defaultOpen className="group/collapsible w-full">
+            <CollapsibleTrigger asChild>
+              <SidebarGroupLabel className="flex w-full items-center justify-between cursor-pointer text-[#8C8E96] hover:text-[#1A1A1E] transition-colors tracking-wider text-[11px] font-semibold uppercase px-3 py-1.5 h-auto">
+                <span>{title}</span>
+                <ChevronDown className="size-3.5 text-[#9A9CA3] transition-transform duration-200 group-data-[state=closed]/collapsible:-rotate-90" />
+              </SidebarGroupLabel>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenu className="gap-0.5">
+                {items.map((item) => {
+                  const key = `${item.title}-${item.url}`;
 
-          if (state === "collapsed" && !isMobile)
-            return (
-              <SidebarMenuCollapsedDropdown key={key} item={item} href={href} />
-            );
+                  if (!item.items)
+                    return <SidebarMenuLink key={key} item={item} href={href} />;
 
-          return <SidebarMenuCollapsible key={key} item={item} href={href} />;
-        })}
-      </SidebarMenu>
-    </SidebarGroup>
+                  if (state === "collapsed" && !isMobile)
+                    return (
+                      <SidebarMenuCollapsedDropdown
+                        key={key}
+                        item={item}
+                        href={href}
+                      />
+                    );
+
+                  return (
+                    <SidebarMenuCollapsible key={key} item={item} href={href} />
+                  );
+                })}
+              </SidebarMenu>
+            </CollapsibleContent>
+          </Collapsible>
+        ) : (
+          <SidebarMenu className="gap-0.5">
+            {items.map((item) => {
+              const key = `${item.title}-${item.url}`;
+
+              if (!item.items)
+                return <SidebarMenuLink key={key} item={item} href={href} />;
+
+              if (state === "collapsed" && !isMobile)
+                return (
+                  <SidebarMenuCollapsedDropdown
+                    key={key}
+                    item={item}
+                    href={href}
+                  />
+                );
+
+              return (
+                <SidebarMenuCollapsible key={key} item={item} href={href} />
+              );
+            })}
+          </SidebarMenu>
+        )}
+      </SidebarGroup>
+
+      {dividerBelow && <div className="my-2 border-t border-[#E8E8E4] mx-2" />}
+    </>
   );
 }
 
-function NavBadge({ children }: { children: ReactNode }) {
+function NavBadge({
+  children,
+  isActive,
+}: {
+  children: ReactNode;
+  isActive?: boolean;
+}) {
   return (
-    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F4F4F2] px-1.5 text-[11px] font-semibold tabular-nums text-[#6B6D75] group-data-[active=true]/menu-button:bg-white group-data-[active=true]/menu-button:text-[#1668D6]">
+    <span
+      className={cn(
+        "ms-auto flex h-5 min-w-5 items-center justify-center rounded-full px-2 text-[11px] tabular-nums transition-colors shrink-0",
+        isActive
+          ? "bg-[#1668D6] text-white font-semibold"
+          : "bg-[#F2F2F0] text-[#6B6D75] font-medium"
+      )}
+    >
       {children}
     </span>
   );
@@ -72,17 +128,25 @@ function NavBadge({ children }: { children: ReactNode }) {
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { setOpenMobile } = useSidebar();
+  const isActive = checkIsActive(href, item);
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
-        isActive={checkIsActive(href, item)}
+        isActive={isActive}
         tooltip={item.title}
+        className={cn(
+          "h-9 px-3 rounded-xl text-[13.5px] transition-colors gap-3 w-full font-normal cursor-pointer",
+          isActive
+            ? "!bg-[#EEF4FD] !text-[#1668D6] font-medium [&>svg]:!text-[#1668D6]"
+            : "!text-[#374151] hover:!bg-[#F6F7F9] hover:!text-[#1A1A1E] [&>svg]:!text-[#6B6D75] hover:[&>svg]:!text-[#1A1A1E]"
+        )}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
-          {item.icon && <item.icon />}
-          <span>{item.title}</span>
-          {item.badge && <NavBadge>{item.badge}</NavBadge>}
+          {item.icon && <item.icon className="size-4 shrink-0" />}
+          <span className="flex-1 truncate">{item.title}</span>
+          {item.badge && <NavBadge isActive={isActive}>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -182,18 +246,25 @@ function SidebarMenuCollapsedDropdown({
 }
 
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
-  const itemUrl =
-    typeof item.url === "string" ? "/admin/" + item.url : "/admin";
-  console.log(itemUrl);
-  return (
-    href === itemUrl || // /endpint?search=param
-    href.split("?")[0] === itemUrl || // endpoint
-    !!item?.items?.filter((i) => {
-      const subItemUrl = typeof i.url === "string" ? i.url : "";
-      return subItemUrl === href;
-    }).length || // if child nav is active
-    (mainNav &&
-      href.split("/")[1] !== "" &&
-      href.split("/")[1] === itemUrl.split("/")[1])
-  );
+  if (!item.url) return false;
+  const path = typeof item.url === "string" ? item.url : "";
+  const targetUrl = path.startsWith("/") ? path : `/admin/${path}`;
+  const currentPath = href.split("?")[0];
+
+  if (currentPath === targetUrl) return true;
+  if (
+    targetUrl !== "/admin" &&
+    targetUrl !== "/admin/overview" &&
+    currentPath.startsWith(`${targetUrl}/`)
+  ) {
+    return true;
+  }
+  if (
+    mainNav &&
+    currentPath.split("/")[1] !== "" &&
+    currentPath.split("/")[1] === targetUrl.split("/")[1]
+  ) {
+    return true;
+  }
+  return false;
 }

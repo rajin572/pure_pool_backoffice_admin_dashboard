@@ -11,3 +11,4 @@ export * from "./customer.type";
 export * from "./visitReport.type";
 export * from "./technician.type";
 export * from "./invoice.type";
+export * from "./contract.type";

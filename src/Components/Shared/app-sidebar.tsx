@@ -9,33 +9,38 @@ import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
 import { adminRoutes } from "@/Routes/admin.route";
 import { AllImages } from "@/assets/AllImages";
+import useUserData from "@/hooks/useUserData";
 import { IJwtPayload } from "@/types";
 
 export function AppSidebar() {
-  const userData = {
+  const user = useUserData();
+  const userData: IJwtPayload = user || {
     userId: "1234567890",
-    fullName: "John Doe",
-    email: "RcOwT@example.com",
+    fullName: "Laura García",
+    email: "laura.garcia@purepool.com",
     role: "Admin",
-    profileImage: AllImages.profile,
     phone: "1234567890",
-  } as IJwtPayload | null;
-  // const userData: IJwtPayload | null = useUserData();
+    profileImage: AllImages.profile,
+  };
+
   return (
-    <Sidebar collapsible={"icon"} variant={"sidebar"}>
-      <SidebarHeader className="overflow-hidden">
-        <div className="flex items-start justify-center w-fit mx-auto">
-          <img src={AllImages.logo} alt="logo" className="max-w-40" />
+    <Sidebar collapsible="icon" variant="sidebar" className="border-r border-[#E8E8E4] bg-white">
+      <SidebarHeader className="p-4 pb-2 overflow-hidden">
+        <div className="flex items-center justify-center px-1">
+          <img src={AllImages.logo} alt="Pure Pool" className="h-20 w-auto" />
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        {adminRoutes?.map((props) => (
-          <NavGroup key={props.title} {...props} />
+
+      <SidebarContent className="gap-0 py-1 overflow-x-hidden">
+        {adminRoutes?.map((props, index) => (
+          <NavGroup key={props.title ? props.title : `nav-group-${index}`} {...props} />
         ))}
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border">
+
+      <SidebarFooter className="border-t border-[#E8E8E4] p-2">
         <NavUser user={userData} />
       </SidebarFooter>
+
       <SidebarRail />
     </Sidebar>
   );

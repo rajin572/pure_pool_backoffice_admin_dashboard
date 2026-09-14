@@ -27,6 +27,8 @@ type NavItem = NavCollapsible | NavLink;
 type NavGroup = {
   title: string;
   items: NavItem[];
+  dividerAbove?: boolean;
+  dividerBelow?: boolean;
 };
 
 type SidebarData = {

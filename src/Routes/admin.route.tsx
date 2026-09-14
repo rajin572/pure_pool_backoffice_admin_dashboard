@@ -7,28 +7,23 @@ import CustomersPage from "@/pages/Customers/CustomersPage";
 import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
 import TechniciansPage from "@/pages/Technicians/TechniciansPage";
 import InvoicesPage from "@/pages/Invoices/InvoicesPage";
+import ContractsPage from "@/pages/Contracts/ContractsPage";
+import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 
 import {
-  LayoutDashboard,
+  LayoutGrid,
   TriangleAlert,
   Calendar,
   Inbox,
   FileText,
   UserPlus,
-  Droplets,
   Users,
-  ClipboardList,
   Wrench,
-  Receipt,
-  FileSignature,
+  CreditCard,
   MessageSquare,
-  UserCog,
-  Building2,
-  Tags,
-  BarChart3,
+  User,
+  Tag,
 } from "lucide-react";
-
-import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 
 // Placeholder component for routes that aren't built yet
 const PlaceholderPage = ({ title }: { title: string }) => (
@@ -45,18 +40,19 @@ export const adminRoutes = [
       {
         title: "Overview",
         url: "overview",
-        icon: LayoutDashboard,
+        icon: LayoutGrid,
         element: <OverviewPage />,
       },
     ],
   },
   {
-    title: "Today's Work",
+    title: "OPERATIONS",
     items: [
       {
         title: "Emergency",
         url: "emergency",
         icon: TriangleAlert,
+        badge: "1",
         element: <EmergencyPage />,
       },
       {
@@ -69,36 +65,32 @@ export const adminRoutes = [
         title: "Requests",
         url: "requests",
         icon: Inbox,
+        badge: "7",
         element: <RequestsPage />,
       },
       {
         title: "Quotes",
         url: "quotes",
         icon: FileText,
+        badge: "5",
         element: <QuotesPage />,
       },
     ],
   },
   {
-    title: "New Customers",
+    title: "NEW CUSTOMERS",
     items: [
       {
         title: "Sign-ups",
         url: "signups",
         icon: UserPlus,
-        element: <SignupsPage />,
         badge: "6",
-      },
-      {
-        title: "Pool details",
-        url: "pool-details",
-        icon: Droplets,
-        element: <PlaceholderPage title="Pool details" />,
+        element: <SignupsPage />,
       },
     ],
   },
   {
-    title: "Customers",
+    title: "CUSTOMERS",
     items: [
       {
         title: "Customers",
@@ -109,14 +101,14 @@ export const adminRoutes = [
       {
         title: "Visit reports",
         url: "visit-reports",
-        icon: ClipboardList,
-        element: <VisitReportsPage />,
+        icon: FileText,
         badge: "12",
+        element: <VisitReportsPage />,
       },
     ],
   },
   {
-    title: "Team",
+    title: "TEAM",
     items: [
       {
         title: "Technicians",
@@ -127,20 +119,53 @@ export const adminRoutes = [
     ],
   },
   {
-    title: "Money",
+    title: "MONEY",
+    dividerBelow: true,
     items: [
       {
         title: "Invoices",
         url: "invoices",
-        icon: Receipt,
-        element: <InvoicesPage />,
+        icon: CreditCard,
         badge: "9",
+        element: <InvoicesPage />,
       },
       {
         title: "Contracts",
         url: "contracts",
-        icon: FileSignature,
-        element: <PlaceholderPage title="Contracts" />,
+        icon: FileText,
+        badge: "3",
+        element: <ContractsPage />,
+      },
+    ],
+  },
+  {
+    title: "",
+    dividerBelow: true,
+    items: [
+      {
+        title: "Messages",
+        url: "messages",
+        icon: MessageSquare,
+        badge: "5",
+        element: <PlaceholderPage title="Messages" />,
+      },
+    ],
+  },
+  {
+    title: "SETTINGS",
+    dividerBelow: true,
+    items: [
+      {
+        title: "Staff",
+        url: "settings-staff",
+        icon: User,
+        element: <PlaceholderPage title="Staff Settings" />,
+      },
+      {
+        title: "Prices and services",
+        url: "settings-prices",
+        icon: Tag,
+        element: <PlaceholderPage title="Prices and Services" />,
       },
     ],
   },
@@ -148,39 +173,10 @@ export const adminRoutes = [
     title: "",
     items: [
       {
-        title: "Messages",
-        url: "messages",
-        icon: MessageSquare,
-        element: <PlaceholderPage title="Messages" />,
-      },
-    ],
-  },
-  {
-    title: "Settings",
-    items: [
-      {
-        title: "Staff",
-        url: "settings-staff",
-        icon: UserCog,
-        element: <PlaceholderPage title="Staff Settings" />,
-      },
-      {
-        title: "Company details",
-        url: "settings-company",
-        icon: Building2,
-        element: <PlaceholderPage title="Company Details" />,
-      },
-      {
-        title: "Prices and services",
-        url: "settings-prices",
-        icon: Tags,
-        element: <PlaceholderPage title="Prices and Services" />,
-      },
-      {
-        title: "Reports",
-        url: "settings-reports",
-        icon: BarChart3,
-        element: <PlaceholderPage title="Reports Settings" />,
+        title: "Profile",
+        url: "profile",
+        icon: User,
+        element: <PlaceholderPage title="Profile" />,
       },
     ],
   },
