@@ -6,6 +6,7 @@ import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
 import CustomersPage from "@/pages/Customers/CustomersPage";
 import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
 import TechniciansPage from "@/pages/Technicians/TechniciansPage";
+import InvoicesPage from "@/pages/Invoices/InvoicesPage";
 
 import {
   LayoutDashboard,
@@ -132,7 +133,8 @@ export const adminRoutes = [
         title: "Invoices",
         url: "invoices",
         icon: Receipt,
-        element: <PlaceholderPage title="Invoices" />,
+        element: <InvoicesPage />,
+        badge: "9",
       },
       {
         title: "Contracts",

@@ -25,6 +25,12 @@ import SignupDetailView from "@/pages/NewCustomers/Signups/SignupDetailView";
 import CustomerDetailView from "@/pages/Customers/CustomerDetailView";
 import VisitReportDetailView from "@/pages/VisitReports/VisitReportDetailView";
 import TechnicianDetailView from "@/pages/Technicians/TechnicianDetailView";
+import InvoiceDetailView from "@/pages/Invoices/InvoiceDetailView";
+
+function InvoiceRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/admin/invoices/${id}`} replace />;
+}
 
 function TechnicianRedirect() {
   const { id } = useParams();
@@ -143,7 +149,19 @@ const router: RouteObject[] = [
         path: "technicians/:id",
         element: <TechnicianDetailView />,
       },
+      {
+        path: "invoices/:id",
+        element: <InvoiceDetailView />,
+      },
     ],
+  },
+  {
+    path: "/invoices/:id",
+    element: <InvoiceRedirect />,
+  },
+  {
+    path: "/invoices",
+    element: <Navigate to="/admin/invoices" replace />,
   },
   {
     path: "/technicians/:id",

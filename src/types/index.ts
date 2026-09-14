@@ -10,3 +10,4 @@ export * from "./category.type";
 export * from "./customer.type";
 export * from "./visitReport.type";
 export * from "./technician.type";
+export * from "./invoice.type";
