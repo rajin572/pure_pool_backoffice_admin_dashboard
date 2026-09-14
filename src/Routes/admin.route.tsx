@@ -4,6 +4,7 @@ import RequestsPage from "@/pages/TodaysWorks/Requests/RequestsPage";
 import QuotesPage from "@/pages/TodaysWorks/Quotes/QuotesPage";
 import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
 import CustomersPage from "@/pages/Customers/CustomersPage";
+import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
 
 import {
   LayoutDashboard,
@@ -107,7 +108,8 @@ export const adminRoutes = [
         title: "Visit reports",
         url: "visit-reports",
         icon: ClipboardList,
-        element: <PlaceholderPage title="Visit reports" />,
+        element: <VisitReportsPage />,
+        badge: "12",
       },
     ],
   },

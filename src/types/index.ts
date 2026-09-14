@@ -8,3 +8,4 @@ export * from "./auth.type";
 export * from "./charts.type";
 export * from "./category.type";
 export * from "./customer.type";
+export * from "./visitReport.type";
