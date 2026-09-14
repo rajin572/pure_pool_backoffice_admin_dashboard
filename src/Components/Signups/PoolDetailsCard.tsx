@@ -1,12 +1,24 @@
 import { useState, useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
 import { IPoolDetails, IPoolShape } from '@/types';
 import { countMissingFields } from './data';
 import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { FormInput, FormSelect, ReuseableForm } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { SelectItem } from '@/Components/ui/select';
 
 interface PoolDetailsCardProps {
   pool: IPoolDetails;
   onUpdatePool: (updatedPool: Partial<IPoolDetails>) => void;
+}
+
+interface PoolDetailsFormValues {
+  size: string;
+  dimensions: string;
+  waterType: string;
+  surface: string;
+  shape: string;
+  access: string;
 }
 
 const SHAPES: { key: IPoolShape; label: string }[] = [
@@ -57,32 +69,40 @@ export default function PoolDetailsCard({
 }: PoolDetailsCardProps) {
   const [isEditing, setIsEditing] = useState(false);
 
-  const [size, setSize] = useState(pool.size || '');
-  const [dimensions, setDimensions] = useState(pool.dimensions || '');
-  const [waterType, setWaterType] = useState(pool.waterType || 'Saltwater');
-  const [surface, setSurface] = useState(pool.surface || '');
-  const [shape, setShape] = useState(pool.shape || '');
-  const [access, setAccess] = useState(pool.access || '');
+  const form = useForm<PoolDetailsFormValues>({
+    defaultValues: {
+      size: pool.size || '',
+      dimensions: pool.dimensions || '',
+      waterType: pool.waterType || 'Saltwater',
+      surface: pool.surface || '',
+      shape: pool.shape || '',
+      access: pool.access || '',
+    },
+  });
+
+  const { control, reset } = form;
 
   useEffect(() => {
-    setSize(pool.size || '');
-    setDimensions(pool.dimensions || '');
-    setWaterType(pool.waterType || 'Saltwater');
-    setSurface(pool.surface || '');
-    setShape(pool.shape || '');
-    setAccess(pool.access || '');
-  }, [pool]);
+    reset({
+      size: pool.size || '',
+      dimensions: pool.dimensions || '',
+      waterType: pool.waterType || 'Saltwater',
+      surface: pool.surface || '',
+      shape: pool.shape || '',
+      access: pool.access || '',
+    });
+  }, [pool, reset]);
 
   const missingCount = countMissingFields(pool);
 
-  const handleDone = () => {
+  const handleDone = (values: PoolDetailsFormValues) => {
     onUpdatePool({
-      size: size.trim(),
-      dimensions: dimensions.trim(),
-      waterType: waterType.trim(),
-      surface: surface.trim(),
-      shape: shape.trim(),
-      access: access.trim(),
+      size: values.size.trim(),
+      dimensions: values.dimensions.trim(),
+      waterType: values.waterType.trim(),
+      surface: values.surface.trim(),
+      shape: values.shape.trim(),
+      access: values.access.trim(),
     });
     setIsEditing(false);
     toast.success('Pool details updated');
@@ -105,8 +125,8 @@ export default function PoolDetailsCard({
 
         {isEditing ? (
           <button
-            type="button"
-            onClick={handleDone}
+            type="submit"
+            form="pool-details-form"
             className="px-3.5 py-1 text-sm font-medium rounded-lg border border-[#1668D6] bg-white text-[#1668D6] hover:bg-[#EEF4FD]/40 transition-colors cursor-pointer"
           >
             Done
@@ -128,165 +148,234 @@ export default function PoolDetailsCard({
           {isEditing ? 'CORRECT OR FILL IN' : 'WHAT THE CUSTOMER WROTE'}
         </div>
 
-        <div className="divide-y divide-[#E8E8E4]/70">
-          {/* Address */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Address</span>
-            <span className="text-[#16171A] font-medium text-right flex-1 truncate">
-              {pool.address}
-            </span>
-          </div>
-
-          {/* Type */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Type</span>
-            <span className="text-[#16171A] font-medium text-right flex-1">
-              {pool.type}
-            </span>
-          </div>
-
-          {/* Size */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Size</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={size}
-                  onChange={(e) => setSize(e.target.value)}
-                  placeholder="e.g. 25m²"
-                  className="w-full max-w-md px-3 h-9 text-sm rounded-lg border border-[#E8E8E4] bg-white outline-none focus:border-[#1668D6] text-[#16171A] transition-colors"
-                />
-              ) : pool.size && pool.size.trim() ? (
-                <span className="text-[#16171A] font-medium">{pool.size}</span>
-              ) : (
-                <MissingBadge />
-              )}
-            </div>
-          </div>
-
-          {/* Dimensions */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Dimensions</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={dimensions}
-                  onChange={(e) => setDimensions(e.target.value)}
-                  placeholder="e.g. 8 × 4 × 1.5 m"
-                  className="w-full max-w-md px-3 h-9 text-sm rounded-lg border border-[#E8E8E4] bg-white outline-none focus:border-[#1668D6] text-[#16171A] transition-colors"
-                />
-              ) : pool.dimensions && pool.dimensions.trim() ? (
-                <span className="text-[#16171A] font-medium">{pool.dimensions}</span>
-              ) : (
-                <MissingBadge />
-              )}
-            </div>
-          </div>
-
-          {/* Water Type */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Water type</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <select
-                  value={waterType}
-                  onChange={(e) => setWaterType(e.target.value)}
-                  className="w-full max-w-md px-3 h-9 text-sm rounded-lg border border-[#E8E8E4] bg-white outline-none focus:border-[#1668D6] text-[#16171A] cursor-pointer"
-                >
-                  <option value="Saltwater">Saltwater</option>
-                  <option value="Chlorine">Chlorine</option>
-                  <option value="Mineral">Mineral</option>
-                  <option value="Bromine">Bromine</option>
-                </select>
-              ) : (
-                <span className="text-[#16171A] font-medium">{pool.waterType || 'Saltwater'}</span>
-              )}
-            </div>
-          </div>
-
-          {/* Surface */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Surface</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <select
-                  value={surface}
-                  onChange={(e) => setSurface(e.target.value)}
-                  className="w-full max-w-md px-3 h-9 text-sm rounded-lg border border-[#E8E8E4] bg-white outline-none focus:border-[#1668D6] text-[#16171A] cursor-pointer"
-                >
-                  <option value="">— select —</option>
-                  <option value="Tiles">Tiles</option>
-                  <option value="Liner">Liner</option>
-                  <option value="Fiberglass">Fiberglass</option>
-                  <option value="Painted concrete">Painted concrete</option>
-                </select>
-              ) : pool.surface && pool.surface.trim() && pool.surface !== '— select —' ? (
-                <span className="text-[#16171A] font-medium">{pool.surface}</span>
-              ) : (
-                <MissingBadge />
-              )}
-            </div>
-          </div>
-
-          {/* Shape */}
-          <div className="py-3 flex items-start justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0 pt-2">Shape</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <div className="grid grid-cols-3 gap-2.5 w-full max-w-md">
-                  {SHAPES.map((s) => {
-                    const isSelected = shape === s.key;
-                    return (
-                      <button
-                        key={s.key}
-                        type="button"
-                        onClick={() => setShape(s.key)}
-                        className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer ${isSelected
-                          ? 'border-[#1668D6] bg-[#EEF4FD]/40 text-[#1668D6]'
-                          : 'border-[#E8E8E4] bg-white text-[#3A3B40] hover:bg-[#F4F4F2]'
-                          }`}
-                      >
-                        <ShapeIcon shape={s.key} />
-                        <span>{s.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : pool.shape && pool.shape.trim() ? (
-                <span className="inline-flex items-center gap-2 text-[#16171A] font-medium">
-                  <ShapeIcon shape={pool.shape} />
-                  {pool.shape}
+        {isEditing ? (
+          <ReuseableForm form={form} onSubmit={handleDone} id="pool-details-form">
+            <div className="divide-y divide-[#E8E8E4]/70">
+              {/* Address */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Address</span>
+                <span className="text-[#16171A] font-medium text-right flex-1 truncate">
+                  {pool.address}
                 </span>
-              ) : (
-                <MissingBadge />
-              )}
-            </div>
-          </div>
+              </div>
 
-          {/* Access */}
-          <div className="py-3 flex items-center justify-between text-sm">
-            <span className="text-[#6B6D75] w-28 shrink-0">Access</span>
-            <div className="flex-1 flex justify-end">
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={access}
-                  onChange={(e) => setAccess(e.target.value)}
-                  placeholder="Gate code, dog warning, etc."
-                  className="w-full max-w-md px-3 h-9 text-sm rounded-lg border border-[#E8E8E4] bg-white outline-none focus:border-[#1668D6] text-[#16171A] transition-colors"
-                />
-              ) : pool.access && pool.access.trim() ? (
-                <span className="text-[#16171A] font-medium">{pool.access}</span>
-              ) : (
-                <MissingBadge />
-              )}
+              {/* Type */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Type</span>
+                <span className="text-[#16171A] font-medium text-right flex-1">
+                  {pool.type}
+                </span>
+              </div>
+
+              {/* Size */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Size</span>
+                <div className="flex-1 flex justify-end">
+                  <div className="w-full max-w-md">
+                    <FormInput
+                      control={control}
+                      name="size"
+                      placeholder="e.g. 25m²"
+                      inputClassName="h-9 text-sm rounded-lg border-[#E8E8E4] bg-white text-[#16171A] focus-visible:border-[#1668D6] focus-visible:ring-0 shadow-none py-1!"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dimensions */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Dimensions</span>
+                <div className="flex-1 flex justify-end">
+                  <div className="w-full max-w-md">
+                    <FormInput
+                      control={control}
+                      name="dimensions"
+                      placeholder="e.g. 8 × 4 × 1.5 m"
+                      inputClassName="h-9 text-sm rounded-lg border-[#E8E8E4] bg-white text-[#16171A] focus-visible:border-[#1668D6] focus-visible:ring-0 shadow-none py-1!"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Water Type */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Water type</span>
+                <div className="flex-1 flex justify-end">
+                  <div className="w-full max-w-md">
+                    <FormSelect
+                      control={control}
+                      name="waterType"
+                      placeholder="Select water type"
+                      triggerClassName="h-9 text-sm rounded-lg border-[#E8E8E4] bg-white text-[#16171A] focus-visible:border-[#1668D6] focus-visible:ring-0 shadow-none py-1!"
+                    >
+                      <SelectItem value="Saltwater">Saltwater</SelectItem>
+                      <SelectItem value="Chlorine">Chlorine</SelectItem>
+                      <SelectItem value="Mineral">Mineral</SelectItem>
+                      <SelectItem value="Bromine">Bromine</SelectItem>
+                    </FormSelect>
+                  </div>
+                </div>
+              </div>
+
+              {/* Surface */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Surface</span>
+                <div className="flex-1 flex justify-end">
+                  <div className="w-full max-w-md">
+                    <FormSelect
+                      control={control}
+                      name="surface"
+                      placeholder="— select —"
+                      triggerClassName="h-9 text-sm rounded-lg border-[#E8E8E4] bg-white text-[#16171A] focus-visible:border-[#1668D6] focus-visible:ring-0 shadow-none py-1!"
+                    >
+                      <SelectItem value="Tiles">Tiles</SelectItem>
+                      <SelectItem value="Liner">Liner</SelectItem>
+                      <SelectItem value="Fiberglass">Fiberglass</SelectItem>
+                      <SelectItem value="Painted concrete">Painted concrete</SelectItem>
+                    </FormSelect>
+                  </div>
+                </div>
+              </div>
+
+              {/* Shape */}
+              <div className="py-3 flex items-start justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0 pt-2">Shape</span>
+                <div className="flex-1 flex justify-end">
+                  <Controller
+                    control={control}
+                    name="shape"
+                    render={({ field }) => (
+                      <div className="grid grid-cols-3 gap-2.5 w-full max-w-md">
+                        {SHAPES.map((s) => {
+                          const isSelected = field.value === s.key;
+                          return (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() => field.onChange(s.key)}
+                              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer ${isSelected
+                                ? 'border-[#1668D6] bg-[#EEF4FD]/40 text-[#1668D6]'
+                                : 'border-[#E8E8E4] bg-white text-[#3A3B40] hover:bg-[#F4F4F2]'
+                                }`}
+                            >
+                              <ShapeIcon shape={s.key} />
+                              <span>{s.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Access */}
+              <div className="py-3 flex items-center justify-between text-sm">
+                <span className="text-[#6B6D75] w-28 shrink-0">Access</span>
+                <div className="flex-1 flex justify-end">
+                  <div className="w-full max-w-md">
+                    <FormInput
+                      control={control}
+                      name="access"
+                      placeholder="Gate code, dog warning, etc."
+                      inputClassName="h-9 text-sm rounded-lg border-[#E8E8E4] bg-white text-[#16171A] focus-visible:border-[#1668D6] focus-visible:ring-0 shadow-none py-1!"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ReuseableForm>
+        ) : (
+          <div className="divide-y divide-[#E8E8E4]/70">
+            {/* Address */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Address</span>
+              <span className="text-[#16171A] font-medium text-right flex-1 truncate">
+                {pool.address}
+              </span>
+            </div>
+
+            {/* Type */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Type</span>
+              <span className="text-[#16171A] font-medium text-right flex-1">
+                {pool.type}
+              </span>
+            </div>
+
+            {/* Size */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Size</span>
+              <div className="flex-1 flex justify-end">
+                {pool.size && pool.size.trim() ? (
+                  <span className="text-[#16171A] font-medium">{pool.size}</span>
+                ) : (
+                  <MissingBadge />
+                )}
+              </div>
+            </div>
+
+            {/* Dimensions */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Dimensions</span>
+              <div className="flex-1 flex justify-end">
+                {pool.dimensions && pool.dimensions.trim() ? (
+                  <span className="text-[#16171A] font-medium">{pool.dimensions}</span>
+                ) : (
+                  <MissingBadge />
+                )}
+              </div>
+            </div>
+
+            {/* Water Type */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Water type</span>
+              <div className="flex-1 flex justify-end">
+                <span className="text-[#16171A] font-medium">{pool.waterType || 'Saltwater'}</span>
+              </div>
+            </div>
+
+            {/* Surface */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Surface</span>
+              <div className="flex-1 flex justify-end">
+                {pool.surface && pool.surface.trim() && pool.surface !== '— select —' ? (
+                  <span className="text-[#16171A] font-medium">{pool.surface}</span>
+                ) : (
+                  <MissingBadge />
+                )}
+              </div>
+            </div>
+
+            {/* Shape */}
+            <div className="py-3 flex items-start justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0 pt-2">Shape</span>
+              <div className="flex-1 flex justify-end">
+                {pool.shape && pool.shape.trim() ? (
+                  <span className="inline-flex items-center gap-2 text-[#16171A] font-medium">
+                    <ShapeIcon shape={pool.shape} />
+                    {pool.shape}
+                  </span>
+                ) : (
+                  <MissingBadge />
+                )}
+              </div>
+            </div>
+
+            {/* Access */}
+            <div className="py-3 flex items-center justify-between text-sm">
+              <span className="text-[#6B6D75] w-28 shrink-0">Access</span>
+              <div className="flex-1 flex justify-end">
+                {pool.access && pool.access.trim() ? (
+                  <span className="text-[#16171A] font-medium">{pool.access}</span>
+                ) : (
+                  <MissingBadge />
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
 }
-

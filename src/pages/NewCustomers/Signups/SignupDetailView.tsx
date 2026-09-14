@@ -1,31 +1,41 @@
-import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ISignup, IPoolDetails } from '@/types';
-import { getSignupById, updateSignupInStore } from '@/Components/Signups/data';
+import { IPoolDetails } from '@/types';
+import { getSignupById, INITIAL_SIGNUPS } from '@/Components/Signups/data';
 import AccountCard from '@/Components/Signups/AccountCard';
 import PoolDetailsCard from '@/Components/Signups/PoolDetailsCard';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 
-// TODO: wire to useGetSignupByIdQuery once the endpoint exists.
-// import { useGetSignupByIdQuery } from '@/redux/features/signups/signupsApi';
+// TODO: wire to RTK Query hooks once the endpoints exist:
+/*
+import {
+  useGetSignupByIdQuery,
+  useApproveSignupMutation,
+  useTurndownSignupMutation,
+  useUpdateSignupPoolDetailsMutation,
+  useUpdateSignupAccountMutation,
+  useDeleteSignupMutation,
+} from '@/redux/features/signups/signupsApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+*/
 
 export default function SignupDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // TODO: wire to useGetSignupByIdQuery once the endpoint exists.
-  // const { data, isFetching } = useGetSignupByIdQuery(id as string, { skip: !id });
+  // TODO: wire to RTK Query hooks once the endpoints exist:
+  /*
+  const { data, isFetching } = useGetSignupByIdQuery(id as string, { skip: !id, refetchOnMountOrArgChange: true });
+  const [approveSignup] = useApproveSignupMutation();
+  const [turndownSignup] = useTurndownSignupMutation();
+  const [updatePoolDetails] = useUpdateSignupPoolDetailsMutation();
+  const [updateAccount] = useUpdateSignupAccountMutation();
+  const [deleteSignup] = useDeleteSignupMutation();
+  const signup = data?.data;
+  */
+
   const isFetching = false;
-
-  const [signup, setSignup] = useState<ISignup | null>(null);
-
-  useEffect(() => {
-    if (id) {
-      const found = getSignupById(id);
-      setSignup(found ? { ...found } : null);
-    }
-  }, [id]);
+  const signup = (id ? getSignupById(id) : null) || INITIAL_SIGNUPS[0];
 
   if (isFetching) {
     return (
@@ -52,31 +62,63 @@ export default function SignupDetailView() {
     );
   }
 
-  const handleApprove = () => {
-    const updated = updateSignupInStore(signup.id, { status: 'Approved' });
-    if (updated) {
-      setSignup({ ...updated });
-    }
+  const handleApprove = async () => {
+    // TODO: wire to useApproveSignupMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      approveSignup,
+      { body: { id: signup.id } },
+      { toastLoadingMessage: 'Approving sign-up...', toastSuccessMessage: 'Sign-up approved successfully' }
+    );
+    */
   };
 
-  const handleTurnDown = (reason: string) => {
-    const updated = updateSignupInStore(signup.id, {
-      status: 'Turned down',
-      turnDownReason: reason,
-    });
-    if (updated) {
-      setSignup({ ...updated });
-    }
+  const handleTurnDown = async (_reason: string) => {
+    // TODO: wire to useTurndownSignupMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      turndownSignup,
+      { body: { id: signup.id, reason: _reason } },
+      { toastLoadingMessage: 'Turning down sign-up...', toastSuccessMessage: 'Sign-up turned down' }
+    );
+    */
   };
 
-  const handleUpdatePool = (updatedPool: Partial<IPoolDetails>) => {
-    const updated = updateSignupInStore(signup.id, {
-      pool: { ...signup.pool, ...updatedPool },
-    });
-    if (updated) {
-      setSignup({ ...updated });
+  const handleUpdatePool = async (_updatedPool: Partial<IPoolDetails>) => {
+    // TODO: wire to useUpdateSignupPoolDetailsMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updatePoolDetails,
+      { body: { id: signup.id, pool: _updatedPool } },
+      { toastLoadingMessage: 'Saving pool details...', toastSuccessMessage: 'Pool details updated successfully' }
+    );
+    */
+  };
+
+  // TODO: wire to useUpdateSignupAccountMutation once the endpoint exists:
+  /*
+  const handleUpdateAccount = async (_updatedAccount: Partial<ISignup>) => {
+    await tryCatchWrapper(
+      updateAccount,
+      { body: { id: signup.id, data: _updatedAccount } },
+      { toastLoadingMessage: 'Updating account...', toastSuccessMessage: 'Account updated successfully' }
+    );
+  };
+  */
+
+  // TODO: wire to useDeleteSignupMutation once the endpoint exists:
+  /*
+  const handleDelete = async () => {
+    const res = await tryCatchWrapper(
+      deleteSignup,
+      signup.id,
+      { toastLoadingMessage: 'Deleting sign-up...', toastSuccessMessage: 'Sign-up deleted' }
+    );
+    if (res?.success) {
+      navigate('/admin/signups');
     }
   };
+  */
 
   return (
     <>

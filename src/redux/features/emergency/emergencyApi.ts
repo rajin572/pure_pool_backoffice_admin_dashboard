@@ -7,7 +7,7 @@ export const emergencyApi = baseApi.injectEndpoints({
       query: (params) => ({
         url: "/problems",
         method: "GET",
-        params,
+        params: params || undefined,
       }),
       providesTags: ["Problems" as any],
     }),

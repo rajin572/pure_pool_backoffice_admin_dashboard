@@ -1,4 +1,3 @@
-import React from 'react'
 import StatusBadge from '@/Components/Shared/StatusBadge'
 import { Visit } from './ScheduleData'
 import ReusableSheet from '@/Components/ui/CustomUi/ReuseableSheet'

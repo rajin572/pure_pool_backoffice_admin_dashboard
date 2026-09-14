@@ -175,47 +175,10 @@ export const INITIAL_SIGNUPS: ISignup[] = [
   },
 ];
 
-const STORAGE_KEY = 'purepool_signups_store';
+export const DUMMY_SIGNUPS = INITIAL_SIGNUPS;
 
-function loadStore(): ISignup[] {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (data) return JSON.parse(data);
-  } catch {
-    // ignore
-  }
-  return [...INITIAL_SIGNUPS];
-}
-
-function saveStore(store: ISignup[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // ignore
-  }
-}
-
-export const getSignupsList = (): ISignup[] => loadStore();
+export const getSignupsList = (): ISignup[] => INITIAL_SIGNUPS;
 
 export const getSignupById = (id: number | string): ISignup | undefined => {
-  return loadStore().find((s) => String(s.id) === String(id));
-};
-
-export const updateSignupInStore = (
-  id: number | string,
-  updatedData: Partial<ISignup>
-): ISignup | undefined => {
-  const current = loadStore();
-  const updated = current.map((s) => {
-    if (String(s.id) === String(id)) {
-      return {
-        ...s,
-        ...updatedData,
-        pool: updatedData.pool ? { ...s.pool, ...updatedData.pool } : s.pool,
-      };
-    }
-    return s;
-  });
-  saveStore(updated);
-  return updated.find((s) => String(s.id) === String(id));
+  return INITIAL_SIGNUPS.find((s) => String(s.id) === String(id));
 };

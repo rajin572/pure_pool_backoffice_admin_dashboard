@@ -120,21 +120,9 @@ export const DUMMY_REQUESTS: IRequestData[] = [
   },
 ];
 
-let requestsStore: IRequestData[] = [...DUMMY_REQUESTS];
-
-export const getRequestsList = (): IRequestData[] => requestsStore;
+export const getRequestsList = (): IRequestData[] => DUMMY_REQUESTS;
 
 export const getRequestById = (id: number | string): IRequestData | undefined => {
-  return requestsStore.find((r) => String(r.id) === String(id));
-};
-
-export const updateRequestInStore = (
-  id: number | string,
-  updatedData: Partial<IRequestData>
-): IRequestData | undefined => {
-  requestsStore = requestsStore.map((r) =>
-    String(r.id) === String(id) ? { ...r, ...updatedData } : r
-  );
-  return getRequestById(id);
+  return DUMMY_REQUESTS.find((r) => String(r.id) === String(id));
 };
 

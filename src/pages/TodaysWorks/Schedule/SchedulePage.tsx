@@ -26,9 +26,9 @@ export default function SchedulePage() {
   const [queueJobs, setQueueJobs] = useState(unassigned)
 
   const [search, setSearch] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
 
   // TODO: wire to useGetSchedulesQuery once the endpoint exists.
+  // const [currentPage, setCurrentPage] = useState(1)
   // const { data, isFetching } = useGetSchedulesQuery({ page: currentPage, limit: 10, search, date: selectedDate.toISOString() })
 
   const isToday = selectedDate.toDateString() === new Date().toDateString()
@@ -98,7 +98,6 @@ export default function SchedulePage() {
     <div className="flex items-center gap-3">
       <ReuseSearchInput
         setSearch={setSearch}
-        setPage={setCurrentPage}
         placeholder="Search customer, pool, or technician..."
         className="w-[320px]"
         showIcon={false}
@@ -123,7 +122,15 @@ export default function SchedulePage() {
           <button onClick={handlePrevDay}
             className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'<'}</button>
-          <span className="text-sm font-medium" style={{ color: '#16171A', minWidth: 200, textAlign: 'center' }}>{dateStr}</span>
+          <DatePicker
+            value={selectedDate}
+            onChange={(d) => {
+              if (d) setSelectedDate(d)
+            }}
+            displayText={dateStr}
+            className="p-0 w-auto justify-center"
+            triggerClassName="h-10 px-4 text-sm font-medium text-[#16171A] border-[#E8E8E4] bg-white rounded-lg hover:bg-gray-50 shadow-none cursor-pointer min-w-[200px] justify-center"
+          />
           <button onClick={handleNextDay}
             className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'>'}</button>
@@ -171,27 +178,38 @@ export default function SchedulePage() {
 
         {/* Technician schedules */}
         <div className="space-y-6">
-          {techSchedules.map((tech) => (
-            <div key={tech.name} className="rounded-xl overflow-hidden"
-              style={{ border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-              <div className="flex items-center justify-between px-5 py-4"
-                style={{ borderBottom: '1px solid #E8E8E4', backgroundColor: '#FBFBFA' }}>
-                <div>
-                  <span className="font-semibold text-sm" style={{ color: '#16171A' }}>{tech.name}</span>
-                  <span className="text-sm ml-2" style={{ color: '#9A9CA3' }}>· {tech.area}</span>
+          {techSchedules
+            .map((tech) => {
+              const q = search.toLowerCase();
+              if (!q) return tech;
+              const matchesTech = tech.name.toLowerCase().includes(q) || tech.area.toLowerCase().includes(q);
+              const matchingVisits = tech.visits.filter(
+                (v) => v.customer.toLowerCase().includes(q) || v.pool.toLowerCase().includes(q) || matchesTech
+              );
+              return { ...tech, visits: matchingVisits };
+            })
+            .filter((tech) => !search || tech.visits.length > 0)
+            .map((tech) => (
+              <div key={tech.name} className="rounded-xl overflow-hidden"
+                style={{ border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+                <div className="flex items-center justify-between px-5 py-4"
+                  style={{ borderBottom: '1px solid #E8E8E4', backgroundColor: '#FBFBFA' }}>
+                  <div>
+                    <span className="font-semibold text-sm" style={{ color: '#16171A' }}>{tech.name}</span>
+                    <span className="text-sm ml-2" style={{ color: '#9A9CA3' }}>· {tech.area}</span>
+                  </div>
+                  <span className="text-sm tabular font-medium" style={{ color: '#6B6D75' }}>{tech.done} of {tech.total} done</span>
                 </div>
-                <span className="text-sm tabular font-medium" style={{ color: '#6B6D75' }}>{tech.done} of {tech.total} done</span>
+                <div className="[&_tr:nth-child(even)]:bg-[#FAFAF9] [&_tr:nth-child(odd)]:bg-[#FFFFFF]">
+                  <ReusableTable
+                    columns={getColumns(tech.name)}
+                    data={tech.visits}
+                    hideHeader={true}
+                    onRowClick={(row) => setDetailVisit({ visit: row, techName: tech.name })}
+                  />
+                </div>
               </div>
-              <div className="[&_tr:nth-child(even)]:bg-[#FAFAF9] [&_tr:nth-child(odd)]:bg-[#FFFFFF]">
-                <ReusableTable
-                  columns={getColumns(tech.name)}
-                  data={tech.visits}
-                  hideHeader={true}
-                  onRowClick={(row) => setDetailVisit({ visit: row, techName: tech.name })}
-                />
-              </div>
-            </div>
-          ))}
+            ))}
         </div>
       </PageWraper>
 

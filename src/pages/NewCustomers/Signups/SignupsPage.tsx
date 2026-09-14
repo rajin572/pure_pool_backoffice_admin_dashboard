@@ -11,7 +11,9 @@ import { getSignupsList } from '@/Components/Signups/data';
 import { cn } from '@/lib/utils';
 
 // TODO: wire to useGetSignupsQuery once the endpoint exists.
-// import { useGetSignupsQuery } from '@/redux/features/signups/signupsApi';
+/*
+import { useGetSignupsQuery } from '@/redux/features/signups/signupsApi';
+*/
 
 const TAB_KEYS: ISignupStatus[] = ['Waiting', 'Approved', 'Turned down'];
 
@@ -38,24 +40,30 @@ function getRowBgClass(waiting: string): string {
 
 export default function SignupsPage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState<ISignupStatus>('Waiting');
+  const [_search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
 
   // TODO: wire to useGetSignupsQuery once the endpoint exists.
-  // const { data, isFetching } = useGetSignupsQuery();
+  /*
+  const { data, isFetching } = useGetSignupsQuery(
+    {
+      page: currentPage,
+      limit,
+      searchTerm: _search.length > 0 ? _search : undefined,
+      status: tab,
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+  const items = data?.data?.data ?? [];
+  const total = data?.data?.meta?.total ?? 0;
+  */
+
   const isFetching = false;
-
-  const [tab, setTab] = useState<ISignupStatus>('Waiting');
-  const [search, setSearch] = useState('');
   const signupsList = getSignupsList();
-
-  const filtered = signupsList
-    .filter((s) => s.status === tab)
-    .filter(
-      (s) =>
-        search === '' ||
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.email.toLowerCase().includes(search.toLowerCase()) ||
-        s.pool.address.toLowerCase().includes(search.toLowerCase())
-    );
+  const items = signupsList.filter((s) => s.status === tab);
+  const total = items.length;
 
   const baseColumns: Column<ISignup>[] = [
     {
@@ -180,7 +188,7 @@ export default function SignupsPage() {
               <ReuseSearchInput
                 placeholder="Search sign-ups..."
                 setSearch={setSearch}
-                setPage={() => { }}
+                setPage={setCurrentPage}
                 inputClassName="bg-[#F4F4F2] border-[#E8E8E4] rounded-xl h-11 text-sm placeholder:text-[#9A9CA3]"
               />
             </div>
@@ -188,12 +196,17 @@ export default function SignupsPage() {
             {/* Signups Reusable Table */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
               <ReusableTable
-                data={filtered}
+                data={items}
                 columns={columns}
                 scroll={false}
                 headerClassName="!bg-white border-b border-[#E8E8E4]"
                 onRowClick={(row) => navigate(`/admin/signups/${row.id}`)}
                 rowClassName={(row) => getRowBgClass(row.waitingDays)}
+                pagination
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+                limit={limit}
+                total={total}
               />
             </div>
           </div>

@@ -11,35 +11,42 @@ import { getQuotesList } from '@/Components/Quotes/data';
 import { cn } from '@/lib/utils';
 
 // TODO: wire to useGetQuotesQuery once the endpoint exists.
-// import { useGetQuotesQuery } from '@/redux/features/quotes/quotesApi';
+/*
+import { useGetQuotesQuery } from '@/redux/features/quotes/quotesApi';
+*/
 
 const TAB_KEYS: IQuoteStatus[] = ['To price', 'Sent to customer', 'Accepted', 'Turned down'];
 
 export default function QuotesPage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState<IQuoteStatus>('To price');
+  const [_search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
 
   // TODO: wire to useGetQuotesQuery once the endpoint exists.
-  // const { data, isFetching } = useGetQuotesQuery();
-  const isFetching = false;
+  /*
+  const { data, isFetching } = useGetQuotesQuery(
+    {
+      page: currentPage,
+      limit,
+      searchTerm: _search.length > 0 ? _search : undefined,
+      status: tab,
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+  const items = data?.data?.data ?? [];
+  const total = data?.data?.meta?.total ?? 0;
+  */
 
-  const [quotesList] = useState<IQuote[]>(() => getQuotesList());
-  const [tab, setTab] = useState<IQuoteStatus>('To price');
-  const [search, setSearch] = useState('');
+  const isFetching = false;
+  const quotesList = getQuotesList();
+  const items = quotesList.filter((q) => q.status === tab);
+  const total = items.length;
 
   const handleOpenQuote = (quote: IQuote) => {
     navigate(`/admin/quotes/${quote.id}`);
   };
-
-  const filtered = quotesList
-    .filter((q) => q.status === tab)
-    .filter(
-      (q) =>
-        search === '' ||
-        q.customer.toLowerCase().includes(search.toLowerCase()) ||
-        q.pool.toLowerCase().includes(search.toLowerCase()) ||
-        q.what.toLowerCase().includes(search.toLowerCase()) ||
-        q.reporter.toLowerCase().includes(search.toLowerCase())
-    );
 
   const baseColumns: Column<IQuote>[] = [
     {
@@ -166,7 +173,7 @@ export default function QuotesPage() {
               <ReuseSearchInput
                 placeholder="Search quotes..."
                 setSearch={setSearch}
-                setPage={() => { }}
+                setPage={setCurrentPage}
                 inputClassName="bg-[#F4F4F2] border-[#E8E8E4] rounded-xl h-11 text-sm placeholder:text-[#9A9CA3]"
               />
             </div>
@@ -174,11 +181,16 @@ export default function QuotesPage() {
             {/* Quotes Reusable Table */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
               <ReusableTable
-                data={filtered}
+                data={items}
                 columns={columns}
                 scroll={false}
                 headerClassName="!bg-white border-b border-[#E8E8E4]"
                 onRowClick={(row) => handleOpenQuote(row)}
+                pagination
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+                limit={limit}
+                total={total}
               />
             </div>
           </div>

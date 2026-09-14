@@ -1,9 +1,22 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { format } from 'date-fns'
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal'
+import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput'
+import {
+  FormTextarea,
+  FormDatePicker,
+  FormTimePicker,
+  ReuseableForm,
+} from '@/Components/ui/CustomUi/ReuseForm/Form'
+import { cn } from '@/lib/utils'
 import { NEW_JOB_POOLS, JOB_TYPES, URGENCY, NJ_TECHS } from './ScheduleData'
+
 // TODO: wire to useCreateScheduleMutation once the endpoint exists.
-// import { useCreateScheduleMutation } from '@/redux/features/schedule/scheduleApi'
-// import tryCatchWrapper from '@/utils/tryCatchWrapper'
+/*
+import { useCreateScheduleMutation } from '@/redux/features/schedule/scheduleApi'
+import tryCatchWrapper from '@/utils/tryCatchWrapper'
+*/
 
 function njTechWarning(t: typeof NJ_TECHS[0]): string | null {
   if (!t.available) return null
@@ -21,7 +34,7 @@ function NjTechCard({ tech, isSelected, onSelect, featured }: {
 }) {
   const disabled = !tech.available
   return (
-    <button onClick={onSelect} disabled={disabled}
+    <button type="button" onClick={onSelect} disabled={disabled}
       className={`w-full text-left rounded-lg px-3 py-2.5 transition-all ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
         border: `1px solid ${isSelected ? '#1668D6' : featured ? '#D6D6D0' : '#E8E8E4'}`,
@@ -45,12 +58,22 @@ function NjTechCard({ tech, isSelected, onSelect, featured }: {
         {isSelected && (
           <div className="rounded-full flex items-center justify-center flex-shrink-0" style={{ width: 18, height: 18, backgroundColor: '#1668D6' }}>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5L4.5 7.5L8.5 3" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5L4.5 7.5L8.5 3" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
         )}
       </div>
     </button>
   )
+}
+
+interface NewJobFormValues {
+  jobType: string
+  description: string
+  urgency: string
+  techId: number | null
+  day: 'Today' | 'Tomorrow' | 'Custom'
+  time: string
+  selectedDate: Date
+  selectedTimeDate: Date
 }
 
 export default function NewJobModal({ onClose, onDone }: { onClose: () => void; onDone: (title: string, address: string) => void }) {
@@ -61,14 +84,34 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
 
   const [poolSearch, setPoolSearch] = useState('')
   const [selectedPool, setSelectedPool] = useState<typeof NEW_JOB_POOLS[0] | null>(null)
-  const [jobType, setJobType] = useState('')
-  const [description, setDescription] = useState('')
-  const [urgency, setUrgency] = useState('Normal')
-  const [techId, setTechId] = useState<number | null>(null)
   const [techSearch, setTechSearch] = useState('')
-  const [day, setDay] = useState('Today')
-  const [time, setTime] = useState('14:00')
   const [confirmed, setConfirmed] = useState(false)
+
+  const form = useForm<NewJobFormValues>({
+    defaultValues: {
+      jobType: '',
+      description: '',
+      urgency: 'Normal',
+      techId: null,
+      day: 'Today',
+      time: '14:00',
+      selectedDate: new Date(),
+      selectedTimeDate: (() => {
+        const d = new Date()
+        d.setHours(14, 0, 0, 0)
+        return d
+      })(),
+    },
+  })
+
+  const { control, watch, setValue } = form
+
+  const jobType = watch('jobType')
+  const urgency = watch('urgency')
+  const techId = watch('techId')
+  const day = watch('day')
+  const time = watch('time')
+  const selectedDate = watch('selectedDate')
 
   const pq = poolSearch.toLowerCase()
   const filteredPools = poolSearch.length >= 1
@@ -88,6 +131,28 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
   const selectedTech = NJ_TECHS.find((t) => t.id === techId)
   const techWarning = selectedTech ? njTechWarning(selectedTech) : null
 
+  const onSubmit = async () => {
+    if (selectedTech && selectedPool) {
+      // TODO: wire to useCreateScheduleMutation once the endpoint exists:
+      /*
+      await tryCatchWrapper(
+        createSchedule,
+        {
+          body: {
+            task: jobType,
+            customer: selectedPool.customer,
+            pool: selectedPool.pool,
+            time,
+            status: 'Assigned',
+          },
+        },
+        { toastLoadingMessage: 'Creating schedule job...', toastSuccessMessage: 'Job created successfully' }
+      );
+      */
+      setConfirmed(true)
+    }
+  }
+
   if (confirmed && selectedTech && selectedPool) {
     return (
       <ReusableModal title="" open={true} onOpenChange={(val) => !val && onClose()} maxWidth="sm:max-w-[400px]">
@@ -98,7 +163,7 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
           <div>
             <div className="font-semibold mb-1" style={{ fontSize: 17, color: '#16171A' }}>Job created</div>
             <div className="text-sm mb-6" style={{ color: '#6B6D75' }}>
-              Assigned to {selectedTech.name}, {day.toLowerCase()} at {time}.
+              Assigned to {selectedTech.name}, {day === 'Custom' ? format(selectedDate, 'MMM d') : day.toLowerCase()} at {time}.
             </div>
             <button onClick={() => onDone(`${jobType || 'New job'} — ${selectedPool.customer}`, `${selectedPool.pool}, ${selectedPool.address}`)}
               className="w-full rounded-lg font-medium text-sm cursor-pointer"
@@ -111,33 +176,44 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
     )
   }
 
-  const titles = {
-    1: 'New job — Who is this for?',
-    2: 'New job — What is needed?',
-    3: 'New job — Assign technician',
-    4: 'New job'
-  }
+  const titles = ['Which pool is this for?', 'Job details', 'Assign technician & time']
 
   const footer = (
-    <div className="flex items-center justify-end w-full gap-3">
-      {step > 1 && (
-        <button onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
-          className="text-sm font-medium px-4 rounded-lg cursor-pointer mr-auto"
-          style={{ height: 40, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Back</button>
-      )}
-      <button onClick={onClose} className="text-sm font-medium px-4 rounded-lg cursor-pointer"
-        style={{ height: 40, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Cancel</button>
-      {step === 2 && (
-        <button onClick={() => { if (jobType) setStep(3) }}
-          className={`text-sm font-medium px-5 rounded-lg ${jobType ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-          style={{ height: 40, backgroundColor: jobType ? '#1668D6' : '#D0E3F9', color: '#ffffff' }}>
-          Next — Assign
+    <div className="flex items-center justify-between w-full">
+      {step > 1 ? (
+        <button type="button" onClick={() => setStep((s) => (s - 1) as any)}
+          className="text-sm font-medium px-4 rounded-lg cursor-pointer"
+          style={{ height: 40, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+          ← Back
+        </button>
+      ) : (
+        <button type="button" onClick={onClose}
+          className="text-sm font-medium px-4 rounded-lg cursor-pointer"
+          style={{ height: 40, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+          Cancel
         </button>
       )}
+
+      {step === 2 && (
+        <button type="button" onClick={() => setStep(3)} disabled={!jobType}
+          className="text-sm font-medium px-5 rounded-lg cursor-pointer transition-colors"
+          style={{ height: 40, backgroundColor: jobType ? '#1668D6' : '#D0E3F9', color: '#ffffff' }}>
+          Next: Assign →
+        </button>
+      )}
+
       {step === 3 && (
-        <button onClick={() => { if (techId) setConfirmed(true) }}
-          className={`text-sm font-medium px-5 rounded-lg ${techId ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-          style={{ height: 40, backgroundColor: techId ? '#1668D6' : '#D0E3F9', color: '#ffffff' }}>
+        <button
+          type="submit"
+          form="new-job-modal-form"
+          disabled={!techId}
+          className="text-sm font-medium px-5 rounded-lg transition-colors cursor-pointer"
+          style={{
+            height: 40,
+            backgroundColor: techId ? '#1668D6' : '#D0E3F9',
+            color: '#ffffff',
+            cursor: techId ? 'pointer' : 'not-allowed',
+          }}>
           Create job
         </button>
       )}
@@ -146,35 +222,25 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
 
   return (
     <ReusableModal
-      title={titles[step]}
+      title={titles[step - 1]}
       open={true}
       onOpenChange={(val) => !val && onClose()}
-      maxWidth="sm:max-w-[480px]"
+      maxWidth="sm:max-w-[440px]"
       footer={footer}
     >
-      <div className="flex items-center gap-1.5 mb-5 -mt-3">
-        {[1, 2, 3].map((s) => (
-          <div key={s} className="rounded-full" style={{ width: 6, height: 6, backgroundColor: step >= s ? '#1668D6' : '#E8E8E4', opacity: step === s ? 1 : step > s ? 0.5 : 1 }} />
-        ))}
-      </div>
-
-      <div className="space-y-4">
+      <ReuseableForm form={form} onSubmit={onSubmit} id="new-job-modal-form" className="space-y-4">
         {step === 1 && (
           <>
-            <div className="relative">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2" width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <circle cx="6" cy="6" r="4.5" stroke="#9A9CA3" strokeWidth="1.2" />
-                <path d="M9.5 9.5L12 12" stroke="#9A9CA3" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-              <input autoFocus type="text" placeholder="Search customers or pools…" value={poolSearch}
-                onChange={(e) => setPoolSearch(e.target.value)}
-                className="w-full pl-8 pr-3 text-sm rounded-lg"
-                style={{ height: 42, backgroundColor: '#F4F4F2', border: '1px solid #E8E8E4', color: '#16171A', outline: 'none' }} />
-            </div>
+            <ReuseSearchInput
+              placeholder="Search customers or pools…"
+              setSearch={setPoolSearch}
+              className="w-full"
+              inputClassName="h-[42px] bg-[#F4F4F2] border-[#E8E8E4] text-[#16171A]"
+            />
             {filteredPools.length > 0 && (
               <div className="space-y-1.5">
                 {filteredPools.map((p, i) => (
-                  <button key={i} onClick={() => { setSelectedPool(p); setStep(2) }}
+                  <button key={i} type="button" onClick={() => { setSelectedPool(p); setStep(2) }}
                     className="w-full text-left rounded-lg px-4 py-3 transition-colors cursor-pointer"
                     style={{ border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF' }}>
                     <div className="text-sm font-medium" style={{ color: '#16171A' }}>{p.customer} · {p.pool}</div>
@@ -203,24 +269,27 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
               <div className="space-y-1.5">
                 {JOB_TYPES.map((t) => (
                   <label key={t} className="flex items-center gap-2.5 cursor-pointer">
-                    <input type="radio" name="jobType" checked={jobType === t} onChange={() => setJobType(t)} className="accent-blue-600 cursor-pointer" />
+                    <input type="radio" name="jobType" checked={jobType === t} onChange={() => setValue('jobType', t)} className="accent-blue-600 cursor-pointer" />
                     <span className="text-sm" style={{ color: '#3A3B40' }}>{t}</span>
                   </label>
                 ))}
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: '#6B6D75' }}>Description</label>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-                className="w-full px-3 py-2 text-sm rounded-lg resize-none"
+              <FormTextarea
+                control={control}
+                name="description"
+                label={<span className="text-xs font-medium text-[#6B6D75]">Description</span>}
+                rows={3}
+                inputClassName="w-full px-3 py-2 text-sm rounded-lg resize-none bg-[#F4F4F2] border-[#E8E8E4] text-[#16171A] focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none"
                 placeholder="Describe what needs to be done…"
-                style={{ backgroundColor: '#F4F4F2', border: '1px solid #E8E8E4', color: '#16171A', outline: 'none' }} />
+              />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: '#6B6D75' }}>How urgent?</label>
               <div className="flex gap-2">
                 {URGENCY.map((u) => (
-                  <button key={u} onClick={() => setUrgency(u)}
+                  <button key={u} type="button" onClick={() => setValue('urgency', u)}
                     className="flex-1 text-sm font-medium rounded-lg cursor-pointer"
                     style={{ height: 40, border: `1px solid ${urgency === u ? '#1668D6' : '#E8E8E4'}`, backgroundColor: urgency === u ? '#EEF4FD' : '#FFFFFF', color: urgency === u ? '#1668D6' : '#3A3B40' }}>
                     {u}
@@ -239,15 +308,13 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
             </div>
             <div>
               <label className="block text-xs font-medium mb-1.5" style={{ color: '#6B6D75' }}>Who should go?</label>
-              <div className="relative mb-2">
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2" width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <circle cx="6" cy="6" r="4.5" stroke="#9A9CA3" strokeWidth="1.2" />
-                  <path d="M9.5 9.5L12 12" stroke="#9A9CA3" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-                <input type="text" placeholder="Search technicians…" value={techSearch}
-                  onChange={(e) => setTechSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 text-sm rounded-lg"
-                  style={{ height: 38, backgroundColor: '#F4F4F2', border: '1px solid #E8E8E4', color: '#16171A', outline: 'none' }} />
+              <div className="mb-2">
+                <ReuseSearchInput
+                  placeholder="Search technicians…"
+                  setSearch={setTechSearch}
+                  className="w-full"
+                  inputClassName="h-[38px] bg-[#F4F4F2] border-[#E8E8E4] text-[#16171A]"
+                />
               </div>
 
               {suggestedTech && (
@@ -256,7 +323,7 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1L7.5 4.5H11L8.2 6.8L9.2 10L6 7.8L2.8 10L3.8 6.8L1 4.5H4.5L6 1Z" fill="#C77A0A" /></svg>
                     <span className="text-xs font-medium" style={{ color: '#C77A0A' }}>Suggested</span>
                   </div>
-                  <NjTechCard tech={suggestedTech} isSelected={techId === suggestedTech.id} onSelect={() => setTechId(suggestedTech.id)} featured />
+                  <NjTechCard tech={suggestedTech} isSelected={techId === suggestedTech.id} onSelect={() => setValue('techId', suggestedTech.id)} featured />
                 </div>
               )}
               {otherTechs.length > 0 && (
@@ -265,7 +332,7 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
                   <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-2 custom-scrollbar">
                     {otherTechs.map((tech) => (
                       <NjTechCard key={tech.id} tech={tech} isSelected={techId === tech.id}
-                        onSelect={() => { if (tech.available) setTechId(tech.id) }} featured={false} />
+                        onSelect={() => { if (tech.available) setValue('techId', tech.id) }} featured={false} />
                     ))}
                   </div>
                 </div>
@@ -281,28 +348,61 @@ export default function NewJobModal({ onClose, onDone }: { onClose: () => void; 
               )}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: '#6B6D75' }}>When?</label>
-              <div className="flex gap-2">
-                {['Today', 'Tomorrow'].map((d) => (
-                  <button key={d} onClick={() => setDay(d)}
-                    className="flex-1 text-sm font-medium rounded-lg cursor-pointer"
-                    style={{ height: 40, border: `1px solid ${day === d ? '#1668D6' : '#E8E8E4'}`, backgroundColor: day === d ? '#EEF4FD' : '#FFFFFF', color: day === d ? '#1668D6' : '#3A3B40' }}>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-medium" style={{ color: '#6B6D75' }}>When?</label>
+                {day === 'Custom' && (
+                  <span className="text-xs font-medium text-[#1668D6]">
+                    {format(selectedDate, 'MMM d, yyyy')}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2 items-center">
+                {(['Today', 'Tomorrow'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      setValue('day', d)
+                      const newD = new Date()
+                      if (d === 'Tomorrow') newD.setDate(newD.getDate() + 1)
+                      setValue('selectedDate', newD)
+                    }}
+                    className="flex-1 text-sm font-medium rounded-lg cursor-pointer transition-colors"
+                    style={{
+                      height: 40,
+                      border: `1px solid ${day === d ? '#1668D6' : '#E8E8E4'}`,
+                      backgroundColor: day === d ? '#EEF4FD' : '#FFFFFF',
+                      color: day === d ? '#1668D6' : '#3A3B40',
+                    }}
+                  >
                     {d}
                   </button>
                 ))}
-                <select value={time} onChange={(e) => setTime(e.target.value)}
-                  className="flex-1 text-sm rounded-lg px-3 cursor-pointer"
-                  style={{ height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40', outline: 'none' }}>
-                  {['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'].map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
+
+                <FormDatePicker
+                  control={control}
+                  name="selectedDate"
+                  showText={false}
+                  triggerClassName={cn(
+                    "h-10 px-2.5 rounded-lg border-[#E8E8E4] bg-white text-sm shadow-none hover:bg-gray-50 cursor-pointer",
+                    day === 'Custom' ? "border-[#1668D6] bg-[#EEF4FD] text-[#1668D6]" : "text-[#3A3B40]"
+                  )}
+                />
+
+                <div className="flex-1">
+                  <FormTimePicker
+                    control={control}
+                    name="selectedTimeDate"
+                    formatString="HH:mm"
+                    timeFormat="24-hour"
+                    triggerClassName="w-full h-10 rounded-lg border-[#E8E8E4] bg-white text-sm text-[#3A3B40] font-normal justify-between px-3 hover:bg-gray-50 shadow-none cursor-pointer"
+                  />
+                </div>
               </div>
             </div>
           </>
         )}
-      </div>
+      </ReuseableForm>
     </ReusableModal>
   )
 }
-

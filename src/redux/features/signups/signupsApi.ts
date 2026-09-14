@@ -6,6 +6,7 @@ import {
   IApproveSignupPayload,
   ITurnDownSignupPayload,
   IUpdatePoolDetailsPayload,
+  ISignup,
 } from '@/types';
 
 export const signupsApi = baseApi.injectEndpoints({
@@ -54,6 +55,24 @@ export const signupsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [tagTypes.signups],
     }),
+    updateSignupAccount: builder.mutation<
+      ISignupDetailResponse,
+      { id: number | string; data: Partial<ISignup> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/admin/signups/${id}/account`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: [tagTypes.signups],
+    }),
+    deleteSignup: builder.mutation<{ success: boolean; message: string }, number | string>({
+      query: (id) => ({
+        url: `/admin/signups/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: [tagTypes.signups],
+    }),
   }),
 });
 
@@ -63,6 +82,8 @@ export const {
   useApproveSignupMutation,
   useTurndownSignupMutation,
   useUpdateSignupPoolDetailsMutation,
+  useUpdateSignupAccountMutation,
+  useDeleteSignupMutation,
 } = signupsApi;
 
 export default signupsApi;

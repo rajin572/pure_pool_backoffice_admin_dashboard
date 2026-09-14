@@ -369,21 +369,10 @@ export const INITIAL_QUOTES: IQuote[] = [
 ];
 
 export const quotes = INITIAL_QUOTES;
+export const DUMMY_QUOTES = INITIAL_QUOTES;
 
-let quotesStore: IQuote[] = [...INITIAL_QUOTES];
-
-export const getQuotesList = (): IQuote[] => quotesStore;
+export const getQuotesList = (): IQuote[] => INITIAL_QUOTES;
 
 export const getQuoteById = (id: number | string): IQuote | undefined => {
-  return quotesStore.find((q) => String(q.id) === String(id));
-};
-
-export const updateQuoteInStore = (
-  id: number | string,
-  updatedData: Partial<IQuote>
-): IQuote | undefined => {
-  quotesStore = quotesStore.map((q) =>
-    String(q.id) === String(id) ? { ...q, ...updatedData } : q
-  );
-  return getQuoteById(id);
+  return INITIAL_QUOTES.find((q) => String(q.id) === String(id));
 };

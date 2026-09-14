@@ -4,7 +4,18 @@ import { Problem } from '@/pages/TodaysWorks/Emergency/EmergencyPage';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { Button } from '@/Components/ui/button';
+import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import { Check } from 'lucide-react';
+
+// TODO: wire to RTK Query hooks once the endpoints exist:
+/*
+import {
+  useGetProblemByIdQuery,
+  useUpdateProblemMutation,
+  useDeleteProblemMutation,
+} from '@/redux/features/emergency/emergencyApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+*/
 
 export default function EmergencyDetail({ problem, onBack }: { problem: Problem; onBack: () => void }) {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -12,13 +23,37 @@ export default function EmergencyDetail({ problem, onBack }: { problem: Problem;
   const [searchTech, setSearchTech] = useState('');
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
 
-  const handleAssign = () => {
-    // TODO: implement actual assignment API call
+  const handleAssign = async () => {
+    // TODO: wire to useUpdateProblemMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateProblem,
+      {
+        id: problem.id,
+        data: {
+          status: 'Being handled',
+        },
+      },
+      { toastLoadingMessage: 'Assigning technician...', toastSuccessMessage: 'Technician dispatched successfully' }
+    );
+    */
     setAssignModalOpen(false);
   };
 
-  const handleMarkSorted = () => {
-    // TODO: implement actual sort marking API call
+  const handleMarkSorted = async () => {
+    // TODO: wire to useUpdateProblemMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateProblem,
+      {
+        id: problem.id,
+        data: {
+          status: 'Sorted',
+        },
+      },
+      { toastLoadingMessage: 'Marking problem as sorted...', toastSuccessMessage: 'Problem marked as sorted' }
+    );
+    */
     setSortedModalOpen(false);
   };
 
@@ -67,20 +102,20 @@ export default function EmergencyDetail({ problem, onBack }: { problem: Problem;
       <ReusableModal
         open={assignModalOpen}
         onOpenChange={(v) => {
-            setAssignModalOpen(v);
-            if (!v) setSelectedTech(null); // Reset on close
+          setAssignModalOpen(v);
+          if (!v) setSelectedTech(null); // Reset on close
         }}
         title="Assign this job"
         maxWidth="sm:max-w-[550px]"
         footer={
           <div className="flex justify-end gap-3 w-full">
             <Button variant="outline" onClick={() => setAssignModalOpen(false)}>Cancel</Button>
-            <Button 
-                onClick={handleAssign} 
-                disabled={!selectedTech}
-                className={selectedTech ? "bg-[#1668D6] text-white hover:bg-blue-700 shadow-none" : "bg-[#DBEAFF] text-[#1668D6] hover:bg-[#DBEAFF] shadow-none opacity-50"}
+            <Button
+              onClick={handleAssign}
+              disabled={!selectedTech}
+              className={selectedTech ? "bg-[#1668D6] text-white hover:bg-blue-700 shadow-none" : "bg-[#DBEAFF] text-[#1668D6] hover:bg-[#DBEAFF] shadow-none opacity-50"}
             >
-                Assign
+              Assign
             </Button>
           </div>
         }
@@ -89,15 +124,14 @@ export default function EmergencyDetail({ problem, onBack }: { problem: Problem;
           <p className="font-medium text-[#16171A]">{problem.description}</p>
           <p className="text-sm text-[#6B6D75]">{problem.pool}, Madrid</p>
         </div>
-        
+
         <div className="space-y-2 mb-4">
           <label className="text-sm text-[#6B6D75]">Who should go?</label>
-          <input
-            type="text"
+          <ReuseSearchInput
             placeholder="Search technicians..."
-            value={searchTech}
-            onChange={(e) => setSearchTech(e.target.value)}
-            className="w-full px-4 py-2 text-sm border border-[#E8E8E4] rounded-lg focus:outline-none focus:border-[#1668D6] bg-[#F9F9F8]"
+            setSearch={setSearchTech}
+            className="w-full"
+            inputClassName="w-full px-4 py-2 text-sm border border-[#E8E8E4] rounded-lg bg-[#F9F9F8]"
           />
         </div>
 
@@ -107,13 +141,12 @@ export default function EmergencyDetail({ problem, onBack }: { problem: Problem;
               <span className="text-amber-500 text-xs">★</span>
               <span className="text-xs font-medium text-[#C77A0A]">Suggested</span>
             </div>
-            <div 
+            <div
               onClick={() => setSelectedTech('CM')}
-              className={`border rounded-lg p-3 flex items-center justify-between cursor-pointer transition-colors ${
-                selectedTech === 'CM' 
-                  ? 'border-[#1668D6] bg-[#F3F8FF]' 
-                  : 'border-amber-200 hover:bg-gray-50'
-              }`}
+              className={`border rounded-lg p-3 flex items-center justify-between cursor-pointer transition-colors ${selectedTech === 'CM'
+                ? 'border-[#1668D6] bg-[#F3F8FF]'
+                : 'border-amber-200 hover:bg-gray-50'
+                }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#EEF4FD] text-[#1668D6] flex items-center justify-center text-sm font-medium shrink-0">CM</div>
@@ -139,19 +172,18 @@ export default function EmergencyDetail({ problem, onBack }: { problem: Problem;
                 { initials: 'SR', name: 'Sofía Ramos', desc: 'Madrid Norte · 4 of 9' },
                 { initials: 'MS', name: 'Miguel Santos', desc: 'Madrid Este · 0 of 6', notAvailable: true },
                 { initials: 'DN', name: 'David Navarro', desc: 'Madrid Centro · 6 of 6' },
-              ].map((tech, i) => {
+              ].filter((t) => !searchTech || t.name.toLowerCase().includes(searchTech.toLowerCase()) || t.desc.toLowerCase().includes(searchTech.toLowerCase())).map((tech, i) => {
                 const isSelected = selectedTech === tech.initials;
                 return (
-                  <div 
-                    key={i} 
+                  <div
+                    key={i}
                     onClick={() => !tech.notAvailable && setSelectedTech(tech.initials)}
-                    className={`border rounded-lg p-3 flex items-center justify-between transition-colors ${
-                      tech.notAvailable 
-                        ? 'border-[#E8E8E4] opacity-70 bg-gray-50' 
-                        : isSelected
-                          ? 'border-[#1668D6] bg-[#F3F8FF] cursor-pointer'
-                          : 'border-[#E8E8E4] hover:bg-gray-50 cursor-pointer'
-                    }`}
+                    className={`border rounded-lg p-3 flex items-center justify-between transition-colors ${tech.notAvailable
+                      ? 'border-[#E8E8E4] opacity-70 bg-gray-50'
+                      : isSelected
+                        ? 'border-[#1668D6] bg-[#F3F8FF] cursor-pointer'
+                        : 'border-[#E8E8E4] hover:bg-gray-50 cursor-pointer'
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-white border border-[#E8E8E4] flex items-center justify-center text-sm font-medium text-[#1668D6] shrink-0">{tech.initials}</div>

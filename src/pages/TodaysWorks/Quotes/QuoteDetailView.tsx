@@ -1,32 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { IQuote } from '@/types';
-import { getQuoteById, updateQuoteInStore } from '@/Components/Quotes/data';
+import { getQuoteById, INITIAL_QUOTES } from '@/Components/Quotes/data';
 import { QuotePricingView } from '@/Components/Quotes/QuotePricingView';
 import { SentQuoteView } from '@/Components/Quotes/SentQuoteView';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 
-// TODO: wire to useGetQuoteByIdQuery once the endpoint exists.
-// import { useGetQuoteByIdQuery } from '@/redux/features/quotes/quotesApi';
+// TODO: wire to RTK Query hooks once the endpoints exist:
+/*
+import {
+  useGetQuoteByIdQuery,
+  useUpdateQuoteMutation,
+  useSendReminderQuoteMutation,
+  useDeleteQuoteMutation,
+} from '@/redux/features/quotes/quotesApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+*/
 
 export default function QuoteDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // TODO: wire to useGetQuoteByIdQuery once the endpoint exists.
-  // const { data, isFetching } = useGetQuoteByIdQuery(id as string, { skip: !id });
+  // TODO: wire to RTK Query hooks once the endpoints exist:
+  /*
+  const { data, isFetching } = useGetQuoteByIdQuery(id as string, { skip: !id, refetchOnMountOrArgChange: true });
+  const [updateQuote] = useUpdateQuoteMutation();
+  const [sendReminder] = useSendReminderQuoteMutation();
+  const [deleteQuote] = useDeleteQuoteMutation();
+  const quote = data?.data;
+  */
+
   const isFetching = false;
-
-  const [quote, setQuote] = useState<IQuote | null>(null);
+  const quote = (id ? getQuoteById(id) : null) || INITIAL_QUOTES[0];
   const [isEditing, setIsEditing] = useState(false);
-
-  useEffect(() => {
-    if (id) {
-      const found = getQuoteById(id);
-      setQuote(found ? { ...found } : null);
-    }
-  }, [id]);
 
   if (isFetching) {
     return (
@@ -53,21 +60,51 @@ export default function QuoteDetailView() {
     );
   }
 
-  const handleQuoteSent = (quoteId: number | string, updatedData: Partial<IQuote>) => {
-    updateQuoteInStore(quoteId, updatedData);
-    setQuote((prev) => (prev ? { ...prev, ...updatedData } : null));
+  const handleQuoteSent = async (_quoteId: number | string, _updatedData: Partial<IQuote>) => {
+    // TODO: wire to useUpdateQuoteMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateQuote,
+      { id: _quoteId, data: _updatedData },
+      { toastLoadingMessage: 'Sending quote...', toastSuccessMessage: 'Quote sent to customer' }
+    );
+    */
     setIsEditing(false);
   };
 
-  const handleQuoteCancelled = (quoteId: number | string) => {
-    updateQuoteInStore(quoteId, { status: 'Turned down' });
-    setQuote((prev) => (prev ? { ...prev, status: 'Turned down' } : null));
+  const handleQuoteCancelled = async (_quoteId: number | string) => {
+    // TODO: wire to useUpdateQuoteMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateQuote,
+      { id: _quoteId, data: { status: 'Turned down' } },
+      { toastLoadingMessage: 'Cancelling quote...', toastSuccessMessage: 'Quote cancelled' }
+    );
+    */
   };
 
-  const handleReminderSent = (quoteId: number | string) => {
-    updateQuoteInStore(quoteId, { reminderSent: true });
-    setQuote((prev) => (prev ? { ...prev, reminderSent: true } : null));
+  const handleReminderSent = async (_quoteId: number | string) => {
+    // TODO: wire to useSendReminderQuoteMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      sendReminder,
+      _quoteId,
+      { toastLoadingMessage: 'Sending reminder...', toastSuccessMessage: 'Reminder sent to customer' }
+    );
+    */
   };
+
+  // TODO: wire to useDeleteQuoteMutation once the endpoint exists:
+  /*
+  const handleDeleteQuote = async (_quoteId: number | string) => {
+    const res = await tryCatchWrapper(
+      deleteQuote,
+      _quoteId,
+      { toastLoadingMessage: 'Deleting quote...', toastSuccessMessage: 'Quote deleted' }
+    );
+    if (res?.success) navigate('/admin/quotes');
+  };
+  */
 
   return (
     <>

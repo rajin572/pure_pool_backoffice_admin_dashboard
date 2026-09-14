@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
+import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
+import {
+  FormDatePicker,
+  FormTimePicker,
+  ReuseableForm,
+} from '@/Components/ui/CustomUi/ReuseForm/Form';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
-import { ReuseTimePicker } from '@/Components/ui/CustomUi/ReuseForm/ReuseTimePicker';
-import { DatePicker } from '@/Components/ui/CustomUi/ReuseForm/ReuseDatePicker';
+import { Button } from '@/Components/ui/button';
 import { cn } from '@/lib/utils';
 // TODO: wire to useUpdateScheduleMutation once the endpoint exists.
 // import { useUpdateScheduleMutation } from '@/redux/features/schedule/scheduleApi'
@@ -44,29 +49,53 @@ function techWarning(tech: Tech): string | null {
   return null;
 }
 
+interface AssignJobFormValues {
+  techId: number | null;
+  day: 'Today' | 'Tomorrow' | 'Custom';
+  time: string;
+  selectedDate: Date;
+  selectedTimeDate: Date;
+}
+
 export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: Props) {
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<number | null>(null);
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const [selectedTimeDate, setSelectedTimeDate] = useState<Date>(() => {
-    const d = new Date();
-    d.setHours(8, 0, 0, 0);
-    return d;
-  });
-  const [day, setDay] = useState<'Today' | 'Tomorrow' | 'Custom'>('Today');
-  const [time, setTime] = useState('08:00');
   const [confirmed, setConfirmed] = useState(false);
+
+  const form = useForm<AssignJobFormValues>({
+    defaultValues: {
+      techId: null,
+      day: 'Today',
+      time: '08:00',
+      selectedDate: new Date(),
+      selectedTimeDate: (() => {
+        const d = new Date();
+        d.setHours(8, 0, 0, 0);
+        return d;
+      })(),
+    },
+  });
+
+  const { control, watch, setValue } = form;
+  const selected = watch('techId');
+  const day = watch('day');
+  const time = watch('time');
+  const selectedDate = watch('selectedDate');
 
   // TODO: wire to useUpdateScheduleMutation once the endpoint exists.
   // const [updateSchedule] = useUpdateScheduleMutation()
 
   const filtered = technicians.filter(t => t.name.toLowerCase().includes(search.toLowerCase()) || t.area.toLowerCase().includes(search.toLowerCase()));
 
-
   const suggested = filtered.find(t => t.suggested);
   const others = filtered.filter(t => !t.suggested);
   const selectedTech = technicians.find(t => t.id === selected);
   const warning = selectedTech ? techWarning(selectedTech) : null;
+
+  const onSubmit = () => {
+    if (selected) {
+      setConfirmed(true);
+    }
+  };
 
   if (confirmed) {
     return (
@@ -89,19 +118,17 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
 
   const footer = (
     <div className="flex w-full gap-3 justify-end">
-      <button onClick={onClose} className="text-sm font-medium px-4 rounded-lg"
-        style={{ height: 40, backgroundColor: '#F4F4F2', color: '#3A3B40' }}
-        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#E8E8E4')}
-        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#F4F4F2')}>
+      <Button variant="outline" type="button" onClick={onClose}>
         Cancel
-      </button>
-      <button onClick={() => { if (selected) setConfirmed(true); }}
-        className="text-sm font-medium px-5 rounded-lg"
-        style={{ height: 40, backgroundColor: selected ? '#1668D6' : '#D0E3F9', color: '#ffffff', cursor: selected ? 'pointer' : 'not-allowed' }}
-        onMouseEnter={(e) => { if (selected) (e.currentTarget.style.backgroundColor = '#0F52AC'); }}
-        onMouseLeave={(e) => { if (selected) (e.currentTarget.style.backgroundColor = '#1668D6'); }}>
+      </Button>
+      <Button
+        form="assign-job-form"
+        type="submit"
+        disabled={!selected}
+        className={selected ? "bg-[#1668D6] hover:bg-[#0F52AC] text-white" : "bg-[#D0E3F9] text-white cursor-not-allowed"}
+      >
         Assign
-      </button>
+      </Button>
     </div>
   );
 
@@ -113,7 +140,7 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
       maxWidth="sm:max-w-[480px]"
       footer={footer}
     >
-      <div className="space-y-5 -mx-5 -mt-2">
+      <ReuseableForm form={form} onSubmit={onSubmit} id="assign-job-form" className="space-y-5 -mx-5 -mt-2">
         {/* Job info */}
         <div className="px-5">
           <div className="font-medium text-sm" style={{ color: '#16171A' }}>{jobTitle}</div>
@@ -141,7 +168,7 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
               <span className="text-xs font-medium" style={{ color: '#C77A0A' }}>Suggested</span>
             </div>
             <TechCard tech={suggested} isSelected={selected === suggested.id}
-              onSelect={() => setSelected(suggested.id)} featured />
+              onSelect={() => setValue('techId', suggested.id)} featured />
           </div>
         )}
 
@@ -153,7 +180,7 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
               {others.map((tech) => (
                 <TechCard key={tech.id} tech={tech}
                   isSelected={selected === tech.id}
-                  onSelect={() => { if (tech.available) setSelected(tech.id); }}
+                  onSelect={() => { if (tech.available) setValue('techId', tech.id); }}
                   featured={false} />
               ))}
             </div>
@@ -189,10 +216,10 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
                 key={d}
                 type="button"
                 onClick={() => {
-                  setDay(d);
+                  setValue('day', d);
                   const newD = new Date();
                   if (d === 'Tomorrow') newD.setDate(newD.getDate() + 1);
-                  setSelectedDate(newD);
+                  setValue('selectedDate', newD);
                 }}
                 className="flex-1 text-sm font-medium rounded-lg cursor-pointer transition-colors"
                 style={{
@@ -206,35 +233,20 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
               </button>
             ))}
 
-            <DatePicker
-              value={selectedDate}
-              onChange={(newDate) => {
-                if (newDate) {
-                  setSelectedDate(newDate);
-                  const isToday = newDate.toDateString() === new Date().toDateString();
-                  const tomorrow = new Date();
-                  tomorrow.setDate(tomorrow.getDate() + 1);
-                  const isTomorrow = newDate.toDateString() === tomorrow.toDateString();
-                  if (isToday) setDay('Today');
-                  else if (isTomorrow) setDay('Tomorrow');
-                  else setDay('Custom');
-                }
-              }}
-              className="p-0 w-auto"
+            <FormDatePicker
+              control={control}
+              name="selectedDate"
+              showText={false}
               triggerClassName={cn(
                 "h-10 px-2.5 rounded-lg border-[#E8E8E4] bg-white text-sm shadow-none hover:bg-gray-50 cursor-pointer",
                 day === 'Custom' ? "border-[#1668D6] bg-[#EEF4FD] text-[#1668D6]" : "text-[#3A3B40]"
               )}
-              showText={false}
             />
 
             <div className="flex-1">
-              <ReuseTimePicker
-                value={selectedTimeDate}
-                onChange={(newTime) => {
-                  setSelectedTimeDate(newTime);
-                  setTime(format(newTime, 'HH:mm'));
-                }}
+              <FormTimePicker
+                control={control}
+                name="selectedTimeDate"
                 formatString="HH:mm"
                 timeFormat="24-hour"
                 triggerClassName="w-full h-10 rounded-lg border-[#E8E8E4] bg-white text-sm text-[#3A3B40] font-normal justify-between px-3 hover:bg-gray-50 shadow-none cursor-pointer"
@@ -242,7 +254,7 @@ export default function AssignJobModal({ jobTitle, jobAddress, onClose, open }: 
             </div>
           </div>
         </div>
-      </div>
+      </ReuseableForm>
     </ReusableModal>
   );
 }

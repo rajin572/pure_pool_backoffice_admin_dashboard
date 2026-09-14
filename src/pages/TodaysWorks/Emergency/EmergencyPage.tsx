@@ -53,29 +53,29 @@ function ageColor(age: string) {
 
 export default function EmergencyPage() {
   const [tab, setTab] = useState('Emergencies');
-  const [search, setSearch] = useState('');
+  const [_search, setSearch] = useState('');
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
 
-  // Integrated RTK Query hook
-  // const { data: problemsRes, isFetching } = useGetProblemsQuery({ 
-  //   page: currentPage, 
-  //   limit, 
-  //   searchTerm: search.length > 0 ? search : undefined 
-  // }, { refetchOnMountOrArgChange: true });
+  // TODO: wire to useGetProblemsQuery once the endpoint exists.
+  /*
+  const { data: problemsRes, isFetching } = useGetProblemsQuery({ 
+    page: currentPage, 
+    limit, 
+    searchTerm: _search.length > 0 ? _search : undefined,
+    status: tab,
+  }, { refetchOnMountOrArgChange: true });
+  const items = problemsRes?.data ?? [];
+  const total = problemsRes?.meta?.total ?? 0;
+  */
 
   const isFetching = false;
-  const problemsRes = null;
-
-  const problemsData = problemsRes ?? DUMMY_PROBLEMS;
-  const total = problemsData.length;
+  const problemsData = DUMMY_PROBLEMS;
+  const items = problemsData.filter((p) => p.status === tab);
+  const total = items.length;
 
   const tabKeys = ['Emergencies', 'Open', 'Being handled', 'Sorted'];
-
-  const filtered = problemsData
-    .filter((p) => p.status === tab)
-    .filter((p) => search === '' || p.description.toLowerCase().includes(search.toLowerCase()) || p.customer.toLowerCase().includes(search.toLowerCase()));
 
   const tabOptions: ReuseTabOption[] = tabKeys.map(k => ({
     label: k,
@@ -167,7 +167,7 @@ export default function EmergencyPage() {
               <div className="flex justify-center items-center py-12"><SpinLoader /></div>
             ) : (
               <ReusableTable
-                data={filtered}
+                data={items}
                 columns={columns}
                 onRowClick={(row) => navigate(`/admin/emergency/${row.id}`)}
                 pagination

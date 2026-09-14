@@ -8,21 +8,31 @@ import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Eye } from 'lucide-react';
 import { IRequestData } from '@/types/requests.type';
-import { getRequestsList, updateRequestInStore } from '@/Components/Requests/data';
+import { getRequestsList } from '@/Components/Requests/data';
 
 // TODO: wire to useGetRequestsQuery once the endpoint exists.
-// import { useGetRequestsQuery } from '@/redux/features/requests/requestsApi';
+/*
+import { useGetRequestsQuery } from '@/redux/features/requests/requestsApi';
+*/
 
 export default function RequestsPage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState<'New' | 'Assigned' | 'In progress' | 'Done'>('New');
+  const [_search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
 
   // TODO: wire to useGetRequestsQuery once the endpoint exists.
-  // const { data, isFetching } = useGetRequestsQuery();
-  const isFetching = false;
+  /*
+  const { data, isFetching } = useGetRequestsQuery();
+  const items = data?.data ?? [];
+  */
 
-  const [requestsList, setRequestsList] = useState<IRequestData[]>(() => getRequestsList());
-  const [tab, setTab] = useState<'New' | 'Assigned' | 'In progress' | 'Done'>('New');
-  const [search, setSearch] = useState('');
+  const isFetching = false;
+  const requestsList = getRequestsList();
+  const items = requestsList.filter((r) => r.status === tab);
+  const total = items.length;
+
   const [assignJob, setAssignJob] = useState<{
     request: IRequestData;
     title: string;
@@ -45,30 +55,8 @@ export default function RequestsPage() {
   };
 
   const handleAssignSuccess = () => {
-    if (!assignJob) return;
-    const updated = updateRequestInStore(assignJob.request.id, {
-      status: 'Assigned',
-      technician: 'Carlos Martínez',
-      technicianAvatar: 'CM',
-      scheduledFor: 'Today, 14:00',
-      assignedBy: 'Laura García',
-      assignedTimeAgo: 'Just now',
-    });
-    if (updated) {
-      setRequestsList([...getRequestsList()]);
-    }
     setAssignJob(null);
   };
-
-  const filtered = requestsList
-    .filter((r) => r.status === tab)
-    .filter(
-      (r) =>
-        search === '' ||
-        r.customer.toLowerCase().includes(search.toLowerCase()) ||
-        r.type.toLowerCase().includes(search.toLowerCase()) ||
-        r.pool.toLowerCase().includes(search.toLowerCase())
-    );
 
   // Common columns matching design
   const baseColumns: Column<IRequestData>[] = [
@@ -281,18 +269,23 @@ export default function RequestsPage() {
               <ReuseSearchInput
                 placeholder="Search requests..."
                 setSearch={setSearch}
-                setPage={() => { }}
+                setPage={setCurrentPage}
               />
             </div>
 
             {/* Requests Table */}
             <div className="bg-white rounded-xl border border-[#E8E8E4] overflow-hidden">
               <ReusableTable
-                data={filtered}
+                data={items}
                 columns={columns}
                 scroll={false}
                 headerClassName="!bg-white border-b border-[#E8E8E4]"
                 onRowClick={(row) => navigate(`/admin/requests/${row.id}`)}
+                pagination
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+                limit={limit}
+                total={total}
               />
             </div>
           </div>

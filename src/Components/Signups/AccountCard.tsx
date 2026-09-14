@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { ISignup } from '@/types';
 import { Check, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { FormTextarea, ReuseableForm } from '@/Components/ui/CustomUi/ReuseForm/Form';
 
 // TODO: wire to useApproveSignupMutation and useTurndownSignupMutation once endpoints exist.
 // import { useApproveSignupMutation, useTurndownSignupMutation } from '@/redux/features/signups/signupsApi';
@@ -11,6 +13,10 @@ interface AccountCardProps {
   signup: ISignup;
   onApprove: () => void;
   onTurnDown: (reason: string) => void;
+}
+
+interface TurnDownFormValues {
+  turnDownReason: string;
 }
 
 export default function AccountCard({
@@ -23,12 +29,21 @@ export default function AccountCard({
   // const [turndownMutation] = useTurndownSignupMutation();
 
   const [isTurnDownOpen, setIsTurnDownOpen] = useState(false);
-  const [turnDownReason, setTurnDownReason] = useState('');
 
-  const handleConfirmTurnDown = () => {
-    if (!turnDownReason.trim()) return;
-    onTurnDown(turnDownReason.trim());
+  const form = useForm<TurnDownFormValues>({
+    defaultValues: {
+      turnDownReason: '',
+    },
+  });
+
+  const { control, reset, watch } = form;
+  const turnDownReason = watch('turnDownReason');
+
+  const handleConfirmTurnDown = (values: TurnDownFormValues) => {
+    if (!values.turnDownReason.trim()) return;
+    onTurnDown(values.turnDownReason.trim());
     setIsTurnDownOpen(false);
+    reset({ turnDownReason: '' });
     toast.success('Account turned down');
   };
 
@@ -36,6 +51,7 @@ export default function AccountCard({
     onApprove();
     toast.success('Account approved successfully');
   };
+
 
   const isOldWaiting = signup.waitingDays.includes('3') ||
     signup.waitingDays.includes('4') ||
@@ -135,30 +151,29 @@ export default function AccountCard({
                 </button>
               </div>
             ) : (
-              <div className="space-y-3 pt-2">
-                <textarea
+              <ReuseableForm form={form} onSubmit={handleConfirmTurnDown} className="space-y-3 pt-2">
+                <FormTextarea
+                  control={control}
+                  name="turnDownReason"
                   rows={3}
-                  value={turnDownReason}
-                  onChange={(e) => setTurnDownReason(e.target.value)}
                   placeholder="Why are you turning them down? This will be shown to them — please keep it polite."
-                  className="w-full p-3.5 text-sm rounded-xl bg-white border border-[#D6493C] text-[#16171A] outline-none min-h-[96px] resize-y placeholder:text-[#9A9CA3] leading-relaxed"
+                  inputClassName="w-full p-3.5 text-sm rounded-xl bg-white border border-[#D6493C] text-[#16171A] outline-none min-h-[96px] resize-y placeholder:text-[#9A9CA3] leading-relaxed shadow-none focus-visible:ring-0 focus-visible:border-[#D6493C]"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => {
                       setIsTurnDownOpen(false);
-                      setTurnDownReason('');
+                      reset({ turnDownReason: '' });
                     }}
                     className="w-full py-2.5 px-4 bg-[#F4F4F2] hover:bg-[#EAEAE8] text-[#3A3B40] font-medium text-sm rounded-xl transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
-                    type="button"
-                    onClick={handleConfirmTurnDown}
-                    disabled={!turnDownReason.trim()}
-                    className={`w-full py-2.5 px-4 font-medium text-sm rounded-xl transition-colors ${turnDownReason.trim()
+                    type="submit"
+                    disabled={!turnDownReason?.trim()}
+                    className={`w-full py-2.5 px-4 font-medium text-sm rounded-xl transition-colors ${turnDownReason?.trim()
                       ? 'bg-[#D6493C] hover:bg-[#c23d31] text-white cursor-pointer shadow-xs'
                       : 'bg-[#F4F4F2] text-[#9A9CA3] cursor-not-allowed'
                       }`}
@@ -166,7 +181,7 @@ export default function AccountCard({
                     Confirm turn down
                   </button>
                 </div>
-              </div>
+              </ReuseableForm>
             )}
           </div>
         )}

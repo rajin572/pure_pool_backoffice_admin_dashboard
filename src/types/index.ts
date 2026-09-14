@@ -4,3 +4,6 @@ export * from "./requests.type";
 export * from "./schedule.type";
 export * from "./quotes.type";
 export * from "./signups.type";
+export * from "./auth.type";
+export * from "./charts.type";
+export * from "./category.type";

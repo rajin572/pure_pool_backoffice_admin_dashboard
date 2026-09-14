@@ -10,7 +10,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Check } from 'lucide-react';
-import { FormSelect } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { FormSelect, ReuseableForm } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import { SelectItem } from '@/Components/ui/select';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 
@@ -55,14 +56,14 @@ type AssignFormValues = z.infer<typeof assignSchema>;
 export default function AssignModal({ jobTitle, jobAddress, open, onClose }: Props) {
   const [search, setSearch] = useState('');
   const [confirmed, setConfirmed] = useState(false);
-  
+
   const { data: techsData, isLoading: isTechsLoading } = useGetAvailableTechniciansQuery();
   const technicians = techsData?.data ?? mockTechnicians;
 
   // const [assignJob, { isLoading }] = useAssignJobMutation();
   const isLoading = false; // TODO: swap when api is ready
 
-  const { control, handleSubmit, watch, setValue, formState: { errors } } = useForm<AssignFormValues>({
+  const form = useForm<AssignFormValues>({
     resolver: zodResolver(assignSchema),
     defaultValues: {
       technicianId: 0,
@@ -70,6 +71,9 @@ export default function AssignModal({ jobTitle, jobAddress, open, onClose }: Pro
       time: '14:00',
     },
   });
+
+  const { control, watch, setValue, formState: { errors } } = form;
+
 
   const selectedTechId = watch('technicianId');
   const day = watch('day');
@@ -136,7 +140,7 @@ export default function AssignModal({ jobTitle, jobAddress, open, onClose }: Pro
       maxWidth="sm:max-w-xl"
       footer={modalFooter}
     >
-      <form id="assign-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <ReuseableForm form={form} onSubmit={onSubmit} id="assign-form" className="space-y-5">
         {/* Job info */}
         <div>
           <div className="font-medium text-sm text-base-color">{jobTitle}</div>
@@ -146,19 +150,12 @@ export default function AssignModal({ jobTitle, jobAddress, open, onClose }: Pro
         {/* Search */}
         <div>
           <label className="block text-xs font-medium mb-1.5 text-secondbase-color">Who should go?</label>
-          <div className="relative">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2" width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <circle cx="6" cy="6" r="4.5" stroke="#9A9CA3" strokeWidth="1.2" />
-              <path d="M9.5 9.5L12 12" stroke="#9A9CA3" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search technicians..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 text-sm rounded-lg border border-border bg-input-color text-base-color outline-none h-10"
-            />
-          </div>
+          <ReuseSearchInput
+            placeholder="Search technicians..."
+            setSearch={setSearch}
+            className="w-full"
+            inputClassName="w-full h-10 rounded-lg border border-border bg-input-color text-base-color"
+          />
         </div>
 
         {isTechsLoading ? (
@@ -257,7 +254,7 @@ export default function AssignModal({ jobTitle, jobAddress, open, onClose }: Pro
             </div>
           </div>
         </div>
-      </form>
+      </ReuseableForm>
     </ReusableModal>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Visit } from './ScheduleData'
 
 export function EyeBtn({ onClick, title = 'View details' }: { onClick: () => void; title?: string }) {

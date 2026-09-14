@@ -1,36 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { IRequestData } from '@/types/requests.type';
-import { getRequestById, updateRequestInStore } from '@/Components/Requests/data';
+import { getRequestById, DUMMY_REQUESTS } from '@/Components/Requests/data';
 import RequestDetail from '@/Components/Requests/RequestDetail';
 import AssignJobModal from '@/Components/Schedule/AssignJobModal';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 
-// TODO: wire to useGetRequestByIdQuery once the endpoint exists.
-// import { useGetRequestByIdQuery } from '@/redux/features/requests/requestsApi';
+// TODO: wire to RTK Query hooks once the endpoints exist:
+/*
+import {
+  useGetRequestByIdQuery,
+  useUpdateRequestMutation,
+  useDeleteRequestMutation,
+} from '@/redux/features/requests/requestsApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+*/
 
 export default function RequestDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // TODO: wire to useGetRequestByIdQuery once the endpoint exists.
-  // const { data, isFetching } = useGetRequestByIdQuery(id as string, { skip: !id });
-  const isFetching = false;
+  // TODO: wire to RTK Query hooks once the endpoints exist:
+  /*
+  const { data, isFetching } = useGetRequestByIdQuery(id as string, { skip: !id, refetchOnMountOrArgChange: true });
+  const [updateRequest] = useUpdateRequestMutation();
+  const [deleteRequest] = useDeleteRequestMutation();
+  const request = data;
+  */
 
-  const [request, setRequest] = useState<IRequestData | null>(null);
+  const isFetching = false;
+  const request = (id ? getRequestById(id) : null) || DUMMY_REQUESTS[0];
   const [assignJob, setAssignJob] = useState<{
     request: IRequestData;
     title: string;
     address: string;
   } | null>(null);
-
-  useEffect(() => {
-    if (id) {
-      const found = getRequestById(id);
-      setRequest(found ? { ...found } : null);
-    }
-  }, [id]);
 
   if (isFetching) {
     return (
@@ -65,45 +70,51 @@ export default function RequestDetailView() {
     });
   };
 
-  const handleAssignSuccess = () => {
-    if (!assignJob) return;
-    const updated = updateRequestInStore(assignJob.request.id, {
-      status: 'Assigned',
-      technician: 'Carlos Martínez',
-      technicianAvatar: 'CM',
-      scheduledFor: 'Today, 14:00',
-      assignedBy: 'Laura García',
-      assignedTimeAgo: 'Just now',
-    });
-    if (updated) {
-      setRequest({ ...updated });
+  const handleAssignSuccess = async () => {
+    // TODO: wire to useUpdateRequestMutation once the endpoint exists:
+    /*
+    if (assignJob) {
+      await tryCatchWrapper(
+        updateRequest,
+        {
+          id: String(assignJob.request.id),
+          data: {
+            status: 'Assigned',
+          },
+        },
+        { toastLoadingMessage: 'Assigning request...', toastSuccessMessage: 'Job assigned successfully' }
+      );
     }
+    */
     setAssignJob(null);
   };
 
-  const handleReassign = (requestId: number | string, newTech: string) => {
-    const avatar = newTech
-      .split(' ')
-      .map((n) => n[0])
-      .join('');
-    const updated = updateRequestInStore(requestId, {
-      technician: newTech,
-      technicianAvatar: avatar,
-    });
-    if (updated) {
-      setRequest({ ...updated });
-    }
+  const handleReassign = async (_requestId: number | string, _newTech: string) => {
+    // TODO: wire to useUpdateRequestMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateRequest,
+      {
+        id: String(_requestId),
+        data: { technician: _newTech },
+      },
+      { toastLoadingMessage: 'Reassigning technician...', toastSuccessMessage: 'Technician reassigned' }
+    );
+    */
   };
 
-  const handleCancelAssignment = (requestId: number | string) => {
-    const updated = updateRequestInStore(requestId, {
-      status: 'New',
-      technician: undefined,
-      technicianAvatar: undefined,
-    });
-    if (updated) {
-      setRequest({ ...updated });
-    }
+  const handleCancelAssignment = async (_requestId: number | string) => {
+    // TODO: wire to useUpdateRequestMutation once the endpoint exists:
+    /*
+    await tryCatchWrapper(
+      updateRequest,
+      {
+        id: String(_requestId),
+        data: { status: 'New' },
+      },
+      { toastLoadingMessage: 'Cancelling assignment...', toastSuccessMessage: 'Assignment cancelled' }
+    );
+    */
   };
 
   return (

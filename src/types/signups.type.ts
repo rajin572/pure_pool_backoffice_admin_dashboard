@@ -68,3 +68,10 @@ export interface IUpdatePoolDetailsPayload {
   pool: Partial<IPoolDetails>;
 }
 
+export interface IUpdateAccountPayload {
+  id: number | string;
+  name?: string;
+  email?: string;
+  phone?: string;
+}
+
