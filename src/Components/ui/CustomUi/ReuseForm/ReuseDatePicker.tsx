@@ -47,7 +47,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           >
             <CalendarIcon />
             {showText && (
-              displayText ? <span>{displayText}</span> : (value ? format(value, formatString) : <span>{placeholder}</span>)
+              displayText ? <span>{displayText}</span> : (value ? format(value, formatString) : <span className="placeholder:text-base-color/50!">{placeholder}</span>)
             )}
           </Button>
         </PopoverTrigger>

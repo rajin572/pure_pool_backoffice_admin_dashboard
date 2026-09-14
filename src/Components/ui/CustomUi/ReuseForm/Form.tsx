@@ -151,7 +151,7 @@ export const FormInput: FormControlFunc<{
           )}
           <Input
             className={cn(
-              "border-[#E5E5E5]! bg-[#F5F5F5]! outline-none! shadow-none! ring-0! text-base! py-5!",
+              "border-[#E5E5E5]! bg-[#F5F5F5]! placeholder:text-base-color/50! outline-none! shadow-none! ring-0! text-base! py-5!",
               prefix && "pl-10",
               suffix && "pr-10",
               inputClassName
@@ -193,7 +193,7 @@ export const FormTextarea: FormControlFunc<{
           )}
           <Textarea
             className={cn(
-              "placeholder:text-base-color/50! bg-primary-color! border! border-base-color/30! focus:border-base-color/70! outline-none! shadow! ring-0! text-base! py-2! min-h-20",
+              "placeholder:text-base-color/50! bg-primary-color!  border! border-base-color/30! focus:border-base-color/70! outline-none! shadow! ring-0! text-base! py-2! min-h-20",
               prefix && "pl-10",
               suffix && "pr-10",
               inputClassName
@@ -279,7 +279,7 @@ export const FormSelect: FormControlFunc<{
           <Select {...field} onValueChange={onChange} disabled={disabled}>
             <SelectTrigger
               className={cn(
-                "w-full bg-primary-color! border! border-base-color/30! focus:border-base-color/70! outline-none! shadow! ring-0! text-base! py-5!",
+                "w-full bg-primary-color! border! border-base-color/30! placeholder:text-base-color/50! focus:border-base-color/70! outline-none! shadow! ring-0! text-base! py-5!",
                 prefix && "pl-10",
                 suffix && "pr-10",
                 triggerClassName
@@ -348,7 +348,7 @@ export const FormCheckbox: FormControlFunc = (props) => {
     <FormBase {...props} horizontal controlFirst>
       {({ onChange, value, ...field }) => (
         <Checkbox
-          className="border-secondary-color bg-base-color/5"
+          className="border-secondary-color placeholder:text-base-color/50! bg-base-color/5"
           {...field}
           checked={value}
           onCheckedChange={onChange}
@@ -505,7 +505,7 @@ export const FormDatePicker: FormControlFunc<{
                 type="button"
                 aria-invalid={ariaInvalid}
                 className={cn(
-                  "w-full h-9 flex items-center gap-2 px-3 py-2 text-base rounded-md border border-base-color/30 bg-primary-color shadow text-left",
+                  "w-full placeholder:text-base-color/50! h-9 flex items-center gap-2 px-3 py-2 text-base rounded-md border border-base-color/30 bg-primary-color shadow text-left",
                   "focus:outline-none focus:border-base-color/70",
                   "aria-invalid:border-destructive",
                   !value && "text-base-color/50",
@@ -515,7 +515,7 @@ export const FormDatePicker: FormControlFunc<{
                 {showIcon && (
                   <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                 )}
-                {showText && (value ? format(value as Date, formatString) : placeholder)}
+                {showText && (value ? format(value as Date, formatString) : <span className="placeholder:text-base-color/50!">{placeholder}</span>)}
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">

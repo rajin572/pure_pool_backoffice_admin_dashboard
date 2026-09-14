@@ -64,7 +64,7 @@ const ReuseFilterSelect: React.FC<ReuseFilterSelectProps> = ({
                         triggerClassName
                     )}
                 >
-                    <SelectValue placeholder={placeholder} />
+                    <SelectValue className="placeholder:text-base-color/50!" placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent className={cn("rounded-xl border-[#E4E4E7] shadow-lg", contentClassName)}>
                     {allowClear && value && (

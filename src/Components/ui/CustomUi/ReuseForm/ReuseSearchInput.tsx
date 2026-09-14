@@ -50,7 +50,7 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
                 type="text"
                 placeholder={placeholder}
                 onChange={handleSearch}
-                className={cn(`${showIcon ? 'pl-10' : 'px-4'} py-5 border-[#E5E5E5] bg-[#F5F5F5] outline-none! shadow-none! ring-0! text-base`, inputClassName)}
+                className={cn(`${showIcon ? 'pl-10' : 'px-4'} py-5 border-[#E5E5E5] bg-[#F5F5F5] placeholder:text-base-color/50! outline-none! shadow-none! ring-0! text-base`, inputClassName)}
             />
         </div>
     );

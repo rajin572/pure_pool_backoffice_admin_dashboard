@@ -201,7 +201,7 @@ export function ReuseTimePicker({
                     {selectedTime ? (
                         format(selectedTime, formatString) // Only show time without date
                     ) : (
-                        <span>{placeholder}</span>
+                        <span className="placeholder:text-base-color/50!">{placeholder}</span>
                     )}
                     <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                 </Button>
