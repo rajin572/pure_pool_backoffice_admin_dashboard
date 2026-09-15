@@ -25,6 +25,7 @@ export const tagTypes = {
   contracts: "Contracts",
   messages: "Messages",
   staff: "Staff",
+  pricesAndServices: "PricesAndServices",
 };
 
 export const tagTypesList = [
@@ -54,5 +55,6 @@ export const tagTypesList = [
   tagTypes.contracts,
   tagTypes.messages,
   tagTypes.staff,
+  tagTypes.pricesAndServices,
 ];
 

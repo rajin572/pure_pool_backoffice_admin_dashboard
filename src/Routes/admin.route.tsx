@@ -10,6 +10,7 @@ import InvoicesPage from "@/pages/Invoices/InvoicesPage";
 import ContractsPage from "@/pages/Contracts/ContractsPage";
 import MessagesPage from "@/pages/Messages/MessagesPage";
 import StaffPage from "@/pages/Staff/StaffPage";
+import PricesServicesPage from "@/pages/PricesServices/PricesServicesPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 
 import {
@@ -167,7 +168,7 @@ export const adminRoutes = [
         title: "Prices and services",
         url: "settings-prices",
         icon: Tag,
-        element: <PlaceholderPage title="Prices and Services" />,
+        element: <PricesServicesPage />,
       },
     ],
   },

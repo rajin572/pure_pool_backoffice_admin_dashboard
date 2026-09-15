@@ -39,6 +39,7 @@ const Topbar = () => {
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const getPageTitle = () => {
+        if (pathname.includes('/settings-prices')) return 'Settings › Prices and services';
         if (pathname.includes('/settings-staff')) return 'Settings › Staff';
         if (pathname.includes('/messages')) return 'Messages';
         if (pathname.includes('/contracts')) return 'Contracts';

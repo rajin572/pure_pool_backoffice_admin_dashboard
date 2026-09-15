@@ -174,6 +174,14 @@ const router: RouteObject[] = [
     element: <Navigate to="/admin/settings-staff" replace />,
   },
   {
+    path: "/settings-prices",
+    element: <Navigate to="/admin/settings-prices" replace />,
+  },
+  {
+    path: "/prices",
+    element: <Navigate to="/admin/settings-prices" replace />,
+  },
+  {
     path: "/messages",
     element: <Navigate to="/admin/messages" replace />,
   },

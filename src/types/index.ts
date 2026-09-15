@@ -14,3 +14,4 @@ export * from "./invoice.type";
 export * from "./contract.type";
 export * from "./message.type";
 export * from "./staff.type";
+export * from "./pricesServices.type";
