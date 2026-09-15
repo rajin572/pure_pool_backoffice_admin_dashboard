@@ -182,6 +182,10 @@ const router: RouteObject[] = [
     element: <Navigate to="/admin/settings-prices" replace />,
   },
   {
+    path: "/profile",
+    element: <Navigate to="/admin/profile" replace />,
+  },
+  {
     path: "/messages",
     element: <Navigate to="/admin/messages" replace />,
   },

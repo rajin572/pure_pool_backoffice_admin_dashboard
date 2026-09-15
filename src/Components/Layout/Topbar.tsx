@@ -41,6 +41,7 @@ const Topbar = () => {
     const getPageTitle = () => {
         if (pathname.includes('/settings-prices')) return 'Settings › Prices and services';
         if (pathname.includes('/settings-staff')) return 'Settings › Staff';
+        if (pathname.includes('/profile')) return 'My Profile';
         if (pathname.includes('/messages')) return 'Messages';
         if (pathname.includes('/contracts')) return 'Contracts';
         if (pathname.includes('/invoices')) return 'Invoices';

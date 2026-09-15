@@ -12,6 +12,7 @@ import MessagesPage from "@/pages/Messages/MessagesPage";
 import StaffPage from "@/pages/Staff/StaffPage";
 import PricesServicesPage from "@/pages/PricesServices/PricesServicesPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
+import ProfilePage from "@/pages/Profile/ProfilePage";
 
 import {
   LayoutGrid,
@@ -27,14 +28,6 @@ import {
   User,
   Tag,
 } from "lucide-react";
-
-// Placeholder component for routes that aren't built yet
-const PlaceholderPage = ({ title }: { title: string }) => (
-  <div className="p-10 flex flex-col items-center justify-center min-h-[50vh] text-center">
-    <h1 className="text-2xl font-semibold mb-2 text-base-color">{title}</h1>
-    <p className="text-secondbase-color">This page is currently under construction.</p>
-  </div>
-);
 
 export const adminRoutes = [
   {
@@ -179,7 +172,7 @@ export const adminRoutes = [
         title: "Profile",
         url: "profile",
         icon: User,
-        element: <PlaceholderPage title="Profile" />,
+        element: <ProfilePage />,
       },
     ],
   },
