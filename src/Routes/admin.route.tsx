@@ -9,6 +9,7 @@ import TechniciansPage from "@/pages/Technicians/TechniciansPage";
 import InvoicesPage from "@/pages/Invoices/InvoicesPage";
 import ContractsPage from "@/pages/Contracts/ContractsPage";
 import MessagesPage from "@/pages/Messages/MessagesPage";
+import StaffPage from "@/pages/Staff/StaffPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 
 import {
@@ -160,7 +161,7 @@ export const adminRoutes = [
         title: "Staff",
         url: "settings-staff",
         icon: User,
-        element: <PlaceholderPage title="Staff Settings" />,
+        element: <StaffPage />,
       },
       {
         title: "Prices and services",
