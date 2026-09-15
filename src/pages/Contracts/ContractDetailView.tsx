@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import Container from '@/Components/ui/CustomUi/Container';
 import { Button } from '@/Components/ui/button';
-import { Check, Edit, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { getContractById, DUMMY_CONTRACTS } from '@/Components/Contracts/data';
 import { IContractItem } from '@/types';
-import EditContractModal from '@/Components/Contracts/EditContractModal';
-import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { toast } from 'sonner';
 
 // TODO: wire to RTK Query hooks once the endpoints exist:
@@ -26,10 +23,6 @@ export default function ContractDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // Modals state
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-
   // TODO: wire to useGetContractByIdQuery once the endpoint exists:
   /*
   const { data, isFetching } = useGetContractByIdQuery(id as string, {
@@ -44,10 +37,8 @@ export default function ContractDetailView() {
   const isFetching = false;
 
   // Find contract in dummy data matching id, or fallback to first contract (Residencial Las Acacias)
-  const initialContract: IContractItem =
+  const contract: IContractItem =
     (id ? getContractById(id) : null) || DUMMY_CONTRACTS[0];
-
-  const [contract, setContract] = useState<IContractItem>(initialContract);
 
   if (isFetching) {
     return (
@@ -79,65 +70,23 @@ export default function ContractDetailView() {
     toast.success(`Downloading contract PDF for ${contract.customer}...`);
   };
 
-  const handleDeleteConfirm = async () => {
-    // TODO: wire to useDeleteContractMutation once the endpoint exists:
-    /*
-    const res = await tryCatchWrapper(
-      deleteContract,
-      { params: { id: contract.id } },
-      { toastLoadingMessage: 'Terminating contract...', toastSuccessMessage: 'Contract terminated successfully' }
-    );
-    if (res?.success) {
-      navigate('/admin/contracts');
-      return;
-    }
-    */
-
-    toast.success(`Contract for ${contract.customer} terminated.`);
-    setDeleteConfirmOpen(false);
-    navigate('/admin/contracts');
-  };
-
   return (
     <>
       {/* Top Emergency Banner matching design */}
       <EmergencyBanner viewHref="/admin/emergency/1" />
 
-      <Container className="space-y-6 py-6 max-w-7xl mx-auto">
+      <Container className="space-y-6 py-6 ">
         {/* Breadcrumb Header matching Pure Pool Backoffice-1.png */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm">
-            <button
-              type="button"
-              onClick={() => navigate('/admin/contracts')}
-              className="text-[#1668D6] hover:underline font-medium cursor-pointer"
-            >
-              ← Contracts
-            </button>
-            <span className="text-[#9A9CA3]">/</span>
-            <span className="text-[#6B6D75]">{contract.customer}</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setEditModalOpen(true)}
-              className="rounded-xl border-[#E8E8E4] hover:bg-gray-50 text-xs font-medium cursor-pointer flex items-center gap-1.5"
-            >
-              <Edit className="size-3.5" />
-              Edit contract
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteConfirmOpen(true)}
-              className="rounded-xl border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 text-xs font-medium cursor-pointer flex items-center gap-1.5"
-            >
-              <Trash2 className="size-3.5" />
-              Terminate
-            </Button>
-          </div>
+        <div className="flex items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/contracts')}
+            className="text-[#1668D6] hover:underline font-medium cursor-pointer"
+          >
+            ← Contracts
+          </button>
+          <span className="text-[#9A9CA3]">/</span>
+          <span className="text-[#6B6D75]">{contract.customer}</span>
         </div>
 
         {/* 2-Column Grid Layout matching Pure Pool Backoffice-1.png */}
@@ -259,8 +208,8 @@ export default function ContractDetailView() {
                   <div key={index} className="flex items-start gap-3">
                     <div
                       className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${item.status === 'completed'
-                          ? 'bg-[#12B76A]'
-                          : 'bg-[#D0D5DD]'
+                        ? 'bg-[#12B76A]'
+                        : 'bg-[#D0D5DD]'
                         }`}
                     />
                     <div>
@@ -294,31 +243,6 @@ export default function ContractDetailView() {
           </div>
         </div>
       </Container>
-
-      {/* Edit Contract Modal */}
-      <EditContractModal
-        open={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        contract={contract}
-        onUpdated={(updated) => {
-          setContract(updated);
-          toast.success('Contract updated successfully');
-        }}
-      />
-
-      {/* Terminate Confirm Modal */}
-      <ConfirmModal<IContractItem>
-        open={deleteConfirmOpen}
-        onCancel={() => setDeleteConfirmOpen(false)}
-        currentRecord={contract}
-        onConfirm={handleDeleteConfirm}
-        title="Terminate Contract"
-        description={`Are you sure you want to terminate the contract for ${contract.customer}? This agreement will be marked as inactive.`}
-        confirmText="Terminate"
-        cancelText="Cancel"
-        variant="danger"
-        iconPreset="cancel"
-      />
     </>
   );
 }
