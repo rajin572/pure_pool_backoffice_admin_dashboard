@@ -8,6 +8,7 @@ import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
 import TechniciansPage from "@/pages/Technicians/TechniciansPage";
 import InvoicesPage from "@/pages/Invoices/InvoicesPage";
 import ContractsPage from "@/pages/Contracts/ContractsPage";
+import MessagesPage from "@/pages/Messages/MessagesPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 
 import {
@@ -147,7 +148,7 @@ export const adminRoutes = [
         url: "messages",
         icon: MessageSquare,
         badge: "5",
-        element: <PlaceholderPage title="Messages" />,
+        element: <MessagesPage />,
       },
     ],
   },

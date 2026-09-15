@@ -12,3 +12,4 @@ export * from "./visitReport.type";
 export * from "./technician.type";
 export * from "./invoice.type";
 export * from "./contract.type";
+export * from "./message.type";

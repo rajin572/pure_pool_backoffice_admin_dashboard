@@ -166,6 +166,10 @@ const router: RouteObject[] = [
     ],
   },
   {
+    path: "/messages",
+    element: <Navigate to="/admin/messages" replace />,
+  },
+  {
     path: "/contracts/:id",
     element: <ContractRedirect />,
   },

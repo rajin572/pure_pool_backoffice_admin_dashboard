@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from "@/lib/utils";
 import { Button } from "../button";
 import {
     Dialog,
@@ -23,6 +24,7 @@ interface ReusableModalProps {
     showCloseButton?: boolean;
     closeButtonText?: string;
     showXCloseButton?: boolean;
+    contentClassName?: string;
 }
 
 function ReusableModal({
@@ -37,6 +39,7 @@ function ReusableModal({
     showCloseButton = false,
     closeButtonText = "Cancel",
     showXCloseButton = true,
+    contentClassName,
 }: ReusableModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +57,7 @@ function ReusableModal({
                     </DialogHeader>
                 )}
 
-                <div className="py-4 px-5 max-h-[70vh] overflow-y-auto">{children}</div>
+                <div className={cn("py-4 px-5 max-h-[70vh] overflow-y-auto", contentClassName)}>{children}</div>
 
                 {(footer || showCloseButton) && (
                     <DialogFooter>
