@@ -116,8 +116,8 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <div className="border border-[#E8E8E4] rounded-2xl overflow-x-auto bg-white shadow-xs">
+        <table className="w-full text-left text-sm min-w-[540px]">
           <thead>
             <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
               <th className="py-3 px-4 font-medium w-1/4">NAME</th>
@@ -233,7 +233,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
         <div className="mt-5 pt-4 border-t border-[#E8E8E4]">
           <ReuseableForm form={addForm} onSubmit={handleAddSubmit}>
             <div className="flex flex-wrap items-end gap-4">
-              <div className="w-56">
+              <div className="w-full sm:w-56">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Name
                 </label>
@@ -244,7 +244,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                   className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                 />
               </div>
-              <div className="w-64">
+              <div className="w-full sm:w-64">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Visits
                 </label>
@@ -255,7 +255,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                   className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                 />
               </div>
-              <div className="w-40">
+              <div className="w-full sm:w-40">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Price per year
                 </label>

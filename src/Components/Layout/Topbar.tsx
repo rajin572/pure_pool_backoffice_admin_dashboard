@@ -67,18 +67,23 @@ const Topbar = () => {
         closeTimer.current = setTimeout(() => setNotifOpen(false), 150);
     };
 
+    const toggleNotif = () => {
+        if (closeTimer.current) clearTimeout(closeTimer.current);
+        setNotifOpen((prev) => !prev);
+    };
+
     return (
-        <div className="flex items-center justify-between w-full z-50 px-2">
-            <div className="flex items-center gap-3">
-                <SidebarTrigger />
+        <div className="flex items-center justify-between w-full z-50 px-1 sm:px-2 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <SidebarTrigger className="shrink-0" />
                 {pageTitle && (
-                    <span className="text-sm font-semibold text-[#1A1A1E]">
+                    <span className="text-xs sm:text-sm font-semibold text-[#1A1A1E] truncate max-w-[130px] sm:max-w-none">
                         {pageTitle}
                     </span>
                 )}
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
                 <button
                     type="button"
                     className="text-[#6B6D75] hover:text-[#1A1A1E] p-1.5 transition-colors cursor-pointer"
@@ -94,6 +99,7 @@ const Topbar = () => {
                 >
                     <button
                         type="button"
+                        onClick={toggleNotif}
                         className="relative p-1.5 rounded-full hover:bg-muted transition-colors cursor-pointer"
                     >
                         <Bell className="size-4.5 text-[#4B5563]" />
@@ -103,7 +109,7 @@ const Topbar = () => {
                     </button>
 
                     {notifOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-60 sm:w-80 bg-popover text-popover-foreground rounded-md border border-border shadow-md z-50">
+                        <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-popover text-popover-foreground rounded-md border border-border shadow-md z-50">
                             <div className="px-4 py-3">
                                 <p className="font-bold text-base-color text-lg">Notifications</p>
                                 <p className="text-xs text-secondbase-color">{notifications.length} unread</p>

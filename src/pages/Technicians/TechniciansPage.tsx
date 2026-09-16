@@ -11,6 +11,7 @@ import { ITechnicianListItem } from '@/types';
 import { DUMMY_TECHNICIANS, TECHNICIAN_AREAS } from '@/Components/Technicians/data';
 import CreateTechnicianModal from '@/Components/Technicians/CreateTechnicianModal';
 import ReuseFilterSelect from '@/Components/ui/CustomUi/ReuseForm/ReuseFilterSelect';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to useGetTechniciansQuery once the endpoint exists:
 /*
@@ -163,12 +164,12 @@ export default function TechniciansPage() {
         className="space-y-6"
       >
         {/* Top bar with Button */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0F0F2] w-full pb-0.5">
           {/* Status Tabs */}
-          <div className="flex items-center gap-6 border-b border-[#F0F0F2] w-full pb-0.5">
+          <DraggableTabsWrap className="gap-6 flex-1 min-w-0">
             <button
               onClick={() => setActiveTab('working_today')}
-              className={`pb-3 text-xs font-medium transition-all relative flex items-center gap-1.5 cursor-pointer ${activeTab === 'working_today'
+              className={`pb-3 text-xs font-medium transition-all relative flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'working_today'
                 ? 'text-[#1668D6] font-semibold'
                 : 'text-[#6B6D75] hover:text-[#1A1A1E]'
                 }`}
@@ -184,7 +185,7 @@ export default function TechniciansPage() {
 
             <button
               onClick={() => setActiveTab('all')}
-              className={`pb-3 text-xs font-medium transition-all relative flex items-center gap-1.5 cursor-pointer ${activeTab === 'all'
+              className={`pb-3 text-xs font-medium transition-all relative flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'all'
                 ? 'text-[#1668D6] font-semibold'
                 : 'text-[#6B6D75] hover:text-[#1A1A1E]'
                 }`}
@@ -197,17 +198,17 @@ export default function TechniciansPage() {
                 <span className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-[#1668D6] rounded-full" />
               )}
             </button>
+          </DraggableTabsWrap>
 
-            <div className="ml-auto pb-2">
-              <Button
-                type="button"
-                onClick={() => setIsCreateModalOpen(true)}
-                className="bg-[#1668D6] hover:bg-[#1255B0] text-white text-xs font-medium h-9 px-4 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer"
-              >
-                <Plus className="size-3.5" />
-                New technician
-              </Button>
-            </div>
+          <div className="sm:ml-auto pb-2 shrink-0">
+            <Button
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-[#1668D6] hover:bg-[#1255B0] text-white text-xs font-medium h-9 px-4 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <Plus className="size-3.5" />
+              New technician
+            </Button>
           </div>
         </div>
 
@@ -217,7 +218,7 @@ export default function TechniciansPage() {
             placeholder="Search technicians..."
             setSearch={setSearch}
             setPage={setCurrentPage}
-            className="w-72"
+            className="w-full sm:w-72"
             inputClassName="h-10 bg-[#F4F4F6] border-0 rounded-xl text-xs text-[#1A1A1E] placeholder:text-[#9A9CA3] focus-visible:ring-0 shadow-none"
           />
 

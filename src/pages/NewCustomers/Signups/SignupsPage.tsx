@@ -9,6 +9,7 @@ import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import { ISignup, ISignupStatus } from '@/types';
 import { getSignupsList } from '@/Components/Signups/data';
 import { cn } from '@/lib/utils';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to useGetSignupsQuery once the endpoint exists.
 /*
@@ -150,7 +151,7 @@ export default function SignupsPage() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* Underline Tabs matching design */}
-            <div className="flex items-center gap-6 border-b border-[#E8E8E4]">
+            <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
               {TAB_KEYS.map((t) => {
                 const isActive = tab === t;
                 const count = signupsList.filter((s) => s.status === t).length;
@@ -160,7 +161,7 @@ export default function SignupsPage() {
                     type="button"
                     onClick={() => setTab(t)}
                     className={cn(
-                      'flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer',
+                      'flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer shrink-0 whitespace-nowrap',
                       isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
                     )}
                   >
@@ -181,7 +182,7 @@ export default function SignupsPage() {
                   </button>
                 );
               })}
-            </div>
+            </DraggableTabsWrap>
 
             {/* Search Bar */}
             <div className="max-w-md">

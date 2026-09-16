@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import { Button } from '@/Components/ui/button';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +14,7 @@ import {
   INITIAL_MESSAGES,
 } from '@/Components/Messages/data';
 import CreateGroupModal from '@/Components/Messages/CreateGroupModal';
+import { cn } from '@/lib/utils';
 
 // TODO: wire to useGetChatsQuery and useSendMessageMutation once endpoints exist.
 /*
@@ -29,6 +30,7 @@ export default function MessagesPage() {
   const [conversations, setConversations] =
     useState<IChatConversation[]>(INITIAL_CONVERSATIONS);
   const [activeChatId, setActiveChatId] = useState<string>('c-nzt');
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
   const [messagesMap, setMessagesMap] =
     useState<Record<string, IChatMessage[]>>(INITIAL_MESSAGES);
   const [inputText, setInputText] = useState('');
@@ -90,6 +92,7 @@ export default function MessagesPage() {
   const handleGroupCreated = (newGroup: IChatConversation) => {
     setConversations((prev) => [newGroup, ...prev]);
     setActiveChatId(newGroup.id);
+    setIsMobileChatOpen(true);
     setMessagesMap((prev) => ({
       ...prev,
       [newGroup.id]: [
@@ -117,7 +120,12 @@ export default function MessagesPage() {
 
       <div className="flex h-[calc(100vh-108px)] bg-white overflow-hidden border-t border-[#E8E8E4]">
         {/* Left Sidebar: Conversations list */}
-        <aside className="w-80 md:w-84 shrink-0 border-r border-[#E8E8E4] flex flex-col bg-white">
+        <aside
+          className={cn(
+            'w-full md:w-84 shrink-0 border-r border-[#E8E8E4] flex-col bg-white',
+            isMobileChatOpen ? 'hidden md:flex' : 'flex'
+          )}
+        >
           {/* Messages Header & + New message button */}
           <div className="p-4 border-b border-[#E8E8E4] flex items-center justify-between">
             <h1 className="text-lg font-bold text-[#1A1A1E]">Messages</h1>
@@ -143,7 +151,10 @@ export default function MessagesPage() {
                   Create a group
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => setActiveChatId('c-cm')}
+                  onClick={() => {
+                    setActiveChatId('c-cm');
+                    setIsMobileChatOpen(true);
+                  }}
                   className="cursor-pointer text-xs font-medium py-2"
                 >
                   New Direct Message
@@ -166,10 +177,13 @@ export default function MessagesPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveChatId(item.id)}
+                      onClick={() => {
+                        setActiveChatId(item.id);
+                        setIsMobileChatOpen(true);
+                      }}
                       className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                          ? 'bg-[#F2F4F8]'
-                          : 'hover:bg-[#F9FAFB]'
+                        ? 'bg-[#F2F4F8]'
+                        : 'hover:bg-[#F9FAFB]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
@@ -213,10 +227,13 @@ export default function MessagesPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveChatId(item.id)}
+                      onClick={() => {
+                        setActiveChatId(item.id);
+                        setIsMobileChatOpen(true);
+                      }}
                       className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                          ? 'bg-[#F2F4F8]'
-                          : 'hover:bg-[#F9FAFB]'
+                        ? 'bg-[#F2F4F8]'
+                        : 'hover:bg-[#F9FAFB]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
@@ -260,10 +277,13 @@ export default function MessagesPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveChatId(item.id)}
+                      onClick={() => {
+                        setActiveChatId(item.id);
+                        setIsMobileChatOpen(true);
+                      }}
                       className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                          ? 'bg-[#F2F4F8]'
-                          : 'hover:bg-[#F9FAFB]'
+                        ? 'bg-[#F2F4F8]'
+                        : 'hover:bg-[#F9FAFB]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
@@ -298,16 +318,31 @@ export default function MessagesPage() {
         </aside>
 
         {/* Center Panel: Active Chat Room */}
-        <main className="flex-1 flex flex-col h-full bg-[#FAFBFD] relative min-w-0">
+        <main
+          className={cn(
+            'flex-1 flex-col h-full bg-[#FAFBFD] relative min-w-0',
+            isMobileChatOpen ? 'flex' : 'hidden md:flex'
+          )}
+        >
           {/* Chat Header */}
-          <div className="px-6 py-3.5 border-b border-[#E8E8E4] bg-white flex items-center justify-between shrink-0">
-            <div>
-              <h2 className="text-sm font-bold text-[#1A1A1E]">
-                {activeChat?.name}
-              </h2>
-              <p className="text-xs text-[#6B6D75] mt-0.5">
-                {activeChat?.subtitle}
-              </p>
+          <div className="px-4 sm:px-6 py-3.5 border-b border-[#E8E8E4] bg-white flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMobileChatOpen(false)}
+                className="md:hidden p-1.5 -ml-2 rounded-lg text-[#6B6D75] hover:bg-gray-100 hover:text-[#1A1A1E] cursor-pointer"
+                title="Back to conversations"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <div>
+                <h2 className="text-sm font-bold text-[#1A1A1E]">
+                  {activeChat?.name}
+                </h2>
+                <p className="text-xs text-[#6B6D75] mt-0.5">
+                  {activeChat?.subtitle}
+                </p>
+              </div>
             </div>
           </div>
 

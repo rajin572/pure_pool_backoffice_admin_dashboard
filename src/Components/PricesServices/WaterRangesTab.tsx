@@ -74,7 +74,7 @@ export default function WaterRangesTab({
 
         <ReuseableForm form={form} onSubmit={handleSaveRanges}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm min-w-[580px]">
               <thead>
                 <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
                   <th className="py-3 px-4 font-medium w-1/4">READING</th>

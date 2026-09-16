@@ -3,6 +3,7 @@ import { ICustomerDetail, ICustomerPool } from '@/types';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import { cn } from '@/lib/utils';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 interface Props {
   customer: ICustomerDetail;
@@ -86,7 +87,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                     <div className="text-xs text-[#8C8E96]">{pool.address}</div>
                   </div>
 
-                  <div className="flex items-center gap-6 text-xs">
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
                     <div>
                       <div className="text-[#8C8E96] mb-0.5">Size</div>
                       <div className="font-semibold text-[#1A1A1E]">{pool.size}</div>
@@ -103,7 +104,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                 </div>
 
                 {/* Sub-Tabs Nav */}
-                <div className="flex border-b border-[#E2E4E9] gap-6">
+                <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-6">
                   {(['Overview', 'Equipment', 'Readings', 'Visit history'] as PoolSubTab[]).map(
                     (st) => {
                       const isActive = currentSubTab === st;
@@ -113,7 +114,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                           type="button"
                           onClick={() => setPoolSubTab(pool.id, st)}
                           className={cn(
-                            'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors',
+                            'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap',
                             isActive
                               ? 'border-[#1668D6] text-[#1668D6]'
                               : 'border-transparent text-[#6B6D75] hover:text-[#1A1A1E]'
@@ -124,7 +125,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                       );
                     }
                   )}
-                </div>
+                </DraggableTabsWrap>
 
                 {/* Sub-Tab 1: Overview */}
                 {currentSubTab === 'Overview' && (
@@ -184,7 +185,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                 {/* Sub-Tab 2: Equipment (Pure Pool Backoffice-5.png) */}
                 {currentSubTab === 'Equipment' && (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs min-w-[480px]">
                       <thead>
                         <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
                           <th className="pb-3 font-medium uppercase tracking-wider">ITEM</th>
@@ -221,7 +222,7 @@ export default function CustomerPoolsTab({ customer }: Props) {
                 {/* Sub-Tab 3: Readings (Pure Pool Backoffice-6.png) */}
                 {currentSubTab === 'Readings' && (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs min-w-[480px]">
                       <thead>
                         <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
                           <th className="pb-3 font-medium uppercase tracking-wider">PARAMETER</th>
@@ -252,8 +253,8 @@ export default function CustomerPoolsTab({ customer }: Props) {
                 {currentSubTab === 'Visit history' && (
                   <div className="divide-y divide-[#F0F1F3]">
                     {pool.visitsHistory.map((vh) => (
-                      <div key={vh.date + vh.technician} className="py-3.5 flex items-start gap-8">
-                        <div className="w-36 shrink-0">
+                      <div key={vh.date + vh.technician} className="py-3.5 flex flex-col sm:flex-row items-start gap-2 sm:gap-8">
+                        <div className="w-full sm:w-36 shrink-0">
                           <div className="text-xs font-semibold text-[#1A1A1E]">{vh.date}</div>
                           <div className="text-[11px] text-[#8C8E96]">{vh.technician}</div>
                         </div>

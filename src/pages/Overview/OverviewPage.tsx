@@ -101,13 +101,13 @@ export default function OverviewPage() {
           <StatCards statCards={overviewData.statCards} />
 
           {/* Two-column section */}
-          <div className="grid gap-6 items-start" style={{ gridTemplateColumns: '1fr 380px' }}>
-            <AttentionList 
-              attentionItems={overviewData.attentionItems} 
-              onAssign={openAssign} 
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
+            <AttentionList
+              attentionItems={overviewData.attentionItems}
+              onAssign={openAssign}
             />
-            <TeamList 
-              teamMembers={overviewData.teamMembers} 
+            <TeamList
+              teamMembers={overviewData.teamMembers}
             />
           </div>
         </div>

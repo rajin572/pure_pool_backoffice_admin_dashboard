@@ -27,6 +27,7 @@ import TechnicianThisWeekTab from '@/Components/Technicians/Tabs/TechnicianThisW
 import TechnicianQuotesRaisedTab from '@/Components/Technicians/Tabs/TechnicianQuotesRaisedTab';
 import TechnicianTodayTab from '@/Components/Technicians/Tabs/TechnicianTodayTab';
 import TechnicianRecentVisitsTab from '@/Components/Technicians/Tabs/TechnicianRecentVisitsTab';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to RTK Query hooks once the endpoints exist:
 /*
@@ -335,14 +336,14 @@ export default function TechnicianDetailView() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-6 border-b border-[#F0F0F2]">
+        <DraggableTabsWrap className="gap-6 border-b border-[#F0F0F2]">
           {tabs.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`pb-3 text-xs font-medium transition-all relative cursor-pointer ${activeTab === tab
-                  ? 'text-[#1668D6] font-semibold'
-                  : 'text-[#6B6D75] hover:text-[#1A1A1E]'
+              className={`pb-3 text-xs font-medium transition-all relative cursor-pointer shrink-0 whitespace-nowrap ${activeTab === tab
+                ? 'text-[#1668D6] font-semibold'
+                : 'text-[#6B6D75] hover:text-[#1A1A1E]'
                 }`}
             >
               {tab}
@@ -351,7 +352,7 @@ export default function TechnicianDetailView() {
               )}
             </button>
           ))}
-        </div>
+        </DraggableTabsWrap>
 
         {/* Tab Contents */}
         {activeTab === 'Today' && (

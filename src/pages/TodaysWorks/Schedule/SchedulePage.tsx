@@ -95,11 +95,11 @@ export default function SchedulePage() {
   }
 
   const headerActions = (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
       <ReuseSearchInput
         setSearch={setSearch}
         placeholder="Search customer, pool, or technician..."
-        className="w-[320px]"
+        className="w-full sm:w-[320px]"
         showIcon={false}
       />
       <DatePicker
@@ -109,7 +109,7 @@ export default function SchedulePage() {
         }}
         displayText="Full calendar"
         className="p-0 w-auto justify-start"
-        triggerClassName=" bg-[#F5F5F5] border-[#E5E5E5] text-base font-medium px-4 text-[#16171A] rounded-md shadow-none hover:bg-gray-200/50"
+        triggerClassName="bg-[#F5F5F5] border-[#E5E5E5] text-base font-medium px-4 text-[#16171A] rounded-md shadow-none hover:bg-gray-200/50 justify-center"
       />
     </div>
   )
@@ -118,9 +118,9 @@ export default function SchedulePage() {
     <>
       <PageWraper title="Schedule" description="Who is visiting which pools today" actions={headerActions}>
         {/* Date picker */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-6">
           <button onClick={handlePrevDay}
-            className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
+            className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors shrink-0"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'<'}</button>
           <DatePicker
             value={selectedDate}
@@ -129,26 +129,26 @@ export default function SchedulePage() {
             }}
             displayText={dateStr}
             className="p-0 w-auto justify-center"
-            triggerClassName="h-10 px-4 text-sm font-medium text-[#16171A] border-[#E8E8E4] bg-white rounded-lg hover:bg-gray-50 shadow-none cursor-pointer min-w-[200px] justify-center"
+            triggerClassName="h-10 px-3 sm:px-4 text-xs sm:text-sm font-medium text-[#16171A] border-[#E8E8E4] bg-white rounded-lg hover:bg-gray-50 shadow-none cursor-pointer min-w-[160px] sm:min-w-[200px] justify-center"
           />
           <button onClick={handleNextDay}
-            className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors"
+            className="rounded-lg flex items-center justify-center text-sm cursor-pointer hover:bg-gray-200 transition-colors shrink-0"
             style={{ width: 40, height: 40, border: '1px solid #E8E8E4', backgroundColor: '#FFFFFF', color: '#3A3B40' }}>{'>'}</button>
           {!isToday && (
             <button onClick={handleToday}
-              className="text-sm font-medium px-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
+              className="text-sm font-medium px-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors shrink-0"
               style={{ height: 40, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Today</button>
           )}
         </div>
 
         {/* Unassigned queue */}
         <div className="rounded-xl mb-6 overflow-hidden" style={{ border: '1px solid #E8E8E4', backgroundColor: '#FDF6EA' }}>
-          <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderBottom: '1px solid #E8E8E4' }}>
+          <div className="px-4 sm:px-5 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderBottom: '1px solid #E8E8E4' }}>
             <div className="flex items-center gap-2">
               <div className="rounded-full" style={{ width: 8, height: 8, backgroundColor: '#C77A0A', flexShrink: 0 }} />
               <span className="text-sm font-semibold" style={{ color: '#C77A0A' }}>{queueJobs.length} jobs not yet assigned</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 self-start sm:self-auto">
               <button className="text-xs font-medium px-3 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors"
                 style={{ height: 30, backgroundColor: '#FFFFFF', color: '#3A3B40', border: '1px solid #E8E8E4' }}>
                 Auto-assign all
@@ -162,14 +162,14 @@ export default function SchedulePage() {
           </div>
           <div style={{ backgroundColor: '#FFFFFF' }}>
             {queueJobs.map((job, i) => (
-              <div key={i} className="flex items-center justify-between px-5"
-                style={{ height: 52, borderBottom: i < queueJobs.length - 1 ? '1px solid #E8E8E4' : 'none' }}>
-                <div>
-                  <span className="text-sm" style={{ color: '#16171A' }}>{job.title}</span>
-                  <span className="text-sm ml-2" style={{ color: '#9A9CA3' }}>{job.address}</span>
+              <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-0 sm:h-[52px]"
+                style={{ borderBottom: i < queueJobs.length - 1 ? '1px solid #E8E8E4' : 'none' }}>
+                <div className="min-w-0">
+                  <span className="text-sm font-medium" style={{ color: '#16171A' }}>{job.title}</span>
+                  <span className="text-xs sm:text-sm block sm:inline sm:ml-2" style={{ color: '#9A9CA3' }}>{job.address}</span>
                 </div>
                 <button onClick={() => onAssign(job.title, job.address)}
-                  className="text-xs font-medium px-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
+                  className="text-xs font-medium px-3 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors self-start sm:self-auto shrink-0"
                   style={{ height: 32, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Assign</button>
               </div>
             ))}

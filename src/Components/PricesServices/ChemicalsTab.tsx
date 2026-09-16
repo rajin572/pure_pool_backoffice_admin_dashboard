@@ -110,7 +110,7 @@ export default function ChemicalsTab({
       </p>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-sm min-w-[540px]">
           <thead>
             <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
               <th className="py-3 px-4 font-medium w-1/3">CHEMICAL</th>
@@ -183,23 +183,20 @@ export default function ChemicalsTab({
               }
 
               return (
-                <tr
-                  key={chem._id}
-                  className="hover:bg-[#F9FAFB]/50 transition-colors"
-                >
+                <tr key={chem._id} className="hover:bg-[#F9FAFB]/50 transition-colors">
                   <td className="py-4 px-4 font-semibold text-[#101828]">
                     {chem.name}
                   </td>
-                  <td className="py-4 px-4 text-[#4B5563]">{chem.unit}</td>
                   <td className="py-4 px-4 text-[#101828]">
-                    {chem.usualAmount}
+                    {chem.unit}
+                  </td>
+                  <td className="py-4 px-4 text-[#101828]">
+                    {chem.usualAmount} {chem.unit}
                   </td>
                   <td className="py-4 px-4">
                     <Switch
                       checked={chem.isActive}
-                      onCheckedChange={(checked) =>
-                        handleToggleActive(chem._id, checked)
-                      }
+                      onCheckedChange={(checked) => handleToggleActive(chem._id, checked)}
                       className="data-[state=checked]:bg-[#1668D6] data-[state=unchecked]:bg-[#E5E7EB]"
                     />
                   </td>
@@ -238,7 +235,7 @@ export default function ChemicalsTab({
         <div className="mt-5 pt-4 border-t border-[#E8E8E4]">
           <ReuseableForm form={addForm} onSubmit={handleAddSubmit}>
             <div className="flex flex-wrap items-end gap-4">
-              <div className="w-56">
+              <div className="w-full sm:w-56">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Chemical name
                 </label>
@@ -249,7 +246,7 @@ export default function ChemicalsTab({
                   className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                 />
               </div>
-              <div className="w-28">
+              <div className="w-full sm:w-28">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Unit
                 </label>
@@ -265,7 +262,7 @@ export default function ChemicalsTab({
                   <SelectItem value="ml">ml</SelectItem>
                 </FormSelect>
               </div>
-              <div className="w-36">
+              <div className="w-full sm:w-36">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
                   Usual amount
                 </label>

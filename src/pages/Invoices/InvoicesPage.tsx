@@ -12,6 +12,7 @@ import { IInvoiceItem, InvoiceStatus } from '@/types';
 import { DUMMY_INVOICES, DUMMY_INVOICE_STATS } from '@/Components/Invoices/data';
 import CreateInvoiceModal from '@/Components/Invoices/CreateInvoiceModal';
 import { cn } from '@/lib/utils';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to useGetInvoicesQuery once the endpoint exists.
 /*
@@ -238,7 +239,7 @@ export default function InvoicesPage() {
           </div>
 
           {/* Status Tabs matching Pure Pool Backoffice.png */}
-          <div className="flex items-center gap-8 border-b border-[#E8E8E4]">
+          <DraggableTabsWrap className="gap-8 border-b border-[#E8E8E4]">
             {tabs.map((t) => {
               const isActive = activeTab === t.label;
               return (
@@ -249,14 +250,14 @@ export default function InvoicesPage() {
                     setActiveTab(t.label);
                     setCurrentPage(1);
                   }}
-                  className={`relative pb-3 text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer ${isActive ? 'text-[#1668D6] font-semibold' : 'text-[#6B6D75] hover:text-[#16171A]'
+                  className={`relative pb-3 text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap ${isActive ? 'text-[#1668D6] font-semibold' : 'text-[#6B6D75] hover:text-[#16171A]'
                     }`}
                 >
                   <span>{t.label}</span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full transition-colors ${isActive
-                        ? 'bg-[#EEF4FD] text-[#1668D6] font-semibold'
-                        : 'bg-[#F4F4F2] text-[#9A9CA3] font-normal'
+                      ? 'bg-[#EEF4FD] text-[#1668D6] font-semibold'
+                      : 'bg-[#F4F4F2] text-[#9A9CA3] font-normal'
                       }`}
                   >
                     {t.count}
@@ -267,7 +268,7 @@ export default function InvoicesPage() {
                 </button>
               );
             })}
-          </div>
+          </DraggableTabsWrap>
 
           {/* Search Bar */}
           <div className="max-w-md">

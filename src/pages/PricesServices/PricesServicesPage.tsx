@@ -7,6 +7,7 @@ import EquipmentTab from '@/Components/PricesServices/EquipmentTab';
 import ChemicalsTab from '@/Components/PricesServices/ChemicalsTab';
 import WaterRangesTab from '@/Components/PricesServices/WaterRangesTab';
 import VisitChecklistTab from '@/Components/PricesServices/VisitChecklistTab';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { toast } from 'sonner';
 // import { useGetPricesAndServicesQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 // import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
@@ -61,7 +62,7 @@ export default function PricesServicesPage() {
         className="py-8"
       >
         {/* Tab Navigation */}
-        <div className="border-b border-[#E8E8E4] mb-6 flex items-center gap-8 overflow-x-auto">
+        <DraggableTabsWrap className="border-b border-[#E8E8E4] mb-6 gap-8">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -69,16 +70,16 @@ export default function PricesServicesPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative pb-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${isActive
-                    ? 'text-[#1668D6] font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1668D6]'
-                    : 'text-[#6B6D75] hover:text-[#101828]'
+                className={`relative pb-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer shrink-0 ${isActive
+                  ? 'text-[#1668D6] font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1668D6]'
+                  : 'text-[#6B6D75] hover:text-[#101828]'
                   }`}
               >
                 {tab.label}
               </button>
             );
           })}
-        </div>
+        </DraggableTabsWrap>
 
         {/* Tab Contents */}
         <div>

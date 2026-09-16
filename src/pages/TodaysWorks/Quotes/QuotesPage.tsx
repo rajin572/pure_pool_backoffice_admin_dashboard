@@ -9,6 +9,7 @@ import { Eye } from 'lucide-react';
 import { IQuote, IQuoteStatus } from '@/types';
 import { getQuotesList } from '@/Components/Quotes/data';
 import { cn } from '@/lib/utils';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to useGetQuotesQuery once the endpoint exists.
 /*
@@ -135,7 +136,7 @@ export default function QuotesPage() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* Horizontal Underline Tabs matching design */}
-            <div className="flex items-center gap-6 border-b border-[#E8E8E4]">
+            <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
               {TAB_KEYS.map((t) => {
                 const isActive = tab === t;
                 const count = quotesList.filter((q) => q.status === t).length;
@@ -145,7 +146,7 @@ export default function QuotesPage() {
                     type="button"
                     onClick={() => setTab(t)}
                     className={cn(
-                      'flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer',
+                      'flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer shrink-0 whitespace-nowrap',
                       isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
                     )}
                   >
@@ -166,7 +167,7 @@ export default function QuotesPage() {
                   </button>
                 );
               })}
-            </div>
+            </DraggableTabsWrap>
 
             {/* Search Bar */}
             <div className="max-w-md">

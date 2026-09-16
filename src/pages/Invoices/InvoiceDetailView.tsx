@@ -232,40 +232,42 @@ export default function InvoiceDetailView() {
             </div>
 
             {/* Line Items Table */}
-            <div>
-              <div className="grid grid-cols-12 text-xs font-semibold text-[#6B6D75] uppercase tracking-wider py-3 border-b border-[#E8E8E4]">
-                <div className="col-span-6 sm:col-span-6">DESCRIPTION</div>
-                <div className="col-span-2 sm:col-span-2 text-left">QTY</div>
-                <div className="col-span-2 sm:col-span-2 text-left">UNIT PRICE</div>
-                <div className="col-span-2 sm:col-span-2 text-right">TOTAL</div>
-              </div>
+            <div className="overflow-x-auto">
+              <div className="min-w-[480px] sm:min-w-full">
+                <div className="grid grid-cols-12 text-xs font-semibold text-[#6B6D75] uppercase tracking-wider py-3 border-b border-[#E8E8E4]">
+                  <div className="col-span-6 sm:col-span-6">DESCRIPTION</div>
+                  <div className="col-span-2 sm:col-span-2 text-left">QTY</div>
+                  <div className="col-span-2 sm:col-span-2 text-left">UNIT PRICE</div>
+                  <div className="col-span-2 sm:col-span-2 text-right">TOTAL</div>
+                </div>
 
-              <div className="divide-y divide-[#F2F2F0]">
-                {lineItems.length > 0 ? (
-                  lineItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-12 text-sm py-4 items-center"
-                    >
-                      <div className="col-span-6 sm:col-span-6 font-normal text-[#1A1A1E]">
-                        {item.description}
+                <div className="divide-y divide-[#F2F2F0]">
+                  {lineItems.length > 0 ? (
+                    lineItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="grid grid-cols-12 text-sm py-4 items-center"
+                      >
+                        <div className="col-span-6 sm:col-span-6 font-normal text-[#1A1A1E]">
+                          {item.description}
+                        </div>
+                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
+                          {item.quantity}
+                        </div>
+                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
+                          {item.unitPrice}
+                        </div>
+                        <div className="col-span-2 sm:col-span-2 text-right font-semibold text-[#1A1A1E]">
+                          {item.total}
+                        </div>
                       </div>
-                      <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
-                        {item.quantity}
-                      </div>
-                      <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
-                        {item.unitPrice}
-                      </div>
-                      <div className="col-span-2 sm:col-span-2 text-right font-semibold text-[#1A1A1E]">
-                        {item.total}
-                      </div>
+                    ))
+                  ) : (
+                    <div className="py-6 text-center text-xs text-[#6B6D75]">
+                      No line items specified for this invoice.
                     </div>
-                  ))
-                ) : (
-                  <div className="py-6 text-center text-xs text-[#6B6D75]">
-                    No line items specified for this invoice.
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
 

@@ -44,15 +44,15 @@ export default function EmergencyBanner({
   return (
     <div
       className={cn(
-        "bg-[#D6493C] text-white px-8 py-3.5 flex items-center justify-between shadow-xs",
+        "bg-[#D6493C] text-white px-4 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 shadow-xs",
         className
       )}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold text-white shrink-0">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="size-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold text-white shrink-0">
           {badgeText}
         </div>
-        <span className="text-sm font-medium">
+        <span className="text-xs sm:text-sm font-medium truncate sm:whitespace-normal">
           {message}
         </span>
       </div>
@@ -62,7 +62,7 @@ export default function EmergencyBanner({
           type="button"
           onClick={handleAction}
           className={cn(
-            "px-4 py-1 rounded-lg text-xs font-medium bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer border border-white/20",
+            "px-3 sm:px-4 py-1 rounded-lg text-xs font-medium bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer border border-white/20 shrink-0",
             buttonClassName
           )}
         >

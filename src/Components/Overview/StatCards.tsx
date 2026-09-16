@@ -18,7 +18,7 @@ export default function StatCards({ statCards }: StatCardsProps) {
         <button
           key={stat.label}
           onClick={() => navigate(`/admin/${stat.url}`)}
-          className="text-left px-5 py-5 transition-colors cursor-pointer"
+          className="text-left px-3.5 sm:px-5 py-3.5 sm:py-5 transition-colors cursor-pointer border-b md:border-b-0 border-[#E8E8E4]"
           style={{
             borderRight: i < statCards.length - 1 ? '1px solid #E8E8E4' : 'none',
             backgroundColor: '#FFFFFF',
@@ -27,16 +27,16 @@ export default function StatCards({ statCards }: StatCardsProps) {
           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#FFFFFF')}
         >
           <div
-            className="text-xs font-medium mb-3 uppercase tracking-wide"
+            className="text-[11px] sm:text-xs font-medium mb-2 sm:mb-3 uppercase tracking-wide truncate"
             style={{ color: '#9A9CA3', letterSpacing: '0.06em' }}
           >
             {stat.label}
           </div>
-          <div className="font-semibold tabular" style={{ fontSize: 28, color: '#16171A', lineHeight: 1 }}>
+          <div className="font-semibold tabular text-xl sm:text-2xl lg:text-[28px]" style={{ color: '#16171A', lineHeight: 1 }}>
             {stat.value}
           </div>
           {stat.sub && (
-            <div className="text-xs mt-1" style={{ color: '#9A9CA3' }}>
+            <div className="text-[11px] sm:text-xs mt-1 truncate" style={{ color: '#9A9CA3' }}>
               {stat.sub}
             </div>
           )}

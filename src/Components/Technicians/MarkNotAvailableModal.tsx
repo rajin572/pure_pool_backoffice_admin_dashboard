@@ -120,7 +120,7 @@ export default function MarkNotAvailableModal({
         className="space-y-5"
       >
         {/* Dates in 2 columns */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormDatePicker
             control={control}
             name="from"
@@ -142,7 +142,7 @@ export default function MarkNotAvailableModal({
         {/* Why radio group */}
         <div className="space-y-2 pt-1">
           <label className="text-xs font-normal text-[#4A4B53] block">Why?</label>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
             {reasons.map((r) => (
               <label
                 key={r}
@@ -207,18 +207,18 @@ export default function MarkNotAvailableModal({
         </div>
 
         {/* Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#F0F0F2]">
+        <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#F0F0F2]">
           <Button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-lg text-xs font-medium bg-[#F4F4F6] text-[#4A4B53] hover:bg-[#EAEAEF] border-0 shadow-none cursor-pointer"
+            className="w-full sm:w-auto h-9 px-4 rounded-lg text-xs font-medium bg-[#F4F4F6] text-[#4A4B53] hover:bg-[#EAEAEF] border-0 shadow-none cursor-pointer"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-9 px-5 rounded-lg text-xs font-medium bg-[#1668D6] hover:bg-[#1255B0] text-white shadow-none cursor-pointer"
+            className="w-full sm:w-auto h-9 px-5 rounded-lg text-xs font-medium bg-[#1668D6] hover:bg-[#1255B0] text-white shadow-none cursor-pointer"
           >
             {isLoading ? 'Saving...' : 'Confirm'}
           </Button>

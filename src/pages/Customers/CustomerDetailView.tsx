@@ -12,6 +12,7 @@ import CustomerMoneyTab from '@/Components/Customers/CustomerMoneyTab';
 import CustomerContractsTab from '@/Components/Customers/CustomerContractsTab';
 import { cn } from '@/lib/utils';
 import Container from '@/Components/ui/CustomUi/Container';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to RTK Query hooks once the endpoints exist:
 /*
@@ -118,7 +119,7 @@ export default function CustomerDetailView() {
         </div>
 
         {/* Main Tabs Navigation */}
-        <div className="flex border-b border-[#E2E4E9] gap-8">
+        <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-8">
           {(['Overview', 'Pools', 'Visits', 'Money', 'Contracts'] as TabType[]).map((tab) => {
             const isActive = activeTab === tab;
             return (
@@ -127,7 +128,7 @@ export default function CustomerDetailView() {
                 type="button"
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors',
+                  'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap',
                   isActive
                     ? 'border-[#1668D6] text-[#1668D6]'
                     : 'border-transparent text-[#6B6D75] hover:text-[#1A1A1E]'
@@ -137,7 +138,7 @@ export default function CustomerDetailView() {
               </button>
             );
           })}
-        </div>
+        </DraggableTabsWrap>
 
         {/* Tab Contents */}
         <div>

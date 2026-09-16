@@ -126,7 +126,7 @@ export default function SignupDetailView() {
       <EmergencyBanner viewHref="/admin/emergency" />
 
       {/* Main Container */}
-      <div className="p-10 space-y-6">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-6">
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-sm">
           <button

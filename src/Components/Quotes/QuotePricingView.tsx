@@ -241,7 +241,7 @@ export function QuotePricingView({
           {/* Body Content */}
           <div className="px-6 py-5 space-y-6">
             {/* 4-Item Grid */}
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">
                   PART NEEDED
@@ -307,10 +307,10 @@ export function QuotePricingView({
             <h2 className="text-lg font-semibold text-[#16171A]">What are we charging?</h2>
           </div>
 
-          <ReuseableForm form={form} onSubmit={handleSendToCustomer} id="quote-pricing-form" className="px-6 py-5 space-y-5">
+          <ReuseableForm form={form} onSubmit={handleSendToCustomer} id="quote-pricing-form" className="px-4 sm:px-6 py-5 space-y-5">
             {/* Line Items Table */}
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
+              <table className="w-full border-collapse min-w-[340px]">
                 <thead>
                   <tr className="border-b border-[#E8E8E4]">
                     <th className="text-left text-xs font-medium pb-2 text-[#9A9CA3]">
@@ -420,7 +420,7 @@ export function QuotePricingView({
             </div>
 
             {/* Date & Validity Fields */}
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <FormSelect
                 control={control}
                 name="validFor"

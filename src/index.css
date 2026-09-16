@@ -43,6 +43,14 @@ th {
   border-bottom: 0px solid #0a0a08 !important;
 }
 
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 .swiper-pagination-bullet {
   width: 15px !important;
   height: 15px !important;

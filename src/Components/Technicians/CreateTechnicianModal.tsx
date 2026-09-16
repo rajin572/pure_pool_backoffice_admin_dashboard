@@ -112,7 +112,7 @@ export default function CreateTechnicianModal({
             inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormInput
               control={control}
               name="email"
@@ -130,7 +130,7 @@ export default function CreateTechnicianModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormInput
               control={control}
               name="speciality"
@@ -147,7 +147,7 @@ export default function CreateTechnicianModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormSelect
               control={control}
               name="area"
@@ -179,21 +179,21 @@ export default function CreateTechnicianModal({
             inputClassName="text-xs border-[#E4E4E7] rounded-lg resize-none min-h-[70px]"
           />
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#F0F0F2]">
+          <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#F0F0F2]">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
-              className="h-9 px-5 rounded-lg text-xs font-medium text-[#4A4B53] border-[#E4E4E7] hover:bg-[#F5F5F7] cursor-pointer"
+              className="w-full sm:w-auto h-9 px-5 rounded-lg text-xs font-medium text-[#4A4B53] border-[#E4E4E7] hover:bg-[#F5F5F7] cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
-              className="h-9 px-5 rounded-lg text-xs font-medium bg-[#1668D6] hover:bg-[#1255B0] text-white cursor-pointer"
+              className="w-full sm:w-auto h-9 px-5 rounded-lg text-xs font-medium bg-[#1668D6] hover:bg-[#1254AD] text-white cursor-pointer"
             >
-              {isLoading ? 'Creating...' : 'Create technician'}
+              {isLoading ? 'Creating...' : 'Add technician'}
             </Button>
           </div>
         </ReuseableForm>

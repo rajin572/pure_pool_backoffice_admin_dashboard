@@ -57,10 +57,10 @@ function ReusableModal({
                     </DialogHeader>
                 )}
 
-                <div className={cn("py-4 px-5 max-h-[70vh] overflow-y-auto", contentClassName)}>{children}</div>
+                <div className={cn("py-3 sm:py-4 px-3 sm:px-5 max-h-[calc(85vh-130px)] overflow-y-auto", contentClassName)}>{children}</div>
 
                 {(footer || showCloseButton) && (
-                    <DialogFooter>
+                    <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-end gap-2 p-3 sm:p-4">
                         {showCloseButton && (
                             <DialogClose asChild>
                                 <Button variant="outline">{closeButtonText}</Button>

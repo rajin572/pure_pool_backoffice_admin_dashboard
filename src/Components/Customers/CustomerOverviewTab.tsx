@@ -75,7 +75,7 @@ export default function CustomerOverviewTab({ customer }: Props) {
         <div className="text-xs font-semibold text-[#8C8E96] tracking-wider uppercase mb-3">
           VISIT SCHEDULE
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm text-[#6B6D75]">
             {schedule
               ? `${schedule.frequency} on ${schedule.dayOfWeek} at ${schedule.time} (${schedule.technicianName})`
@@ -85,7 +85,7 @@ export default function CustomerOverviewTab({ customer }: Props) {
             type="button"
             variant="outline"
             onClick={() => setIsScheduleModalOpen(true)}
-            className="text-xs font-medium text-[#1A1A1E] border-[#E2E4E9] hover:bg-gray-50 rounded-lg px-4 py-2 h-auto cursor-pointer"
+            className="text-xs font-medium text-[#1A1A1E] border-[#E2E4E9] hover:bg-gray-50 rounded-lg px-4 py-2 h-auto cursor-pointer self-start sm:self-auto shrink-0"
           >
             {schedule ? 'Edit schedule' : 'Set up schedule'}
           </Button>

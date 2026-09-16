@@ -158,7 +158,7 @@ export default function SetupScheduleModal({ customer, open, onClose, onSchedule
                   key={day}
                   onClick={() => form.setValue('dayOfWeek', day, { shouldValidate: true })}
                   className={cn(
-                    'py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer text-center',
+                    'py-1.5 px-1 text-xs font-medium rounded-lg border transition-all cursor-pointer text-center truncate min-w-0',
                     isSelected
                       ? 'border-[#1668D6] text-[#1668D6] bg-[#F0F5FD]'
                       : 'border-[#E2E4E9] text-[#1A1A1E] bg-white hover:bg-gray-50'
@@ -220,18 +220,18 @@ export default function SetupScheduleModal({ customer, open, onClose, onSchedule
         </div>
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E4E9]">
+        <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#E2E4E9]">
           <Button
             type="button"
             variant="ghost"
             onClick={onClose}
-            className="text-xs text-[#6B6D75] hover:text-[#1A1A1E] px-4 py-2 h-auto"
+            className="w-full sm:w-auto text-xs text-[#6B6D75] hover:text-[#1A1A1E] px-4 py-2 h-auto"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            className="bg-[#1668D6] hover:bg-[#1254AD] text-white text-xs px-5 py-2 h-auto rounded-lg shadow-xs cursor-pointer"
+            className="w-full sm:w-auto bg-[#1668D6] hover:bg-[#1254AD] text-white text-xs px-5 py-2 h-auto rounded-lg shadow-xs cursor-pointer"
           >
             Save schedule
           </Button>

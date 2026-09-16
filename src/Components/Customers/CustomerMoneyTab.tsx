@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ICustomerDetail, ICustomerInvoice, ICustomerQuote } from '@/types';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -120,7 +121,7 @@ export default function CustomerMoneyTab({ customer }: Props) {
 
       {/* Tables Card with Subtabs */}
       <div className="bg-white rounded-xl border border-[#E2E4E9] overflow-hidden shadow-xs">
-        <div className="flex border-b border-[#E2E4E9] px-6 pt-4 gap-6 bg-white">
+        <DraggableTabsWrap className="border-b border-[#E2E4E9] px-4 sm:px-6 pt-4 gap-6 bg-white">
           {(['Invoices', 'Quotes'] as MoneySubTab[]).map((tab) => {
             const isActive = subTab === tab;
             return (
@@ -129,7 +130,7 @@ export default function CustomerMoneyTab({ customer }: Props) {
                 type="button"
                 onClick={() => setSubTab(tab)}
                 className={cn(
-                  'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors',
+                  'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap',
                   isActive
                     ? 'border-[#1668D6] text-[#1668D6]'
                     : 'border-transparent text-[#6B6D75] hover:text-[#1A1A1E]'
@@ -139,7 +140,7 @@ export default function CustomerMoneyTab({ customer }: Props) {
               </button>
             );
           })}
-        </div>
+        </DraggableTabsWrap>
 
         {subTab === 'Invoices' ? (
           <ReusableTable

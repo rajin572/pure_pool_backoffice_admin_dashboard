@@ -151,7 +151,7 @@ export default function LabourPartsTab({
       <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6">
         <h3 className="font-semibold text-base text-[#101828] mb-4">Parts list</h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm min-w-[540px]">
             <thead>
               <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
                 <th className="py-3 px-4 font-medium w-1/3">PART</th>
@@ -232,7 +232,7 @@ export default function LabourPartsTab({
                     <td className="py-4 px-4 font-semibold text-[#101828]">
                       {part.name}
                     </td>
-                    <td className="py-4 px-4 text-[#4B5563]">{part.type}</td>
+                    <td className="py-4 px-4 text-[#101828]">{part.type}</td>
                     <td className="py-4 px-4 text-[#101828]">
                       €{part.usualPrice.toFixed(2)}
                     </td>
@@ -276,7 +276,7 @@ export default function LabourPartsTab({
           <div className="mt-5 pt-4 border-t border-[#E8E8E4]">
             <ReuseableForm form={addPartForm} onSubmit={handleAddSubmit}>
               <div className="flex flex-wrap items-end gap-4">
-                <div className="w-56">
+                <div className="w-full sm:w-56">
                   <label className="block text-xs font-medium text-[#4B5563] mb-1">
                     Part name
                   </label>
@@ -287,7 +287,7 @@ export default function LabourPartsTab({
                     className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                   />
                 </div>
-                <div className="w-48">
+                <div className="w-full sm:w-48">
                   <label className="block text-xs font-medium text-[#4B5563] mb-1">
                     Type
                   </label>
@@ -298,7 +298,7 @@ export default function LabourPartsTab({
                     className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                   />
                 </div>
-                <div className="w-36">
+                <div className="w-full sm:w-36">
                   <label className="block text-xs font-medium text-[#4B5563] mb-1">
                     Usual price
                   </label>

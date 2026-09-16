@@ -9,6 +9,7 @@ import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Eye } from 'lucide-react';
 import { IRequestData } from '@/types/requests.type';
 import { getRequestsList } from '@/Components/Requests/data';
+import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 // TODO: wire to useGetRequestsQuery once the endpoint exists.
 /*
@@ -235,7 +236,7 @@ export default function RequestsPage() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* Underline Tabs matching design */}
-            <div className="flex items-center gap-6 border-b border-[#E8E8E4]">
+            <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
               {tabLabels.map((t) => {
                 const isActive = tab === t;
                 const count = requestsList.filter((r) => r.status === t).length;
@@ -244,7 +245,7 @@ export default function RequestsPage() {
                     key={t}
                     type="button"
                     onClick={() => setTab(t)}
-                    className={`flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer ${isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
+                    className={`flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative cursor-pointer shrink-0 whitespace-nowrap ${isActive ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
                       }`}
                   >
                     <span>{t}</span>
@@ -262,7 +263,7 @@ export default function RequestsPage() {
                   </button>
                 );
               })}
-            </div>
+            </DraggableTabsWrap>
 
             {/* Search Bar */}
             <div className="max-w-md">
