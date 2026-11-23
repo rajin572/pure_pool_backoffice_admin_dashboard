@@ -8,9 +8,6 @@ import ChemicalsTab from '@/Components/PricesServices/ChemicalsTab';
 import WaterRangesTab from '@/Components/PricesServices/WaterRangesTab';
 import VisitChecklistTab from '@/Components/PricesServices/VisitChecklistTab';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
-import { toast } from 'sonner';
-// import { useGetPricesAndServicesQuery } from '@/redux/features/pricesServices/pricesServicesApi';
-// import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 
 type PricesTab =
   | 'plans'
@@ -39,13 +36,6 @@ export default function PricesServicesPage() {
   const rawTab = searchParams.get('tab') as PricesTab;
   const activeTab: PricesTab = TABS.some((t) => t.id === rawTab) ? rawTab : 'plans';
   const setActiveTab = (tab: PricesTab) => setSearchParams({ tab });
-
-  // TODO: wire to useGetPricesAndServicesQuery once the endpoint exists.
-  // const { data, isFetching } = useGetPricesAndServicesQuery();
-
-  const handleSaveChanges = () => {
-    toast.success('Settings saved successfully');
-  };
 
   return (
     <div>
@@ -89,17 +79,6 @@ export default function PricesServicesPage() {
           {activeTab === 'chemicals' && <ChemicalsTab />}
           {activeTab === 'water-ranges' && <WaterRangesTab />}
           {activeTab === 'visit-checklist' && <VisitChecklistTab />}
-        </div>
-
-        {/* Global Save Changes Action Button */}
-        <div className="pt-6">
-          <button
-            type="button"
-            onClick={handleSaveChanges}
-            className="bg-[#1668D6] hover:bg-[#1255b0] text-white px-6 py-2.5 rounded-xl font-medium text-sm transition-colors cursor-pointer shadow-sm"
-          >
-            Save changes
-          </button>
         </div>
       </PageWraper>
     </div>

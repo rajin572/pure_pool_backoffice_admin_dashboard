@@ -4,49 +4,56 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Switch } from '@/Components/ui/switch';
 import ReuseableForm from '@/Components/ui/CustomUi/ReuseForm/ReuseableForm';
-import { FormInput } from '@/Components/ui/CustomUi/ReuseForm/Form';
-import { IPlanItem } from '@/types';
-import { INITIAL_PLANS } from './data';
-// import {
-//   useCreatePlanMutation,
-//   useUpdatePlanMutation,
-//   useDeletePlanMutation,
-// } from '@/redux/features/pricesServices/pricesServicesApi';
-// import { tryCatchWrapper } from '@/utils/tryCatchWrapper';
+import {
+  FormInput,
+  FormSelect,
+  SelectItem,
+} from '@/Components/ui/CustomUi/ReuseForm/Form';
+import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
+import { IPlanItem, TVisitFrequency } from '@/types';
+import {
+  useGetPlansQuery,
+  useCreatePlanMutation,
+  useUpdatePlanMutation,
+} from '@/redux/features/pricesServices/pricesServicesApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+
+const VISIT_FREQUENCIES: { value: TVisitFrequency; label: string }[] = [
+  { value: 'WEEKLY', label: 'Weekly' },
+  { value: 'FORTNIGHTLY', label: 'Fortnightly' },
+  { value: 'CUSTOM', label: 'Custom' },
+];
 
 const planSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  visitsIncluded: z.string().min(1, 'Visits is required'),
-  pricePerYear: z.union([z.string(), z.number()]),
+  visitFrequency: z.enum(['WEEKLY', 'FORTNIGHTLY', 'CUSTOM']),
+  visitsPerYear: z.union([z.string(), z.number()]),
+  annualPrice: z.union([z.string(), z.number()]),
 });
 
 interface PlanFormValues {
   name: string;
-  visitsIncluded: string;
-  pricePerYear: string | number;
+  visitFrequency: TVisitFrequency;
+  visitsPerYear: string | number;
+  annualPrice: string | number;
 }
 
-interface PlansTabProps {
-  plans?: IPlanItem[];
-}
+const valuesOf = (plan: IPlanItem): PlanFormValues => ({
+  name: plan.name,
+  visitFrequency: plan.visitFrequency,
+  visitsPerYear: plan.visitsPerYear,
+  annualPrice: plan.annualPrice,
+});
 
-export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
-  // TODO: wire to useCreatePlanMutation, useUpdatePlanMutation once the endpoint exists.
-  // const [createPlan] = useCreatePlanMutation();
-  // const [updatePlan] = useUpdatePlanMutation();
-  // const [deletePlan] = useDeletePlanMutation();
-
-  const [plans, setPlans] = useState<IPlanItem[]>(initialPlans || INITIAL_PLANS);
+function PlansTable({ plans }: { plans: IPlanItem[] }) {
+  const [createPlan, { isLoading: isCreating }] = useCreatePlanMutation();
+  const [updatePlan] = useUpdatePlanMutation();
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const addForm = useForm<PlanFormValues>({
     resolver: zodResolver(planSchema),
-    defaultValues: {
-      name: '',
-      visitsIncluded: '',
-      pricePerYear: '',
-    },
+    defaultValues: { name: '', visitFrequency: 'WEEKLY', visitsPerYear: '', annualPrice: '' },
   });
 
   const editForm = useForm<PlanFormValues>({
@@ -55,69 +62,58 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
 
   const handleStartEdit = (plan: IPlanItem) => {
     setEditingId(plan._id);
-    editForm.reset({
-      name: plan.name,
-      visitsIncluded: plan.visitsIncluded,
-      pricePerYear: plan.pricePerYear,
-    });
+    editForm.reset(valuesOf(plan));
   };
 
-  const handleCancelEdit = () => {
-    setEditingId(null);
-  };
-
-  const handleSaveEdit = (values: PlanFormValues) => {
-    // const res = await tryCatchWrapper(updatePlan, {
-    //   id: editingId,
-    //   name: values.name,
-    //   visitsIncluded: values.visitsIncluded,
-    //   pricePerYear: Number(values.pricePerYear),
-    // }, { toastLoadingMessage: "Saving plan..." });
-    setPlans((prev) =>
-      prev.map((item) =>
-        item._id === editingId
-          ? {
-            ...item,
-            name: values.name,
-            visitsIncluded: values.visitsIncluded,
-            pricePerYear: Number(values.pricePerYear),
-          }
-          : item
-      )
+  const handleSaveEdit = async (values: PlanFormValues) => {
+    if (!editingId) return;
+    const res = await tryCatchWrapper(
+      updatePlan,
+      {
+        params: { id: editingId },
+        body: {
+          name: values.name,
+          visitFrequency: values.visitFrequency,
+          visitsPerYear: Number(values.visitsPerYear),
+          annualPrice: Number(values.annualPrice),
+        },
+      },
+      { toastLoadingMessage: 'Saving plan...', toastSuccessMessage: 'Plan updated' },
     );
-    setEditingId(null);
+    if (res?.success) setEditingId(null);
   };
 
   const handleToggleActive = (id: string, active: boolean) => {
-    // const res = await tryCatchWrapper(updatePlan, { id, isActive: active });
-    setPlans((prev) =>
-      prev.map((item) => (item._id === id ? { ...item, isActive: active } : item))
+    tryCatchWrapper(
+      updatePlan,
+      { params: { id }, body: { active } },
+      { toastLoadingMessage: active ? 'Activating plan...' : 'Deactivating plan...' },
     );
   };
 
-  const handleAddSubmit = (values: PlanFormValues) => {
-    // const res = await tryCatchWrapper(createPlan, {
-    //   name: values.name,
-    //   visitsIncluded: values.visitsIncluded,
-    //   pricePerYear: Number(values.pricePerYear),
-    //   isActive: true,
-    // }, { toastLoadingMessage: "Creating plan..." });
-    const newPlan: IPlanItem = {
-      _id: `plan-${Date.now()}`,
-      name: values.name,
-      pricePerYear: Number(values.pricePerYear),
-      visitsIncluded: values.visitsIncluded,
-      isActive: true,
-    };
-    setPlans((prev) => [...prev, newPlan]);
-    setIsAdding(false);
-    addForm.reset();
+  const handleAddSubmit = async (values: PlanFormValues) => {
+    const res = await tryCatchWrapper(
+      createPlan,
+      {
+        body: {
+          name: values.name,
+          visitFrequency: values.visitFrequency,
+          visitsPerYear: Number(values.visitsPerYear),
+          annualPrice: Number(values.annualPrice),
+        },
+      },
+      { toastLoadingMessage: 'Creating plan...', toastSuccessMessage: 'Plan created' },
+    );
+    if (res?.success) {
+      setIsAdding(false);
+      addForm.reset();
+    }
   };
 
   return (
     <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6">
       <div className="border border-[#E8E8E4] rounded-2xl overflow-x-auto bg-white shadow-xs">
-        <table className="w-full text-left text-sm min-w-[540px]">
+        <table className="w-full text-left text-sm min-w-[600px]">
           <thead>
             <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
               <th className="py-3 px-4 font-medium w-1/4">NAME</th>
@@ -128,6 +124,13 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E8E8E4]">
+            {plans.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 px-4 text-center text-sm text-[#6B6D75]">
+                  No plans yet.
+                </td>
+              </tr>
+            )}
             {plans.map((plan) => {
               const isEditing = editingId === plan._id;
 
@@ -148,19 +151,34 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                           <div className="w-36">
                             <FormInput
                               control={editForm.control}
-                              name="pricePerYear"
+                              name="annualPrice"
                               type="number"
                               placeholder="Price"
                               className="h-9 bg-white"
                             />
                           </div>
-                          <div className="flex-1 min-w-48">
+                          <div className="w-32">
                             <FormInput
                               control={editForm.control}
-                              name="visitsIncluded"
-                              placeholder="Visits Included"
+                              name="visitsPerYear"
+                              type="number"
+                              placeholder="Visits/year"
                               className="h-9 bg-white"
                             />
+                          </div>
+                          <div className="w-40">
+                            <FormSelect
+                              control={editForm.control}
+                              name="visitFrequency"
+                              placeholder="Frequency"
+                              triggerClassName="h-9 bg-white"
+                            >
+                              {VISIT_FREQUENCIES.map((f) => (
+                                <SelectItem key={f.value} value={f.value}>
+                                  {f.label}
+                                </SelectItem>
+                              ))}
+                            </FormSelect>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -171,7 +189,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                             </button>
                             <button
                               type="button"
-                              onClick={handleCancelEdit}
+                              onClick={() => setEditingId(null)}
                               className="bg-[#F2F4F7] hover:bg-[#E4E7EC] text-[#4B5563] px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                             >
                               Cancel
@@ -186,18 +204,18 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
 
               return (
                 <tr key={plan._id} className="hover:bg-[#F9FAFB]/50 transition-colors">
-                  <td className="py-4 px-4 font-semibold text-[#101828]">
-                    {plan.name}
+                  <td className="py-4 px-4 font-semibold text-[#101828]">{plan.name}</td>
+                  <td className="py-4 px-4 text-[#101828]">
+                    €{plan.annualPrice.toLocaleString()}
                   </td>
                   <td className="py-4 px-4 text-[#101828]">
-                    €{plan.pricePerYear.toLocaleString()}
-                  </td>
-                  <td className="py-4 px-4 text-[#101828]">
-                    {plan.visitsIncluded}
+                    {plan.visitsPerYear} visits/year ·{' '}
+                    {VISIT_FREQUENCIES.find((f) => f.value === plan.visitFrequency)?.label ??
+                      plan.visitFrequency}
                   </td>
                   <td className="py-4 px-4">
                     <Switch
-                      checked={plan.isActive}
+                      checked={plan.active}
                       onCheckedChange={(checked) => handleToggleActive(plan._id, checked)}
                       className="data-[state=checked]:bg-[#1668D6] data-[state=unchecked]:bg-[#E5E7EB]"
                     />
@@ -234,9 +252,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
           <ReuseableForm form={addForm} onSubmit={handleAddSubmit}>
             <div className="flex flex-wrap items-end gap-4">
               <div className="w-full sm:w-56">
-                <label className="block text-xs font-medium text-[#4B5563] mb-1">
-                  Name
-                </label>
+                <label className="block text-xs font-medium text-[#4B5563] mb-1">Name</label>
                 <FormInput
                   control={addForm.control}
                   name="name"
@@ -244,14 +260,32 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                   className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                 />
               </div>
-              <div className="w-full sm:w-64">
+              <div className="w-full sm:w-44">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
-                  Visits
+                  Visit frequency
+                </label>
+                <FormSelect
+                  control={addForm.control}
+                  name="visitFrequency"
+                  placeholder="Frequency"
+                  triggerClassName="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
+                >
+                  {VISIT_FREQUENCIES.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label}
+                    </SelectItem>
+                  ))}
+                </FormSelect>
+              </div>
+              <div className="w-full sm:w-36">
+                <label className="block text-xs font-medium text-[#4B5563] mb-1">
+                  Visits per year
                 </label>
                 <FormInput
                   control={addForm.control}
-                  name="visitsIncluded"
-                  placeholder="e.g. Every week"
+                  name="visitsPerYear"
+                  type="number"
+                  placeholder="e.g. 26"
                   className="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
                 />
               </div>
@@ -263,7 +297,7 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
                   <span className="absolute left-3 text-sm text-[#6B6D75]">€</span>
                   <FormInput
                     control={addForm.control}
-                    name="pricePerYear"
+                    name="annualPrice"
                     type="number"
                     placeholder="0"
                     className="h-10 pl-7 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
@@ -273,7 +307,8 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
               <div className="flex items-center gap-2 pb-0.5">
                 <button
                   type="submit"
-                  className="bg-[#1668D6] hover:bg-[#1255b0] text-white px-5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors"
+                  disabled={isCreating}
+                  className="bg-[#1668D6] hover:bg-[#1255b0] text-white px-5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors disabled:opacity-60"
                 >
                   Add
                 </button>
@@ -291,4 +326,36 @@ export default function PlansTab({ plans: initialPlans }: PlansTabProps) {
       )}
     </div>
   );
+}
+
+export default function PlansTab() {
+  const { data, isLoading, isError, error, refetch } = useGetPlansQuery();
+
+  if (isLoading) {
+    return (
+      <div className="h-64">
+        <SpinLoader />
+      </div>
+    );
+  }
+
+  if (isError) {
+    const message =
+      (error as { data?: { error?: { message?: string } } } | undefined)?.data?.error?.message ??
+      "We couldn't load the plans.";
+    return (
+      <div className="bg-white rounded-2xl border border-[#E8E8E4] p-8 text-center">
+        <p className="text-sm text-[#344054]">{message}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-3 text-sm font-medium text-[#1668D6] hover:underline cursor-pointer"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return <PlansTable plans={data?.data ?? []} />;
 }

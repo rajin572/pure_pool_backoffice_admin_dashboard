@@ -1,165 +1,144 @@
+import { IApiResponse, IApiListResponse } from './api.type';
+
+// Postman folder "Catalog": GET/POST /plans, PATCH /plans/:id, GET/POST/PATCH/DELETE /catalog,
+// PUT /catalog/order, GET /water-ranges. Labour rate is settled through the Administration
+// folder's GET /settings/policies and PUT /settings/labourRate (see 05-delivery/tasks/03-catalog.md).
+
+export type TVisitFrequency = 'WEEKLY' | 'FORTNIGHTLY' | 'CUSTOM';
+
 export interface IPlanItem {
   _id: string;
   name: string;
-  pricePerYear: number;
-  visitsIncluded: string;
-  isActive: boolean;
+  code: string;
+  annualPrice: number;
+  currency: string;
+  description?: string;
+  visitFrequency: TVisitFrequency;
+  visitsPerYear: number;
+  priorityResponse: boolean;
+  inclusions: string[];
+  taxRate: number;
+  active: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ICreatePlanPayload {
   name: string;
-  pricePerYear: number;
-  visitsIncluded: string;
-  isActive?: boolean;
+  code?: string;
+  annualPrice: number;
+  visitsPerYear: number;
+  description?: string;
+  visitFrequency?: TVisitFrequency;
+  priorityResponse?: boolean;
+  inclusions?: string[];
+  taxRate?: number;
 }
 
 export interface IUpdatePlanPayload {
   name?: string;
-  pricePerYear?: number;
-  visitsIncluded?: string;
-  isActive?: boolean;
+  description?: string;
+  annualPrice?: number;
+  visitFrequency?: TVisitFrequency;
+  visitsPerYear?: number;
+  priorityResponse?: boolean;
+  inclusions?: string[];
+  taxRate?: number;
+  active?: boolean;
 }
 
-export interface ILabourRate {
-  ratePerHour: number;
-  currency: string;
-}
+export type TCatalogItemKind =
+  | 'SERVICE'
+  | 'PART'
+  | 'CHEMICAL'
+  | 'EQUIPMENT_TYPE'
+  | 'EQUIPMENT_BRAND'
+  | 'CHECKLIST_TASK'
+  | 'WATER_RANGE';
 
-export interface IUpdateLabourRatePayload {
-  ratePerHour: number;
-}
+// Fixed on the backend (catalog.service.js CHEMICAL_UNITS) so the technician app never gets a free-text unit.
+export const CHEMICAL_UNITS = ['kg', 'g', 'L', 'ml', 'tablets', 'units'] as const;
+export type TChemicalUnit = (typeof CHEMICAL_UNITS)[number];
 
-export interface IPartItem {
+export interface ICatalogItem {
   _id: string;
+  kind: TCatalogItemKind;
   name: string;
-  type: string;
-  usualPrice: number;
-  isActive: boolean;
+  category?: string;
+  sku?: string;
+  unit?: string;
+  unitPrice?: number;
+  defaultQuantity?: number;
+  minValue?: number;
+  goodFrom?: number;
+  goodTo?: number;
+  maxValue?: number;
+  sortOrder: number;
+  active: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface ICreatePartPayload {
+export interface ICreateCatalogItemPayload {
+  kind: TCatalogItemKind;
   name: string;
-  type: string;
-  usualPrice: number;
-  isActive?: boolean;
+  category?: string;
+  sku?: string;
+  unit?: string;
+  unitPrice?: number;
+  defaultQuantity?: number;
+  sortOrder?: number;
 }
 
-export interface IUpdatePartPayload {
+export interface IUpdateCatalogItemPayload {
   name?: string;
-  type?: string;
-  usualPrice?: number;
-  isActive?: boolean;
+  category?: string;
+  sku?: string;
+  unit?: string;
+  unitPrice?: number;
+  defaultQuantity?: number;
+  sortOrder?: number;
+  active?: boolean;
 }
 
-export type EquipmentCategory = "type" | "brand";
+export interface IReorderCatalogPayload {
+  ids: string[];
+}
 
-export interface IEquipmentItem {
-  _id: string;
+export interface IWaterRangeEntry {
   name: string;
-  category: EquipmentCategory;
-  isActive: boolean;
-}
-
-export interface ICreateEquipmentPayload {
-  name: string;
-  category: EquipmentCategory;
-  isActive?: boolean;
-}
-
-export interface IUpdateEquipmentPayload {
-  name?: string;
-  isActive?: boolean;
-}
-
-export type ChemicalUnit = "kg" | "L" | "g" | "ml";
-
-export interface IChemicalItem {
-  _id: string;
-  name: string;
-  unit: ChemicalUnit;
-  usualAmount: number;
-  isActive: boolean;
-}
-
-export interface ICreateChemicalPayload {
-  name: string;
-  unit: ChemicalUnit;
-  usualAmount: number;
-  isActive?: boolean;
-}
-
-export interface IUpdateChemicalPayload {
-  name?: string;
-  unit?: ChemicalUnit;
-  usualAmount?: number;
-  isActive?: boolean;
-}
-
-export interface IWaterRangeItem {
-  _id: string;
-  reading: string;
   unit: string;
-  lowest: number;
+  min: number;
   goodFrom: number;
   goodTo: number;
-  highest: number;
+  max: number;
+  /** Only present on some entries in the example response — see qa.md Q-36. */
+  catalogItemId?: string;
 }
 
-export interface IUpdateWaterRangesPayload {
-  ranges: Array<{
-    reading: string;
-    lowest: number;
-    goodFrom: number;
-    goodTo: number;
-    highest: number;
-  }>;
+export interface IWaterRanges {
+  ph: IWaterRangeEntry;
+  chlorine: IWaterRangeEntry;
+  alkalinity: IWaterRangeEntry;
+  temperature: IWaterRangeEntry;
 }
 
-export interface IVisitChecklistItem {
-  _id: string;
-  description: string;
-  order: number;
-  isActive: boolean;
+export interface ILabourRatePolicy {
+  hourlyRateEUR: number;
 }
 
-export interface ICreateChecklistPayload {
-  description: string;
-  order?: number;
-  isActive?: boolean;
-}
-
-export interface IUpdateChecklistPayload {
-  description?: string;
-  order?: number;
-  isActive?: boolean;
-}
-
-export interface IReorderChecklistPayload {
-  orderedIds: string[];
-}
-
-export interface IPricesAndServicesData {
-  plans: IPlanItem[];
-  labourRate: ILabourRate;
-  parts: IPartItem[];
-  equipmentTypes: IEquipmentItem[];
-  equipmentBrands: IEquipmentItem[];
-  chemicals: IChemicalItem[];
-  waterRanges: IWaterRangeItem[];
-  checklist: IVisitChecklistItem[];
-}
-
-export interface IGetPricesAndServicesResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IPricesAndServicesData;
-}
-
-export interface IUpdatePricesResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data?: any;
-}
-
+export type IGetPlansResponse = IApiResponse<IPlanItem[]>;
+export type IPlanResponse = IApiResponse<IPlanItem>;
+export type IGetCatalogItemsResponse = IApiListResponse<ICatalogItem>;
+export type ICatalogItemResponse = IApiResponse<ICatalogItem>;
+export type IReorderCatalogResponse = IApiResponse<ICatalogItem[]>;
+export type IDeleteCatalogItemResponse = IApiResponse<{ deleted: boolean }>;
+export type IGetWaterRangesResponse = IApiResponse<IWaterRanges>;
+export type IGetSettingsPoliciesResponse = IApiResponse<{ labourRate: ILabourRatePolicy }>;
+export type IUpdateLabourRateResponse = IApiResponse<{
+  key: string;
+  value: ILabourRatePolicy;
+  updatedAt: string;
+}>;

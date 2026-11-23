@@ -19,6 +19,7 @@ export const toSidebarUser = (user: ISessionUser | null): IJwtPayload | null =>
         email: user.email,
         role: roleLabel(user.role),
         phone: user.phone,
+        profileImage: user.avatarUrl,
       }
     : null;
 

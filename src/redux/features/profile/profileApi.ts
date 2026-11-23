@@ -1,53 +1,24 @@
-import {
-  IGetProfileResponse,
-  IUpdateProfileResponse,
-  IChangePasswordResponse,
-  IUpdateProfilePayload,
-  IChangePasswordPayload,
-} from "@/types";
+import type { IApiResponse, IChangePasswordPayload, ISessionUser, IUpdateProfilePayload } from "@/types";
 import { baseApi } from "../../api/baseApi";
 import { tagTypes } from "../../tagTypes";
 
+// Postman folder "User". Reading the profile is `useGetMeQuery` (GET /auth/me, authApi.ts):
+// the sidebar, the top bar and this page all share that one request.
 const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProfile: builder.query<IGetProfileResponse, void>({
-      query: () => ({
-        url: "/admin/profile",
-        method: "GET",
-      }),
-      providesTags: [tagTypes.profile],
+    updateProfile: builder.mutation<IApiResponse<ISessionUser>, { body: IUpdateProfilePayload }>({
+      query: (req) => ({ url: "/auth/me", method: "PATCH", body: req.body }),
+      // Refetches GET /auth/me so every place that shows the user updates.
+      invalidatesTags: [tagTypes.auth],
     }),
 
-    updateProfile: builder.mutation<
-      IUpdateProfileResponse,
-      { body: FormData | IUpdateProfilePayload }
-    >({
-      query: (req) => ({
-        url: "/admin/profile",
-        method: "PATCH",
-        body: req.body,
-      }),
-      invalidatesTags: [tagTypes.profile],
-    }),
-
-    changePassword: builder.mutation<
-      IChangePasswordResponse,
-      { body: IChangePasswordPayload }
-    >({
-      query: (req) => ({
-        url: "/admin/profile/change-password",
-        method: "POST",
-        body: req.body,
-      }),
+    // The backend revokes every session on success: the caller signs the user out.
+    changePassword: builder.mutation<IApiResponse<{ message: string }>, { body: IChangePasswordPayload }>({
+      query: (req) => ({ url: "/auth/change-password", method: "POST", body: req.body }),
     }),
   }),
 });
 
-export const {
-  useGetProfileQuery,
-  useUpdateProfileMutation,
-  useChangePasswordMutation,
-} = profileApi;
+export const { useUpdateProfileMutation, useChangePasswordMutation } = profileApi;
 
 export default profileApi;
-

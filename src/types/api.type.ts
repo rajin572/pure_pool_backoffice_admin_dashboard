@@ -46,6 +46,7 @@ export interface ISessionUser {
   accountStatus: string;
   emailVerified: boolean;
   preferredLocale?: string;
+  avatarUrl?: string;
   notificationPreferences?: Record<string, boolean>;
 }
 

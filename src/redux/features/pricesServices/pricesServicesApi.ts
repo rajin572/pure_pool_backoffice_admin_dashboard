@@ -1,253 +1,113 @@
 import { baseApi } from '../../api/baseApi';
 import { tagTypes } from '../../tagTypes';
-import {
-  IGetPricesAndServicesResponse,
-  IUpdatePricesResponse,
+import type {
+  IGetPlansResponse,
+  IPlanResponse,
   ICreatePlanPayload,
   IUpdatePlanPayload,
-  IUpdateLabourRatePayload,
-  ICreatePartPayload,
-  IUpdatePartPayload,
-  ICreateEquipmentPayload,
-  IUpdateEquipmentPayload,
-  ICreateChemicalPayload,
-  IUpdateChemicalPayload,
-  IUpdateWaterRangesPayload,
-  ICreateChecklistPayload,
-  IUpdateChecklistPayload,
-  IReorderChecklistPayload,
+  IGetCatalogItemsResponse,
+  ICatalogItemResponse,
+  ICreateCatalogItemPayload,
+  IUpdateCatalogItemPayload,
+  IReorderCatalogPayload,
+  IReorderCatalogResponse,
+  IDeleteCatalogItemResponse,
+  IGetWaterRangesResponse,
+  IGetSettingsPoliciesResponse,
+  IUpdateLabourRateResponse,
+  TCatalogItemKind,
 } from '@/types';
 
 export const pricesServicesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getPricesAndServices: builder.query<IGetPricesAndServicesResponse, void>({
-      query: () => ({
-        url: '/admin/settings/prices-and-services',
-        method: 'GET',
-      }),
+    // Plans
+    getPlans: builder.query<IGetPlansResponse, void>({
+      query: () => ({ url: '/plans', method: 'GET' }),
       providesTags: [tagTypes.pricesAndServices],
     }),
 
-    // Plans
-    createPlan: builder.mutation<IUpdatePricesResponse, ICreatePlanPayload>({
-      query: (body) => ({
-        url: '/admin/settings/plans',
-        method: 'POST',
-        body,
-      }),
+    createPlan: builder.mutation<IPlanResponse, { body: ICreatePlanPayload }>({
+      query: (req) => ({ url: '/plans', method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.pricesAndServices],
     }),
 
     updatePlan: builder.mutation<
-      IUpdatePricesResponse,
-      { id: string } & IUpdatePlanPayload
+      IPlanResponse,
+      { params: { id: string }; body: IUpdatePlanPayload }
     >({
-      query: ({ id, ...body }) => ({
-        url: `/admin/settings/plans/${id}`,
-        method: 'PATCH',
-        body,
-      }),
+      query: (req) => ({ url: `/plans/${req.params.id}`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.pricesAndServices],
     }),
 
-    deletePlan: builder.mutation<IUpdatePricesResponse, string>({
-      query: (id) => ({
-        url: `/admin/settings/plans/${id}`,
-        method: 'DELETE',
-      }),
+    // Catalog items (parts, chemicals, equipment types/brands, checklist tasks)
+    getCatalogItems: builder.query<IGetCatalogItemsResponse, { kind?: TCatalogItemKind }>({
+      query: (req) => ({ url: '/catalog', method: 'GET', params: { ...req, limit: 100 } }),
+      providesTags: [tagTypes.pricesAndServices],
+    }),
+
+    createCatalogItem: builder.mutation<
+      ICatalogItemResponse,
+      { body: ICreateCatalogItemPayload }
+    >({
+      query: (req) => ({ url: '/catalog', method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.pricesAndServices],
     }),
 
-    // Labour rate
+    updateCatalogItem: builder.mutation<
+      ICatalogItemResponse,
+      { params: { id: string }; body: IUpdateCatalogItemPayload }
+    >({
+      query: (req) => ({ url: `/catalog/${req.params.id}`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+
+    deleteCatalogItem: builder.mutation<IDeleteCatalogItemResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/catalog/${req.params.id}`, method: 'DELETE' }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+
+    reorderCatalogItems: builder.mutation<
+      IReorderCatalogResponse,
+      { body: IReorderCatalogPayload }
+    >({
+      query: (req) => ({ url: '/catalog/order', method: 'PUT', body: req.body }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+
+    // Water ranges — read-only until qa.md Q-36 is answered (no confirmed write endpoint for all four readings)
+    getWaterRanges: builder.query<IGetWaterRangesResponse, void>({
+      query: () => ({ url: '/water-ranges', method: 'GET' }),
+      providesTags: [tagTypes.pricesAndServices],
+    }),
+
+    // Labour rate lives under Administration (Settings), but its field is on this page
+    getSettingsPolicies: builder.query<IGetSettingsPoliciesResponse, void>({
+      query: () => ({ url: '/settings/policies', method: 'GET' }),
+      providesTags: [tagTypes.pricesAndServices],
+    }),
+
     updateLabourRate: builder.mutation<
-      IUpdatePricesResponse,
-      IUpdateLabourRatePayload
+      IUpdateLabourRateResponse,
+      { body: { value: { hourlyRateEUR: number } } }
     >({
-      query: (body) => ({
-        url: '/admin/settings/labour-rate',
-        method: 'PATCH',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    // Parts
-    createPart: builder.mutation<IUpdatePricesResponse, ICreatePartPayload>({
-      query: (body) => ({
-        url: '/admin/settings/parts',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    updatePart: builder.mutation<
-      IUpdatePricesResponse,
-      { id: string } & IUpdatePartPayload
-    >({
-      query: ({ id, ...body }) => ({
-        url: `/admin/settings/parts/${id}`,
-        method: 'PATCH',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    deletePart: builder.mutation<IUpdatePricesResponse, string>({
-      query: (id) => ({
-        url: `/admin/settings/parts/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    // Equipment
-    createEquipment: builder.mutation<
-      IUpdatePricesResponse,
-      ICreateEquipmentPayload
-    >({
-      query: (body) => ({
-        url: '/admin/settings/equipment',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    updateEquipment: builder.mutation<
-      IUpdatePricesResponse,
-      { id: string } & IUpdateEquipmentPayload
-    >({
-      query: ({ id, ...body }) => ({
-        url: `/admin/settings/equipment/${id}`,
-        method: 'PATCH',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    deleteEquipment: builder.mutation<IUpdatePricesResponse, string>({
-      query: (id) => ({
-        url: `/admin/settings/equipment/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    // Chemicals
-    createChemical: builder.mutation<
-      IUpdatePricesResponse,
-      ICreateChemicalPayload
-    >({
-      query: (body) => ({
-        url: '/admin/settings/chemicals',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    updateChemical: builder.mutation<
-      IUpdatePricesResponse,
-      { id: string } & IUpdateChemicalPayload
-    >({
-      query: ({ id, ...body }) => ({
-        url: `/admin/settings/chemicals/${id}`,
-        method: 'PATCH',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    deleteChemical: builder.mutation<IUpdatePricesResponse, string>({
-      query: (id) => ({
-        url: `/admin/settings/chemicals/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    // Water ranges
-    updateWaterRanges: builder.mutation<
-      IUpdatePricesResponse,
-      IUpdateWaterRangesPayload
-    >({
-      query: (body) => ({
-        url: '/admin/settings/water-ranges',
-        method: 'PUT',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    // Checklist
-    createChecklistItem: builder.mutation<
-      IUpdatePricesResponse,
-      ICreateChecklistPayload
-    >({
-      query: (body) => ({
-        url: '/admin/settings/checklist',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    updateChecklistItem: builder.mutation<
-      IUpdatePricesResponse,
-      { id: string } & IUpdateChecklistPayload
-    >({
-      query: ({ id, ...body }) => ({
-        url: `/admin/settings/checklist/${id}`,
-        method: 'PATCH',
-        body,
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    deleteChecklistItem: builder.mutation<IUpdatePricesResponse, string>({
-      query: (id) => ({
-        url: `/admin/settings/checklist/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [tagTypes.pricesAndServices],
-    }),
-
-    reorderChecklist: builder.mutation<
-      IUpdatePricesResponse,
-      IReorderChecklistPayload
-    >({
-      query: (body) => ({
-        url: '/admin/settings/checklist/reorder',
-        method: 'PUT',
-        body,
-      }),
+      query: (req) => ({ url: '/settings/labourRate', method: 'PUT', body: req.body }),
       invalidatesTags: [tagTypes.pricesAndServices],
     }),
   }),
 });
 
 export const {
-  useGetPricesAndServicesQuery,
+  useGetPlansQuery,
   useCreatePlanMutation,
   useUpdatePlanMutation,
-  useDeletePlanMutation,
+  useGetCatalogItemsQuery,
+  useCreateCatalogItemMutation,
+  useUpdateCatalogItemMutation,
+  useDeleteCatalogItemMutation,
+  useReorderCatalogItemsMutation,
+  useGetWaterRangesQuery,
+  useGetSettingsPoliciesQuery,
   useUpdateLabourRateMutation,
-  useCreatePartMutation,
-  useUpdatePartMutation,
-  useDeletePartMutation,
-  useCreateEquipmentMutation,
-  useUpdateEquipmentMutation,
-  useDeleteEquipmentMutation,
-  useCreateChemicalMutation,
-  useUpdateChemicalMutation,
-  useDeleteChemicalMutation,
-  useUpdateWaterRangesMutation,
-  useCreateChecklistItemMutation,
-  useUpdateChecklistItemMutation,
-  useDeleteChecklistItemMutation,
-  useReorderChecklistMutation,
 } = pricesServicesApi;
 
 export default pricesServicesApi;
-
