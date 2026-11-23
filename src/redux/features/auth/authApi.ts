@@ -1,78 +1,49 @@
 import { baseApi } from "../../api/baseApi";
 import { tagTypes } from "../../tagTypes";
+import type { IApiResponse, IAuthTokens, ISessionUser } from "@/types";
 
+// Postman folder "Authentication" (+ GET /auth/me as the session check).
 const auth_url = "/auth";
+
+type TMessage = IApiResponse<{ message: string }>;
 
 const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    login: build.mutation({
-      query: (req) => ({
-        url: `${auth_url}/login`,
-        method: "POST",
-        body: req.body,
-      }),
-      invalidatesTags: [tagTypes.auth],
+    getMe: build.query<IApiResponse<ISessionUser>, void>({
+      query: () => ({ url: `${auth_url}/me` }),
+      providesTags: [tagTypes.auth],
     }),
-    forgetPassword: build.mutation({
-      query: (req) => {
-        return {
-          url: `${auth_url}/forgot-password-otpByEmail`,
-          method: "POST",
-          body: req.body,
-        };
-      },
-      invalidatesTags: [tagTypes.auth],
+    login: build.mutation<
+      IApiResponse<IAuthTokens & { user: ISessionUser }>,
+      { body: { email: string; password: string } }
+    >({
+      query: (req) => ({ url: `${auth_url}/login`, method: "POST", body: req.body }),
     }),
-    resendForgetOTP: build.mutation({
-      query: (req) => {
-        return {
-          url: `/otp/resend-email-otp`,
-          method: "PATCH",
-          body: req.body,
-        };
-      },
-      invalidatesTags: [tagTypes.auth],
+    logout: build.mutation<TMessage, void>({
+      query: () => ({ url: `${auth_url}/logout`, method: "POST" }),
     }),
-    forgetOtpVerify: build.mutation({
-      query: (req) => {
-        return {
-          url: `${auth_url}/forgot-password-otp-match`,
-          method: "PATCH",
-          body: req.body,
-        };
-      },
-      invalidatesTags: [tagTypes.auth],
+    forgotPassword: build.mutation<TMessage, { body: { email: string } }>({
+      query: (req) => ({ url: `${auth_url}/forgot-password`, method: "POST", body: req.body }),
     }),
-    resetPassword: build.mutation({
-      query: (req) => {
-        return {
-          url: `${auth_url}/forgot-password-reset`,
-          method: "PATCH",
-          body: req.body,
-        };
-      },
-      invalidatesTags: [tagTypes.auth],
+    verifyResetCode: build.mutation<
+      IApiResponse<{ resetToken: string; expiresInMinutes: number }>,
+      { body: { email: string; code: string } }
+    >({
+      query: (req) => ({ url: `${auth_url}/verify-reset-code`, method: "POST", body: req.body }),
     }),
-    changePassword: build.mutation({
-      query: (req) => {
-        return {
-          url: `${auth_url}/change-password`,
-          method: "PATCH",
-          body: req.body,
-        };
-      },
-      invalidatesTags: [tagTypes.auth],
+    resetPassword: build.mutation<TMessage, { body: { resetToken: string; newPassword: string } }>({
+      query: (req) => ({ url: `${auth_url}/reset-password`, method: "POST", body: req.body }),
     }),
   }),
 });
 
 export const {
+  useGetMeQuery,
   useLoginMutation,
-  useForgetPasswordMutation,
-  useResendForgetOTPMutation,
-  useForgetOtpVerifyMutation,
+  useLogoutMutation,
+  useForgotPasswordMutation,
+  useVerifyResetCodeMutation,
   useResetPasswordMutation,
-  useChangePasswordMutation,
 } = authApi;
 
 export default authApi;

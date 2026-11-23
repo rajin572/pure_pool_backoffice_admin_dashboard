@@ -55,24 +55,16 @@ const tryCatchWrapper = async (
 
     const res = await asyncFunction(req).unwrap();
 
+    // Backend envelope: { success: true, data, meta? } | { success: false, error: { code, message } }
     if (!res.success) {
-      console.log(res);
-      // setError?.(res.message);
-      throw new Error(res.message);
+      throw new Error(res.error?.message || res.message);
     } else {
-      // Show success toast only if showToast is true
+      // Success responses carry no message, so fall back to the caller's text or a generic one.
       if (showToast) {
-        if (toastSuccessMessage) {
-          toast.success(toastSuccessMessage, {
-            id: toastId,
-            duration: 2000,
-          });
-        } else {
-          toast.success(res.message, {
-            id: toastId,
-            duration: 2000,
-          });
-        }
+        toast.success(toastSuccessMessage || res.message || "Done", {
+          id: toastId,
+          duration: 2000,
+        });
       }
     }
 
@@ -82,8 +74,15 @@ const tryCatchWrapper = async (
   } catch (error: any) {
     console.log(error);
 
-    const errorMessage =
-      error?.data?.message || error?.message || error?.error || "";
+    const errorMessage: string =
+      error?.data?.error?.message ||
+      error?.data?.message ||
+      error?.message ||
+      error?.error ||
+      "";
+    // e.g. VISIT_CONFLICT (409) is a warning the caller can act on (retry with force).
+    const errorCode: string | undefined = error?.data?.error?.code;
+    const errorStatus: number | string | undefined = error?.status;
 
     let displayError = toastErrorMessage;
 
@@ -113,7 +112,7 @@ const tryCatchWrapper = async (
     }
 
     setLoading?.(false);
-    return { success: false, message: displayError };
+    return { success: false, message: displayError, code: errorCode, status: errorStatus };
   }
 };
 

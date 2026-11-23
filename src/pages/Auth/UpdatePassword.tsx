@@ -1,13 +1,11 @@
-"use client";
 import AuthLayout from "@/Components/Shared/AuthLayout";
 import { Button } from "@/Components/ui/button";
 import { FormPassword } from "@/Components/ui/CustomUi/ReuseForm/Form";
-import { FieldError, FieldGroup } from "@/Components/ui/field";
-import useUserData from "@/hooks/useUserData";
-// import { useResetPasswordMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { FieldGroup } from "@/Components/ui/field";
+import { useResetPasswordMutation } from "@/redux/features/auth/authApi";
+import { resetFlow } from "@/utils/session";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Cookies from "js-cookie";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { FaArrowLeftLong } from "react-icons/fa6";
@@ -15,11 +13,19 @@ import { MdPassword } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
 import z from "zod";
 
-
-const changePassSchema = z.object({
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string().min(6),
-});
+// Backend rule for new passwords: 10–72 characters.
+const changePassSchema = z
+    .object({
+        password: z
+            .string()
+            .min(10, "Password must be at least 10 characters")
+            .max(72, "Password must be at most 72 characters"),
+        confirmPassword: z.string().min(1, "Please confirm your password"),
+    })
+    .refine((v) => v.password === v.confirmPassword, {
+        message: "Passwords don't match",
+        path: ["confirmPassword"],
+    });
 
 const UpdatePassword = () => {
     const form = useForm({
@@ -30,49 +36,36 @@ const UpdatePassword = () => {
         },
     });
 
-
-    const { watch } = form;
-    const password = watch("password");
-    const confirmPassword = watch("confirmPassword");
-
-    // Show error if passwords don't match
-    const confirmPasswordError = password !== confirmPassword;
-
     const router = useNavigate();
-    const userExist = useUserData();
-    // const [resetPassword] = useResetPasswordMutation();
+    const resetToken = resetFlow.getToken();
+    const [resetPassword, { isLoading }] = useResetPasswordMutation();
 
+    // Only reachable after a verified code.
     useEffect(() => {
-        if (userExist?.role === "admin") {
-            router("/", { replace: true });
+        if (!resetToken) router("/forgot-password", { replace: true });
+    }, [resetToken, router]);
+
+    const onFinish = async (data: z.infer<typeof changePassSchema>) => {
+        if (!resetToken) return;
+        const res = await tryCatchWrapper(
+            resetPassword,
+            { body: { resetToken, newPassword: data.password } },
+            {
+                toastLoadingMessage: "Resetting password...",
+                toastSuccessMessage: "Password updated. Sign in with your new password.",
+            }
+        );
+        if (res?.success) {
+            form.reset();
+            resetFlow.clear();
+            router("/sign-in", { replace: true });
         }
-    }, [router, userExist]);
-
-    const onFinish = async (_data: z.infer<typeof changePassSchema>) => {
-        // const value = {
-        //     newPassword: _data.password,
-        //     confirmPassword: _data.confirmPassword,
-        // };
-
-        // const res = await tryCatchWrapper(
-        //     resetPassword,
-        //     { body: value },
-        //     { toastLoadingMessage: "Resetting password..." }
-        // );
-        // if (res?.statusCode === 200) {
-        //     form.reset();
-        //     Cookies.remove("pure_pool_backoffice_admin_forgetOtpMatchToken");
-        //     router("/sign-in");
-        // }
-        form.reset();
-        Cookies.remove("pure_pool_backoffice_admin_forgetOtpMatchToken");
-        router("/sign-in");
     };
     return (
         <AuthLayout
             subtitle="Reset your password"
             cardTitle="Reset password"
-            cardDescription="Choose a strong password to protect your account."
+            cardDescription="Choose a strong password (at least 10 characters) to protect your account."
         >
             <form onSubmit={form.handleSubmit(onFinish)}>
                 <FieldGroup>
@@ -92,11 +85,8 @@ const UpdatePassword = () => {
                         placeholder="Enter your password"
                         inputClassName="bg-primary-color! border-base-color/30!"
                     />
-                    {confirmPasswordError && (
-                        <FieldError errors={[{ message: "Passwords don't match" }]} />
-                    )}
-                    <Button variant="secondary" className="w-full" type="submit">
-                        Reset Password
+                    <Button variant="secondary" className="w-full" type="submit" disabled={isLoading}>
+                        {isLoading ? "Resetting..." : "Reset Password"}
                     </Button>
                 </FieldGroup>
             </form>

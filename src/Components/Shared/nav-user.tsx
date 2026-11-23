@@ -15,14 +15,20 @@ import {
   useSidebar,
 } from "../ui/sidebar";
 import { IJwtPayload } from "@/types";
-import Cookies from "js-cookie";
-import { getImageUrl } from "@/helpers/config/envConfig";
-
-
+import { resolveImageUrl } from "@/helpers/config/envConfig";
+import { clearAuthTokens } from "@/utils/authStorage";
+import { useLogoutMutation } from "@/redux/features/auth/authApi";
+import { clearAuth } from "@/redux/features/auth/authSlice";
+import { baseApi } from "@/redux/api/baseApi";
+import { useAppDispatch } from "@/redux/hooks";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 export function NavUser({ user }: { user: IJwtPayload | null }) {
-  const serverUrl = getImageUrl();
   const { isMobile } = useSidebar();
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const avatarFallback = user?.fullName
     ?.split(" ")
     .map((n: string) => n[0])
@@ -30,9 +36,17 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
     .toUpperCase()
     .slice(0, 2) ?? "?";
 
-  const handleLogout = () => {
-    Cookies.remove("pure_pool_backoffice_admin_accessToken");
-    window.location.reload();
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    const toastId = toast.loading("Signing out...");
+    // POST /auth/logout revokes the tokens server-side (every device of this user).
+    // Even if it fails (offline), the local session is still cleared.
+    await logout().unwrap().catch(() => undefined);
+    clearAuthTokens();
+    dispatch(clearAuth());
+    dispatch(baseApi.util.resetApiState());
+    toast.success("Signed out", { id: toastId });
+    navigate("/sign-in", { replace: true });
   };
   return (
     <>
@@ -45,7 +59,7 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={serverUrl + user?.profileImage} alt={user?.fullName} />
+                  <AvatarImage src={resolveImageUrl(user?.profileImage)} alt={user?.fullName} />
                   <AvatarFallback className="rounded-lg">{avatarFallback}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-start text-sm leading-tight">
@@ -64,7 +78,7 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                   <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={serverUrl + user?.profileImage} alt={user?.fullName} />
+                    <AvatarImage src={resolveImageUrl(user?.profileImage)} alt={user?.fullName} />
                     <AvatarFallback className="rounded-lg">{avatarFallback}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-start text-sm leading-tight">

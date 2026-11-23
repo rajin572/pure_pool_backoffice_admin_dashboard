@@ -2,16 +2,18 @@ import AuthLayout from "@/Components/Shared/AuthLayout";
 import { Button } from "@/Components/ui/button";
 import { FormInput, FormPassword } from "@/Components/ui/CustomUi/ReuseForm/Form";
 import { FieldGroup } from "@/Components/ui/field";
-import useUserData from "@/hooks/useUserData";
-// import { useLoginMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { useLoginMutation } from "@/redux/features/auth/authApi";
+import { setUserInfo } from "@/redux/features/auth/authSlice";
+import { useAppDispatch } from "@/redux/hooks";
+import { hasSession, setAuthTokens } from "@/utils/authStorage";
+import { isStaffRole } from "@/utils/session";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
-// import Cookies from "js-cookie";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { MdOutlineEmail, MdPassword } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
-// import { toast } from "sonner";
+import { toast } from "sonner";
 import z from "zod";
 
 const signInSchema = z.object({
@@ -31,38 +33,33 @@ const SignIn = () => {
     });
 
     const router = useNavigate();
+    const dispatch = useAppDispatch();
+    const [login, { isLoading }] = useLoginMutation();
+    const [remember, setRemember] = useState(true);
 
-    // const [login] = useLoginMutation();
-
-    const userExist = useUserData();
-
+    // Already signed in: "/" checks the session and opens the dashboard.
     useEffect(() => {
-        if (userExist?.role === "admin") {
-            router("/", { replace: true });
-        }
-    }, [router, userExist]);
+        if (hasSession()) router("/", { replace: true });
+    }, [router]);
 
-    const onFinish = async (_data: z.infer<typeof signInSchema>) => {
-        // const res = await tryCatchWrapper(login, { body: _data }, { toastLoadingMessage: "Signing in..." });
-        // if (res?.statusCode === 200 && res?.data?.user?.role === "admin") {
-        //     Cookies.remove("pure_pool_backoffice_admin_forgetToken");
-        //     Cookies.remove("pure_pool_backoffice_admin_forgetEmail");
-        //     Cookies.remove("pure_pool_backoffice_admin_forgetOtpMatchToken");
-        //     Cookies.set("pure_pool_backoffice_admin_accessToken", res?.data?.accessToken, {
-        //         path: "/",
-        //         expires: 365,
-        //         secure: false,
-        //     });
-        //     form.reset();
-        //     router("/", { replace: true });
-        // } else if (res?.statusCode === 200 && res?.data?.user?.role !== "admin") {
-        //     form.reset();
-        //     toast.error("Access Denied", {
-        //         duration: 2000,
-        //     });
-        // }
+    const onFinish = async (data: z.infer<typeof signInSchema>) => {
+        const toastId = toast.loading("Signing in...");
+        const res = await tryCatchWrapper(login, { body: data }, { showToast: false });
+        if (!res?.success) {
+            toast.error(res?.message || "Couldn't sign in", { id: toastId });
+            return;
+        }
+        const { user, accessToken, refreshToken } = res.data;
+        if (!isStaffRole(user.role)) {
+            // The backend signs in any role; the Back Office is staff-only. Tokens are discarded.
+            toast.error("This account can't use the Back Office. Sign in with a staff account.", { id: toastId });
+            return;
+        }
+        setAuthTokens({ accessToken, refreshToken }, remember);
+        dispatch(setUserInfo(user));
+        toast.success(`Welcome back, ${user.name}`, { id: toastId });
         form.reset();
-        router("/", { replace: true });
+        router("/admin/overview", { replace: true });
     };
 
     return (
@@ -92,7 +89,12 @@ const SignIn = () => {
 
                     <div className="flex items-center justify-between">
                         <label className="flex items-center gap-2 text-sm text-gray-500 cursor-pointer">
-                            <input type="checkbox" className="accent-secondary-color" />
+                            <input
+                                type="checkbox"
+                                className="accent-secondary-color"
+                                checked={remember}
+                                onChange={(e) => setRemember(e.target.checked)}
+                            />
                             Remember me
                         </label>
                         <Link to="/forgot-password" className="text-sm text-secondary-color font-semibold">
@@ -100,8 +102,8 @@ const SignIn = () => {
                         </Link>
                     </div>
 
-                    <Button variant="secondary" className="w-full" type="submit">
-                        Sign In
+                    <Button variant="secondary" className="w-full" type="submit" disabled={isLoading}>
+                        {isLoading ? "Signing in..." : "Sign In"}
                     </Button>
                 </FieldGroup>
             </form>

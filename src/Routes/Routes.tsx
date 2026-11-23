@@ -17,6 +17,7 @@ import UpdatePassword from "@/pages/Auth/UpdatePassword";
 import NotFound from "@/Components/ui/CustomUi/NotFound/NotFound";
 // import useUserData from "@/hooks/useUserData";
 import ProtectedRoute from "./ProtectedRoute";
+import { hasSession } from "@/utils/authStorage";
 import ProblemDetailView from "@/pages/TodaysWorks/Emergency/ProblemDetailView";
 import ScheduleDetailView from "@/pages/TodaysWorks/Schedule/ScheduleDetailView";
 import QuoteDetailView from "@/pages/TodaysWorks/Quotes/QuoteDetailView";
@@ -69,18 +70,11 @@ function SignupRedirect() {
 }
 
 function AuthRedirect() {
-  // const user = useUserData();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // if (user && user.role === "admin") {
-    //   navigate(`/${user.role}/overview`, {
-    //     replace: true,
-    //   });
-    // } else {
-    //   navigate("/sign-in", { replace: true });
-    // }
-    navigate("/admin/overview", { replace: true });
+    // ProtectedRoute verifies the session and role on /admin/*.
+    navigate(hasSession() ? "/admin/overview" : "/sign-in", { replace: true });
   }, [navigate]);
 
   // Optionally display a loading indicator
@@ -117,7 +111,7 @@ const router: RouteObject[] = [
   {
     path: "/admin",
     element: (
-      <ProtectedRoute role="admin">
+      <ProtectedRoute>
         <DashboardLayout />
       </ProtectedRoute>
     ),

@@ -10,18 +10,10 @@ import { NavUser } from "./nav-user";
 import { adminRoutes } from "@/Routes/admin.route";
 import { AllImages } from "@/assets/AllImages";
 import useUserData from "@/hooks/useUserData";
-import { IJwtPayload } from "@/types";
 
 export function AppSidebar() {
-  const user = useUserData();
-  const userData: IJwtPayload = user || {
-    userId: "1234567890",
-    fullName: "Laura García",
-    email: "laura.garcia@purepool.com",
-    role: "Admin",
-    phone: "1234567890",
-    profileImage: AllImages.profile,
-  };
+  // Signed-in staff member (set by login and GET /auth/me).
+  const userData = useUserData();
 
   return (
     <Sidebar collapsible="icon" variant="sidebar" className="border-r border-[#E8E8E4] bg-white">

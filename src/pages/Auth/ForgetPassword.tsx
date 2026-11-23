@@ -1,20 +1,18 @@
-"use client";
 import AuthLayout from "@/Components/Shared/AuthLayout";
 import { Button } from "@/Components/ui/button";
 import { FormInput } from "@/Components/ui/CustomUi/ReuseForm/Form";
 import { FieldGroup } from "@/Components/ui/field";
-import useUserData from "@/hooks/useUserData";
-// import { useForgetPasswordMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { useForgotPasswordMutation } from "@/redux/features/auth/authApi";
+import { hasSession } from "@/utils/authStorage";
+import { resetFlow } from "@/utils/session";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
-// import Cookies from "js-cookie";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { MdOutlineEmail } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
 import z from "zod";
-
 
 const forgetPassSchema = z.object({
     email: z.email("Invalid email address").min(1, "Email is required"),
@@ -24,47 +22,32 @@ const ForgotPassword = () => {
     const form = useForm({
         resolver: zodResolver(forgetPassSchema),
         defaultValues: {
-            email: "",
+            email: resetFlow.getEmail() ?? "",
         },
     });
 
     const router = useNavigate();
-    const userExist = useUserData();
-    // const [forgetPassword] = useForgetPasswordMutation();
+    const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
 
     useEffect(() => {
-        if (userExist?.role === "admin") {
-            router("/", { replace: true });
-        }
-    }, [router, userExist]);
+        if (hasSession()) router("/", { replace: true });
+    }, [router]);
 
-    const onFinish = async (_data: z.infer<typeof forgetPassSchema>) => {
-        // const res = await tryCatchWrapper(
-        //     forgetPassword,
-        //     { body: _data },
-        //     {
-        //         toastLoadingMessage: "Sending OTP...",
-        //     }
-        // );
-        // if (res?.statusCode === 200) {
-        //     form.reset();
-        //     Cookies?.remove("pure_pool_backoffice_admin_forgetOtpMatchToken")
-        //     Cookies.set("pure_pool_backoffice_admin_forgetToken", res.data.forgetToken, {
-        //         path: "/",
-        //         expires: 1,
-        //     });
-        //     Cookies.set(
-        //         "pure_pool_backoffice_admin_forgetEmail",
-        //         JSON.stringify(_data.email),
-        //         {
-        //             path: "/",
-        //             expires: 1,
-        //         }
-        //     );
-        //     router("/forgot-password/otp-verify");
-        // }
-        form.reset();
-        router("/forgot-password/otp-verify");
+    const onFinish = async (data: z.infer<typeof forgetPassSchema>) => {
+        // The backend answers the same way whether or not the email exists.
+        const res = await tryCatchWrapper(
+            forgotPassword,
+            { body: data },
+            {
+                toastLoadingMessage: "Sending code...",
+                toastSuccessMessage: "If that email has an account, a 6-digit code is on its way.",
+            }
+        );
+        if (res?.success) {
+            resetFlow.clear();
+            resetFlow.setEmail(data.email);
+            router("/forgot-password/otp-verify");
+        }
     };
     return (
         <AuthLayout
@@ -82,8 +65,8 @@ const ForgotPassword = () => {
                         placeholder="admin@dashboard.com"
                         inputClassName="bg-primary-color! border-base-color/30!"
                     />
-                    <Button variant="secondary" className="w-full" type="submit">
-                        Send OTP Code
+                    <Button variant="secondary" className="w-full" type="submit" disabled={isLoading}>
+                        {isLoading ? "Sending..." : "Send OTP Code"}
                     </Button>
                 </FieldGroup>
             </form>

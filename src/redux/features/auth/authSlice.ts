@@ -1,31 +1,29 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { ISessionUser } from "@/types";
 
-const initialState = {
-  accessToken: null,
+// Tokens live in cookies (utils/authStorage.ts). The slice only caches who is signed in;
+// GET /auth/me (ProtectedRoute) is the source of truth and refreshes it on every app load.
+interface IAuthState {
+  userInfo: ISessionUser | null;
+}
+
+const initialState: IAuthState = {
   userInfo: null,
-  // Add more user-related state if needed
 };
 
 const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    setAccessToken: (state, action) => {
-      state.accessToken = action.payload;
-    },
-    setUserInfo: (state, action) => {
+    setUserInfo: (state, action: PayloadAction<ISessionUser | null>) => {
       state.userInfo = action.payload;
     },
     clearAuth: (state) => {
-      state.accessToken = null;
       state.userInfo = null;
     },
   },
 });
 
-export const { setAccessToken, setUserInfo, clearAuth } = authSlice.actions;
-export const selectToken = (state: { auth: { accessToken: string } }) =>
-  state.auth.accessToken;
-export const selectUser = (state: { auth: { userInfo: unknown } }) =>
-  state.auth.userInfo;
+export const { setUserInfo, clearAuth } = authSlice.actions;
+export const selectUser = (state: { auth: IAuthState }) => state.auth.userInfo;
 export default authSlice.reducer;

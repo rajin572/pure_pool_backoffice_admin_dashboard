@@ -1,3 +1,4 @@
+export * from "./api.type";
 export * from "./overview.type";
 export * from "./emergency.type";
 export * from "./requests.type";

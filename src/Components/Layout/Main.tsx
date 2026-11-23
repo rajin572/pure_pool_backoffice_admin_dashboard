@@ -1,6 +1,5 @@
 import { Provider } from "react-redux";
-import { persistor, store } from "../../redux/store";
-import { PersistGate } from "redux-persist/lib/integration/react";
+import { store } from "../../redux/store";
 import router from "../../Routes/Routes";
 import { RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -10,12 +9,10 @@ const Main = () => {
   return (
     <div>
       <Provider store={store}>
-        <PersistGate loading={null} persistor={persistor}>
-          {/* <SocketProvider> */}
-          <Toaster position="top-center" />
-          <RouterProvider router={router} />
-          {/* </SocketProvider> */}
-        </PersistGate>
+        {/* <SocketProvider> */}
+        <Toaster position="top-center" />
+        <RouterProvider router={router} />
+        {/* </SocketProvider> */}
       </Provider>
     </div>
   );

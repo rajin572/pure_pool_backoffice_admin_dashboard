@@ -2,6 +2,7 @@ import { SidebarTrigger } from '../ui/sidebar';
 import { useRef, useState } from 'react';
 import { AlertTriangle, Bell, ClipboardCheck, CreditCard, Search, ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import useUserData from '@/hooks/useUserData';
 
 // TODO: replace with real notifications API data once the endpoint exists.
 const notifications = [
@@ -33,6 +34,15 @@ const notifications = [
 
 const Topbar = () => {
     const location = useLocation();
+    // Signed-in staff member (login / GET /auth/me).
+    const user = useUserData();
+    const initials = (user?.fullName || '')
+        .split(' ')
+        .filter(Boolean)
+        .map((n) => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
     const pathname = location.pathname;
 
     const [notifOpen, setNotifOpen] = useState(false);
@@ -140,11 +150,11 @@ const Topbar = () => {
 
                 <div className="flex items-center gap-2.5 cursor-pointer">
                     <div className="size-8 rounded-full bg-[#E0EDFB] text-[#1668D6] font-semibold text-xs flex items-center justify-center">
-                        LG
+                        {initials}
                     </div>
                     <div className="hidden sm:block text-left">
-                        <p className="text-xs font-semibold text-[#1A1A1E] leading-tight">Laura García</p>
-                        <p className="text-[11px] text-[#6B6D75] leading-tight">Manager</p>
+                        <p className="text-xs font-semibold text-[#1A1A1E] leading-tight">{user?.fullName}</p>
+                        <p className="text-[11px] text-[#6B6D75] leading-tight">{user?.role}</p>
                     </div>
                     <ChevronDown className="size-3.5 text-[#6B6D75] hidden sm:block" />
                 </div>
