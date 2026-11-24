@@ -15,6 +15,7 @@ export const tagTypes = {
   overview: "Overview",
   requests: "Requests",
   problems: "Problems",
+  incidents: "Incidents",
   schedules: "Schedules",
   quotes: "Quotes",
   signups: "Signups",
@@ -27,6 +28,12 @@ export const tagTypes = {
   staff: "Staff",
   pricesAndServices: "PricesAndServices",
   profile: "Profile",
+  pools: "Pools",
+  poolCorrections: "PoolCorrections",
+  pendingCharges: "PendingCharges",
+  visits: "Visits",
+  auditLogs: "AuditLogs",
+  leads: "Leads",
 };
 
 export const tagTypesList = [
@@ -46,6 +53,7 @@ export const tagTypesList = [
   tagTypes.overview,
   tagTypes.requests,
   tagTypes.problems,
+  tagTypes.incidents,
   tagTypes.schedules,
   tagTypes.quotes,
   tagTypes.signups,
@@ -58,5 +66,11 @@ export const tagTypesList = [
   tagTypes.staff,
   tagTypes.pricesAndServices,
   tagTypes.profile,
+  tagTypes.pools,
+  tagTypes.poolCorrections,
+  tagTypes.pendingCharges,
+  tagTypes.visits,
+  tagTypes.auditLogs,
+  tagTypes.leads,
 ];
 

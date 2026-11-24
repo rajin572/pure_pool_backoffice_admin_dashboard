@@ -1,92 +1,189 @@
-export type InvoiceStatus = 'Overdue' | 'Waiting' | 'Paid';
+import { IApiResponse, IApiListResponse } from './api.type';
+
+export type InvoiceKind =
+  | 'INSTALLATION'
+  | 'REPAIR'
+  | 'REPAIR_DEPOSIT'
+  | 'REPAIR_BALANCE'
+  | 'EXTRA'
+  | 'RENEWAL'
+  | 'MANUAL';
+
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'VOID';
+export type InvoiceDisplayStatus = 'DRAFT' | 'WAITING' | 'OVERDUE' | 'PAID' | 'VOID';
+export type InvoiceWhatFor = 'YEARLY_PLAN' | 'REPAIR' | 'EXTRA_WORK';
 
 export interface IInvoiceLineItem {
-  id: string;
   description: string;
-  quantity: string | number;
-  unitPrice: string;
-  total: string;
+  details?: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
 }
 
-export interface IPaymentHistoryItem {
-  id: string;
-  title: string;
-  date: string;
-  actor: string;
-  type: 'sent' | 'viewed' | 'reminder' | 'payment_received';
+export interface IInvoiceEvent {
+  type: 'ISSUED' | 'VIEWED' | 'REMINDER_SENT' | 'PAID' | 'VOIDED';
+  at: string;
+  by?: { _id: string; name: string; role: string } | string | null;
+  note?: string;
 }
 
-export interface IInvoiceItem {
-  id: string;
-  invoiceNumber: string;
-  customer: string;
-  customerId?: string | number;
-  whatFor: string;
-  sentDate: string;
-  dueDate: string;
-  amount: string;
-  amountValue?: number;
-  daysLate: string;
+export interface IInvoicePayment {
+  provider: 'STRIPE' | 'MANUAL';
+  amount: number;
+  currency: string;
+  receivedAt?: string;
+}
+
+export interface IInvoice {
+  _id: string;
+  number: string;
+  customerId: { _id: string; name: string; email: string; phone?: string } | string;
+  poolId: { _id: string; name: string } | string | null;
+  contractId?: string | null;
+  quoteId?: string | null;
+  pendingChargeId?: string | null;
+  kind: InvoiceKind;
+  whatFor: InvoiceWhatFor;
   status: InvoiceStatus;
-  lineItems?: IInvoiceLineItem[];
-  paymentHistory?: IPaymentHistoryItem[];
+  displayStatus: InvoiceDisplayStatus;
+  daysLate: number;
+  balanceDue: number;
+  lineItems: IInvoiceLineItem[];
+  subtotal: number;
+  taxAmount: number;
+  total: number;
+  paidAmount?: number;
+  currency: string;
+  issuedAt?: string | null;
+  dueAt?: string | null;
+  paidAt?: string | null;
+  viewedAt?: string | null;
+  billingCycle: 'ONE_TIME' | 'ANNUAL' | 'MONTHLY';
   notes?: string;
+  events: IInvoiceEvent[];
+  payments?: IInvoicePayment[];
 }
 
-export interface IInvoiceStats {
-  totalOwed: string;
-  owedOver30Days: string;
-  collectedThisMonth: string;
-  paymentRate: string;
+export interface IGetInvoicesParams {
+  page?: number;
+  limit?: number;
+  customerId?: string;
+  status?: InvoiceStatus;
+  tab?: 'paid' | 'waiting' | 'overdue' | 'outstanding';
+  kind?: string;
+  sort?: 'newest' | 'oldest' | 'amount-desc' | 'amount-asc';
 }
 
-export interface IGetInvoicesResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IInvoiceItem[];
-    stats: IInvoiceStats;
-    meta: {
-      page: number;
-      limit: number;
-      total: number;
-    };
-  };
+export interface IInvoiceListCounts {
+  all: number;
+  paid: number;
+  waiting: number;
+  overdue: number;
+  outstanding: number;
 }
 
-export interface IInvoiceDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IInvoiceItem;
+export type IGetInvoicesResponse = IApiListResponse<IInvoice> & {
+  meta: IApiListResponse<IInvoice>['meta'] & { counts: IInvoiceListCounts };
+};
+
+export type IInvoiceDetailResponse = IApiResponse<IInvoice>;
+
+export interface IInvoiceSummary {
+  totalOwed: number;
+  owedOver30Days: number;
+  collectedThisMonth: number;
+  paymentRatePercent: number | null;
+  currency: string;
+}
+
+export type IGetInvoiceSummaryResponse = IApiResponse<IInvoiceSummary>;
+export type IGetNextInvoiceNumberResponse = IApiResponse<{ number: string }>;
+
+export interface ICreateInvoiceLineItemInput {
+  description: string;
+  details?: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 export interface ICreateInvoicePayload {
-  invoiceNumber?: string;
-  customerId?: string | number;
-  customer: string;
-  whatFor: string;
-  sentDate: string;
-  dueDate: string;
-  amount: string;
-  status?: InvoiceStatus;
-  lineItems?: Array<{
-    description: string;
-    quantity: string | number;
-    unitPrice: string;
-    total: string;
-  }>;
+  customerId: string;
+  poolId?: string;
+  kind?: InvoiceKind;
+  status?: 'DRAFT' | 'ISSUED';
+  items: ICreateInvoiceLineItemInput[];
+  taxRate?: number;
+  dueAt?: string;
+  issuedAt?: string;
+  billingCycle?: 'ONE_TIME' | 'ANNUAL' | 'MONTHLY';
   notes?: string;
 }
 
-export interface IUpdateInvoicePayload extends Partial<ICreateInvoicePayload> {
-  id: string;
+export type ICreateInvoiceResponse = IApiResponse<IInvoice>;
+
+export interface IVoidInvoiceBody {
+  reason?: string;
 }
 
-export interface ISendReminderPayload {
-  id: string;
-  recipientEmail?: string;
-  message?: string;
+/* --------------------------- Pending charges --------------------------- */
+
+export type PendingChargeKind = 'CHEMICAL_EXCESS' | 'EXTRA_VISIT' | 'OTHER';
+export type PendingChargeStatus =
+  | 'PENDING_REVIEW'
+  | 'APPROVED_FOR_QUOTE'
+  | 'WAIVED'
+  | 'QUOTED'
+  | 'INVOICED';
+
+export interface IPendingCharge {
+  _id: string;
+  poolId: { _id: string; name: string; customerId: { _id: string; name: string } | null } | string;
+  visitId?: { _id: string; scheduledAt: string; type: string; technicianId?: { _id: string; name: string } | null } | string | null;
+  reportId?: string | null;
+  contractId?: string | null;
+  kind: PendingChargeKind;
+  status: PendingChargeStatus;
+  quantity?: number;
+  amount?: number;
+  allowance?: number;
+  unit?: string;
+  reason?: string;
+  evidence?: string[];
+  reviewedBy?: string;
+  reviewedAt?: string;
+  quoteId?: string | null;
+  invoiceId?: string | null;
+  notes?: string;
+  createdAt: string;
 }
 
+export interface IGetPendingChargesParams {
+  status?: PendingChargeStatus;
+  kind?: PendingChargeKind;
+}
+
+export type IGetPendingChargesResponse = IApiResponse<IPendingCharge[]>;
+
+export interface IReviewPendingChargeBody {
+  approve: boolean;
+  amount?: number;
+  notes?: string;
+  taxRate?: number;
+  description?: string;
+}
+
+export type IReviewPendingChargeResponse = IApiResponse<
+  IPendingCharge & { invoice?: IInvoice }
+>;
+
+export interface IInvoicePendingChargeBody {
+  amount?: number;
+  taxRate?: number;
+  description?: string;
+}
+
+export type IInvoicePendingChargeResponse = IApiResponse<IInvoice>;
+
+// Extra visit allowance types (IExtraVisitEntitlement, IGetExtraVisitEntitlementsResponse)
+// live in pool.type.ts — the only consumer is the Customer Pools tab.

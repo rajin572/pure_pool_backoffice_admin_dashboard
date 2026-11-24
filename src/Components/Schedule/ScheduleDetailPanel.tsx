@@ -1,109 +1,115 @@
+import { useNavigate } from 'react-router-dom'
 import StatusBadge from '@/Components/Shared/StatusBadge'
-import { Visit } from './ScheduleData'
+import SpinLoader from '@/Components/ui/CustomUi/SpinLoader'
 import ReusableSheet from '@/Components/ui/CustomUi/ReuseableSheet'
+import { IVisit } from '@/types'
+import { nameOf, STATUS_BADGE, STATUS_LABEL } from './visitHelpers'
+import { useGetVisitByIdQuery, useRestoreVisitMutation } from '@/redux/features/visits/visitsApi'
+import tryCatchWrapper from '@/utils/tryCatchWrapper'
 
-export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenReport, onAssign, onChangeTime, onCancelVisit }: {
-  visit: Visit; techName: string; onClose: () => void; onOpenReport: () => void; onAssign: (t: string, a: string) => void; onChangeTime?: () => void; onCancelVisit?: () => void
-}) {
-  const isDone = visit.status === 'Done'
-  const isInProgress = visit.status === 'In progress'
-  const isSkipped = visit.status === 'Skipped'
+interface Props {
+  visitId: string
+  onClose: () => void
+  onReassign: (visit: IVisit) => void
+  onChangeTime: (visit: IVisit) => void
+  onCancelVisit: (visit: IVisit) => void
+}
 
-  const elapsedStr = (() => {
-    if (!isInProgress) return ''
-    const now = new Date()
-    const [vh, vm] = visit.time.split(':').map(Number)
-    const visitMins = vh * 60 + vm
-    const nowMins = now.getHours() * 60 + now.getMinutes()
-    const elapsed = Math.max(0, nowMins - visitMins)
-    if (elapsed === 0) return 'just arrived'
-    if (elapsed >= 60) return `${Math.floor(elapsed / 60)}h ${elapsed % 60}m`
-    return `${elapsed}m`
-  })()
+export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onChangeTime, onCancelVisit }: Props) {
+  const { data, isFetching } = useGetVisitByIdQuery(visitId)
+  const [restoreVisit, { isLoading: isRestoring }] = useRestoreVisitMutation()
+  const navigate = useNavigate()
+  const details = data?.data
+
+  const handleRestore = async () => {
+    const res = await tryCatchWrapper(
+      restoreVisit,
+      { params: { id: visitId } },
+      { toastLoadingMessage: 'Restoring visit...', toastSuccessMessage: 'Visit restored' }
+    )
+    if (res?.success) onClose()
+  }
+
+  if (isFetching || !details) {
+    return (
+      <ReusableSheet open onOpenChange={(open) => !open && onClose()} title="Visit" side="right" width="sm:max-w-[400px]">
+        <div className="py-20 flex justify-center">
+          <SpinLoader />
+        </div>
+      </ReusableSheet>
+    )
+  }
+
+  const { visit, report, equipment, officeNote, lastVisit } = details
+  const isActive = ['SCHEDULED', 'ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'].includes(visit.status)
+  const canCancel = ['SCHEDULED', 'ASSIGNED', 'EN_ROUTE', 'IN_PROGRESS'].includes(visit.status)
+  const canReassignOrReschedule = ['SCHEDULED', 'ASSIGNED'].includes(visit.status)
+  const isReportable = ['SUBMITTED', 'COMPLETED'].includes(visit.status)
+  const techName = nameOf(visit.technicianId)
 
   const titleNode = (
-    <div className="font-semibold" style={{ fontSize: 16, color: '#16171A' }}>{visit.customer} · {visit.pool}</div>
+    <div className="font-semibold" style={{ fontSize: 16, color: '#16171A' }}>
+      {nameOf(visit.customerId)} · {nameOf(visit.poolId)}
+    </div>
   )
   const descNode = (
     <div className="flex items-center gap-2 mt-1">
-      <span className="text-sm" style={{ color: '#9A9CA3' }}>Today, {visit.time}</span>
+      <span className="text-sm" style={{ color: '#9A9CA3' }}>
+        {new Date(visit.scheduledAt).toLocaleDateString()} at {new Date(visit.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      </span>
       <span style={{ color: '#D6D6D0' }}>·</span>
-      <StatusBadge label={visit.status} status={visit.status === 'Done' ? 'green' : visit.status === 'In progress' ? 'blue' : visit.status === 'Skipped' ? 'red' : 'grey'} />
+      <StatusBadge label={STATUS_LABEL[visit.status] || visit.status} status={STATUS_BADGE[visit.status] || 'grey'} />
     </div>
   )
 
   const footerNode = (
     <div className="flex gap-2 flex-wrap w-full">
-      {visit.status === 'Scheduled' && (
+      {canReassignOrReschedule && (
         <>
-          <button onClick={() => { onAssign(visit.customer, visit.address || ''); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Reassign</button>
-          <button onClick={() => { onChangeTime?.(); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Change time</button>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call customer</button>
-          <button onClick={() => { onCancelVisit?.(); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FDEEEC', color: '#D6493C' }}>Cancel visit</button>
+          <button onClick={() => { onReassign(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+            {visit.technicianId ? 'Reassign' : 'Assign'}
+          </button>
+          <button onClick={() => { onChangeTime(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+            Change time
+          </button>
         </>
       )}
-      {visit.status === 'In progress' && (
-        <>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call technician</button>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Call customer</button>
-        </>
-      )}
-      {visit.status === 'Skipped' && (
-        <button onClick={() => { onAssign(visit.customer, visit.address); onClose() }}
-          className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#1668D6', color: '#ffffff' }}>
-          Book another visit
+      {canCancel && (
+        <button onClick={() => { onCancelVisit(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FDEEEC', color: '#D6493C' }}>
+          Cancel visit
         </button>
       )}
-      {visit.status === 'Done' && (
-        <>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#1668D6', color: '#ffffff' }}>Approve report</button>
-          <button className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40', border: '1px solid #E8E8E4' }}>Send back</button>
-        </>
+      {visit.status === 'CANCELLED' && new Date(visit.scheduledAt) > new Date() && (
+        <button onClick={handleRestore} disabled={isRestoring} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#1668D6', color: '#ffffff' }}>
+          {isRestoring ? 'Restoring...' : 'Restore visit'}
+        </button>
       )}
     </div>
   )
 
   return (
-    <ReusableSheet
-      open={true}
-      onOpenChange={(open) => !open && onClose()}
-      title={titleNode}
-      description={descNode}
-      side="right"
-      width="sm:max-w-[400px]"
-      footer={footerNode}
-    >
+    <ReusableSheet open onOpenChange={(open) => !open && onClose()} title={titleNode} description={descNode} side="right" width="sm:max-w-[400px]" footer={footerNode}>
       <div className="space-y-5 -mx-1">
-        {/* Done */}
-        {isDone && (
+        {isReportable && (
           <>
             <div className="text-sm" style={{ color: '#6B6D75' }}>
-              Arrived {visit.arrivedAt || '—'} · Left {visit.leftAt || '—'} · {visit.photoCount ?? 0} photo{(visit.photoCount ?? 0) !== 1 ? 's' : ''}
+              Arrived {visit.startedAt ? new Date(visit.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'} · Left{' '}
+              {visit.fieldCompletedAt ? new Date(visit.fieldCompletedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+              {report ? ` · ${report.beforePhotos.length + report.afterPhotos.length} photo${report.beforePhotos.length + report.afterPhotos.length !== 1 ? 's' : ''}` : ''}
             </div>
 
-            {visit.readings && visit.readings.length > 0 && (
+            {report && report.waterReadings.length > 0 && (
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Water readings</div>
                 <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E8E8E4' }}>
-                  {visit.readings.map((r, i) => {
-                    const v = parseFloat(r.value)
-                    const ok = v >= r.goodFrom && v <= r.goodTo
-                    return (
-                      <div key={r.label} className="flex items-center justify-between px-4"
-                        style={{ height: 40, borderBottom: i < (visit.readings?.length ?? 0) - 1 ? '1px solid #F0F0EE' : 'none', backgroundColor: ok ? '#FFFFFF' : '#FFFBF2' }}>
-                        <span className="text-sm" style={{ color: '#6B6D75' }}>{r.label}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm font-medium tabular" style={{ color: ok ? '#16171A' : '#C77A0A' }}>
-                            {r.value}{r.unit ? ' ' + r.unit : ''}
-                          </span>
-                          {ok
-                            ? <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="7" fill="#ECFAF4" /><path d="M4 7L6 9L10 5" stroke="#0F9F6E" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                            : <span className="text-xs font-medium" style={{ color: '#C77A0A' }}>{parseFloat(r.value) < r.goodFrom ? '↓ Low' : '↑ High'}</span>
-                          }
-                        </div>
-                      </div>
-                    )
-                  })}
+                  {report.waterReadings.map((r, i) => (
+                    <div key={r.name} className="flex items-center justify-between px-4" style={{ height: 40, borderBottom: i < report.waterReadings.length - 1 ? '1px solid #F0F0EE' : 'none' }}>
+                      <span className="text-sm" style={{ color: '#6B6D75' }}>{r.name}</span>
+                      <span className="text-sm font-medium tabular" style={{ color: '#16171A' }}>
+                        {r.value}{r.unit ? ` ${r.unit}` : ''}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -111,125 +117,108 @@ export default function ScheduleDetailPanel({ visit, techName, onClose, onOpenRe
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Who went</div>
               <div className="flex items-center gap-3">
-                <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>{visit.techInitials}</div>
+                <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>
+                  {techName.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                </div>
                 <span className="text-sm font-medium" style={{ color: '#16171A' }}>{techName}</span>
               </div>
             </div>
 
-            <button onClick={onOpenReport}
-              className="w-full text-sm font-medium rounded-xl py-2.5 transition-colors cursor-pointer"
-              style={{ backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>
-              See full report →
-            </button>
-          </>
-        )}
-
-        {/* In progress */}
-        {isInProgress && (
-          <>
-            <div className="rounded-xl p-4" style={{ backgroundColor: '#EEF4FD', border: '1px solid #D0E3F9' }}>
-              <div className="flex items-center justify-between mb-1">
-                <div className="text-sm font-medium" style={{ color: '#1668D6' }}>On site now · {elapsedStr}</div>
-              </div>
-              <div className="text-xs" style={{ color: '#6B6D75' }}>Current step: Ongoing visit</div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Technician</div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>{visit.techInitials}</div>
-                  <span className="text-sm font-medium" style={{ color: '#16171A' }}>{techName}</span>
-                </div>
-                <button className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 30, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call</button>
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Customer</div>
-              <div className="text-sm font-medium" style={{ color: '#16171A' }}>{visit.customer}</div>
-              {visit.phone && (
-                <div className="flex items-center gap-3 mt-1.5">
-                  <span className="text-sm" style={{ color: '#6B6D75' }}>{visit.phone}</span>
-                  <button className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 28, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>Call</button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Skipped */}
-        {isSkipped && (
-          <>
-            <div className="rounded-xl p-4" style={{ backgroundColor: '#FDF5F5', border: '1px solid #F5D0CC' }}>
-              <div className="text-sm font-semibold mb-1" style={{ color: '#D6493C' }}>Visit skipped</div>
-              <div className="text-sm" style={{ color: '#6B6D75' }}>{visit.skipReason}</div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Customer</div>
-              <div className="text-sm font-medium" style={{ color: '#16171A' }}>{visit.customer}</div>
-              {visit.phone && (
-                <div className="flex items-center gap-3 mt-1.5">
-                  <span className="text-sm" style={{ color: '#6B6D75' }}>{visit.phone}</span>
-                  <button className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 28, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call</button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Scheduled */}
-        {visit.status === 'Scheduled' && (
-          <>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Customer</div>
-              <div className="text-sm font-medium" style={{ color: '#16171A' }}>{visit.customer}</div>
-              <div className="text-sm mt-0.5" style={{ color: '#6B6D75' }}>{visit.address}</div>
-              {visit.phone && (
-                <div className="flex items-center gap-3 mt-2">
-                  <span className="text-sm" style={{ color: '#6B6D75' }}>{visit.phone}</span>
-                  <button className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 28, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>Call</button>
-                </div>
-              )}
-            </div>
-            {visit.access && (
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Getting in</div>
-                <div className="text-sm" style={{ color: '#3A3B40' }}>{visit.access}</div>
-              </div>
+            {report && (
+              <button
+                onClick={() => navigate(`/admin/visit-reports/${report._id}`)}
+                className="w-full text-sm font-medium rounded-xl py-2.5 transition-colors cursor-pointer"
+                style={{ backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}
+              >
+                See full report →
+              </button>
             )}
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>The pool</div>
-              <div className="text-sm font-medium" style={{ color: '#16171A' }}>{visit.pool}</div>
-              <div className="text-xs mt-0.5" style={{ color: '#9A9CA3' }}>Last visit 17 August by Carlos Martínez</div>
+          </>
+        )}
+
+        {visit.status === 'IN_PROGRESS' && (
+          <div className="rounded-xl p-4" style={{ backgroundColor: '#EEF4FD', border: '1px solid #D0E3F9' }}>
+            <div className="text-sm font-medium" style={{ color: '#1668D6' }}>On site now</div>
+            <div className="text-xs mt-0.5" style={{ color: '#6B6D75' }}>
+              Started {visit.startedAt ? new Date(visit.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
             </div>
-            {visit.what && (
+          </div>
+        )}
+
+        {visit.status === 'CANCELLED' && (
+          <div className="rounded-xl p-4" style={{ backgroundColor: '#FDF5F5', border: '1px solid #F5D0CC' }}>
+            <div className="text-sm font-semibold mb-1" style={{ color: '#D6493C' }}>Visit cancelled</div>
+            <div className="text-sm" style={{ color: '#6B6D75' }}>{visit.cancelReason || visit.cancelReasonCode || '—'}</div>
+          </div>
+        )}
+
+        {visit.status === 'MISSED' && (
+          <div className="rounded-xl p-4" style={{ backgroundColor: '#FDF5F5', border: '1px solid #F5D0CC' }}>
+            <div className="text-sm font-semibold" style={{ color: '#D6493C' }}>Visit missed</div>
+          </div>
+        )}
+
+        {isActive && (
+          <>
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Customer</div>
+              <div className="text-sm font-medium" style={{ color: '#16171A' }}>{nameOf(visit.customerId)}</div>
+              {typeof visit.customerId === 'object' && visit.customerId.phone && (
+                <div className="text-sm mt-0.5" style={{ color: '#6B6D75' }}>{visit.customerId.phone}</div>
+              )}
+            </div>
+
+            {visit.notes && (
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>What needs doing</div>
-                <div className="text-sm" style={{ color: '#3A3B40', whiteSpace: 'pre-line' }}>{visit.what}</div>
+                <div className="text-sm" style={{ color: '#3A3B40', whiteSpace: 'pre-line' }}>{visit.notes}</div>
               </div>
             )}
-            {visit.officeNote && (
+
+            {officeNote && (
               <div className="rounded-xl p-4" style={{ backgroundColor: '#FAFAF9', border: '1px solid #E8E8E4' }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Note from the office</div>
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: '#9A9CA3' }}><rect x="2" y="5" width="8" height="6" rx="1" stroke="currentColor" strokeWidth="1.2" /><path d="M4 5V3.5a2 2 0 1 1 4 0V5" stroke="currentColor" strokeWidth="1.2" /></svg>
-                </div>
-                <p className="text-sm" style={{ color: '#3A3B40' }}>"{visit.officeNote}"</p>
+                <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Note from the office</div>
+                <p className="text-sm" style={{ color: '#3A3B40' }}>&quot;{officeNote}&quot;</p>
               </div>
             )}
+
+            {lastVisit && (
+              <div className="text-xs" style={{ color: '#9A9CA3' }}>
+                Last visit {new Date(lastVisit.date).toLocaleDateString()}{lastVisit.technician ? ` by ${lastVisit.technician}` : ''}
+              </div>
+            )}
+
+            {equipment.length > 0 && (
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Equipment</div>
+                <div className="text-sm space-y-1" style={{ color: '#3A3B40' }}>
+                  {equipment.map((e) => (
+                    <div key={e._id}>
+                      {e.type}{e.condition === 'POOR' || e.status === 'REPAIR_NEEDED' ? ' — needs attention' : ''}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Who's going</div>
+              <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Who&apos;s going</div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>{visit.techInitials}</div>
-                  <span className="text-sm font-medium" style={{ color: '#16171A' }}>{techName}</span>
+                  <div className="rounded-full flex items-center justify-center text-xs font-semibold" style={{ width: 32, height: 32, backgroundColor: '#EEF4FD', color: '#1668D6' }}>
+                    {visit.technicianId ? techName.split(' ').map((n) => n[0]).join('').slice(0, 2) : '—'}
+                  </div>
+                  <span className="text-sm font-medium" style={{ color: '#16171A' }}>{visit.technicianId ? techName : 'Unassigned'}</span>
                 </div>
-                <button
-                  onClick={() => { onAssign(visit.customer, visit.address || ''); onClose() }}
-                  className="text-xs font-medium px-3 rounded-lg cursor-pointer"
-                  style={{ height: 28, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
-                  Change
-                </button>
+                {canReassignOrReschedule && (
+                  <button onClick={() => { onReassign(visit); onClose() }} className="text-xs font-medium px-3 rounded-lg cursor-pointer" style={{ height: 28, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
+                    Change
+                  </button>
+                )}
               </div>
+              {visit.autoAssignReason && (
+                <p className="text-xs mt-2" style={{ color: '#C77A0A' }}>{visit.autoAssignReason}</p>
+              )}
             </div>
           </>
         )}

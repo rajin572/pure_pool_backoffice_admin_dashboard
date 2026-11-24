@@ -4,7 +4,6 @@ import { IAttentionItem } from '@/types';
 
 interface AttentionListProps {
   attentionItems: IAttentionItem[];
-  onAssign: (jobTitle: string, jobAddress: string) => void;
 }
 
 function ageColor(ageText: string): string {
@@ -30,7 +29,7 @@ const urgencyDot: Record<string, { bg: string }> = {
   yellow: { bg: '#E8A838' },
 };
 
-export default function AttentionList({ attentionItems, onAssign }: AttentionListProps) {
+export default function AttentionList({ attentionItems }: AttentionListProps) {
   const navigate = useNavigate();
 
   return (
@@ -43,47 +42,38 @@ export default function AttentionList({ attentionItems, onAssign }: AttentionLis
           Needs your attention
         </h2>
       </div>
-      <div>
-        {attentionItems.map((item, i) => (
-          <div
-            key={item._id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-0 sm:h-14"
-            style={{
-              borderBottom: i < attentionItems.length - 1 ? '1px solid #E8E8E4' : 'none',
-            }}
-          >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div
-                className="shrink-0 rounded-full"
-                style={{ width: 8, height: 8, backgroundColor: urgencyDot[item.urgency].bg }}
-              />
-              <div className="flex-1 min-w-0">
-                <span className="text-sm" style={{ color: '#3A3B40' }}>
-                  {item.text}
-                </span>
+      {attentionItems.length === 0 ? (
+        <div className="px-6 py-10 text-center text-sm" style={{ color: '#9A9CA3' }}>
+          Nothing needs attention right now.
+        </div>
+      ) : (
+        <div>
+          {attentionItems.map((item, i) => (
+            <div
+              key={item._id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-0 sm:h-14"
+              style={{
+                borderBottom: i < attentionItems.length - 1 ? '1px solid #E8E8E4' : 'none',
+              }}
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className="shrink-0 rounded-full"
+                  style={{ width: 8, height: 8, backgroundColor: urgencyDot[item.urgency].bg }}
+                />
+                <div className="flex-1 min-w-0">
+                  <span className="text-sm" style={{ color: '#3A3B40' }}>
+                    {item.text}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-5 sm:pl-0">
-              <div
-                className="text-xs shrink-0 tabular"
-                style={{ color: ageColor(item.age), minWidth: 60, textAlign: 'right' }}
-              >
-                {item.age}
-              </div>
-              {item.assignJob ? (
-                <button
-                  onClick={() => onAssign(item.assignJob!.title, item.assignJob!.address)}
-                  className="text-xs font-medium px-3 rounded-md shrink-0 transition-colors cursor-pointer hover:bg-blue-100"
-                  style={{
-                    height: 32,
-                    backgroundColor: '#EEF4FD',
-                    color: '#1668D6',
-                    border: '1px solid #D0E3F9',
-                  }}
+              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-5 sm:pl-0">
+                <div
+                  className="text-xs shrink-0 tabular"
+                  style={{ color: ageColor(item.age), minWidth: 60, textAlign: 'right' }}
                 >
-                  {item.action}
-                </button>
-              ) : (
+                  {item.age}
+                </div>
                 <button
                   onClick={() => navigate(`/admin/${item.url}`)}
                   className="text-xs font-medium px-3 rounded-md shrink-0 transition-colors cursor-pointer hover:bg-blue-100"
@@ -96,11 +86,11 @@ export default function AttentionList({ attentionItems, onAssign }: AttentionLis
                 >
                   {item.action}
                 </button>
-              )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

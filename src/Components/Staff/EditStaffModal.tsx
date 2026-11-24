@@ -1,67 +1,41 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import {
-  ReuseableForm,
-  FormInput,
-  FormSelect,
-} from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput, FormSelect } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { SelectItem } from '@/Components/ui/select';
 import { Button } from '@/Components/ui/button';
-import { IStaffMember, StaffRole } from '@/types';
-
-// TODO: wire to useUpdateStaffMutation once the endpoint exists.
-/*
+import { IStaffMember } from '@/types';
 import { useUpdateStaffMutation } from '@/redux/features/staff/staffApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 export interface EditStaffFormValues {
   name: string;
-  email: string;
   phone: string;
-  role: StaffRole;
+  role: 'MANAGER' | 'BACK_OFFICE';
 }
 
 interface EditStaffModalProps {
   open: boolean;
   onClose: () => void;
   staff: IStaffMember | null;
-  onStaffUpdated?: (updatedStaff: IStaffMember) => void;
 }
 
-export default function EditStaffModal({
-  open,
-  onClose,
-  staff,
-  onStaffUpdated,
-}: EditStaffModalProps) {
-  // TODO: wire to useUpdateStaffMutation once the endpoint exists.
-  /*
+export default function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
   const [updateStaff, { isLoading }] = useUpdateStaffMutation();
-  */
-  const isLoading = false;
 
   const form = useForm<EditStaffFormValues>({
-    defaultValues: {
-      name: '',
-      email: '',
-      phone: '',
-      role: 'Manager',
-    },
+    defaultValues: { name: '', phone: '', role: 'MANAGER' },
   });
 
   const { control, reset, watch } = form;
   const watchedName = watch('name');
-  const watchedEmail = watch('email');
 
   useEffect(() => {
     if (staff) {
       reset({
         name: staff.name,
-        email: staff.email,
-        phone: staff.phone,
-        role: staff.role,
+        phone: staff.phone || '',
+        role: staff.role === 'ADMIN' ? 'MANAGER' : staff.role,
       });
     }
   }, [staff, reset]);
@@ -72,50 +46,22 @@ export default function EditStaffModal({
   };
 
   const handleSubmit = async (values: EditStaffFormValues) => {
-    if (!staff || !values.name.trim() || !values.email.trim()) return;
+    if (!staff || !values.name.trim()) return;
 
-    // TODO: wire to useUpdateStaffMutation once the endpoint exists.
-    /*
-    const payload = {
-      id: staff._id,
-      name: values.name.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      role: values.role,
-    };
     const res = await tryCatchWrapper(
       updateStaff,
-      { params: { id: staff._id }, body: payload },
-      { toastLoadingMessage: 'Updating staff...', toastSuccessMessage: 'Staff member updated' }
+      {
+        params: { id: staff._id },
+        body: { name: values.name.trim(), phone: values.phone.trim() || undefined, role: values.role },
+      },
+      { toastLoadingMessage: 'Saving...', toastSuccessMessage: 'Staff member updated' }
     );
-    if (res?.success) {
-      handleClose();
-      onStaffUpdated?.(res.data?.data);
-      return;
-    }
-    */
-
-    const initials = values.name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .substring(0, 2)
-      .toUpperCase() || 'ST';
-
-    const updated: IStaffMember = {
-      ...staff,
-      name: values.name.trim(),
-      initials,
-      role: values.role,
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-    };
-
-    onStaffUpdated?.(updated);
-    handleClose();
+    if (res?.success) handleClose();
   };
 
-  const canSubmit = watchedName?.trim().length > 0 && watchedEmail?.trim().length > 0;
+  if (!staff) return null;
+
+  const canSubmit = watchedName?.trim().length > 0;
 
   return (
     <ReusableModal
@@ -129,7 +75,6 @@ export default function EditStaffModal({
       contentClassName="max-h-[85vh] overflow-y-auto px-6 py-2"
     >
       <ReuseableForm form={form} onSubmit={handleSubmit} className="space-y-4">
-        {/* Full Name */}
         <FormInput
           control={control}
           name="name"
@@ -138,17 +83,12 @@ export default function EditStaffModal({
           inputClassName="bg-[#F5F5F5]! border-0! rounded-xl! py-3! text-sm! text-[#1A1A1E]! placeholder:text-[#9A9CA3]! shadow-none!"
         />
 
-        {/* Email address */}
-        <FormInput
-          control={control}
-          name="email"
-          type="email"
-          label="Email address"
-          placeholder="name@example.com"
-          inputClassName="bg-[#F5F5F5]! border-0! rounded-xl! py-3! text-sm! text-[#1A1A1E]! placeholder:text-[#9A9CA3]! shadow-none!"
-        />
+        <div>
+          <label className="text-xs font-medium text-[#6B6D75] block mb-1.5">Email address</label>
+          <div className="bg-[#F5F5F5] rounded-xl py-3 px-3.5 text-sm text-[#9A9CA3]">{staff.email}</div>
+          <p className="text-[11px] text-[#9A9CA3] mt-1">Email can't be changed here.</p>
+        </div>
 
-        {/* Phone */}
         <FormInput
           control={control}
           name="phone"
@@ -157,7 +97,6 @@ export default function EditStaffModal({
           inputClassName="bg-[#F5F5F5]! border-0! rounded-xl! py-3! text-sm! text-[#1A1A1E]! placeholder:text-[#9A9CA3]! shadow-none!"
         />
 
-        {/* Role Select */}
         <FormSelect
           control={control}
           name="role"
@@ -165,11 +104,10 @@ export default function EditStaffModal({
           placeholder="Select role"
           triggerClassName="bg-[#F5F5F5]! border-0! rounded-xl! py-3! text-sm! text-[#1A1A1E]! shadow-none!"
         >
-          <SelectItem value="Manager">Manager</SelectItem>
-          <SelectItem value="Back Office">Back Office</SelectItem>
+          <SelectItem value="MANAGER">Manager</SelectItem>
+          <SelectItem value="BACK_OFFICE">Back Office</SelectItem>
         </FormSelect>
 
-        {/* Footer Actions */}
         <div className="flex items-center justify-end gap-3 pt-3">
           <Button
             type="button"
@@ -182,10 +120,9 @@ export default function EditStaffModal({
           <Button
             type="submit"
             disabled={!canSubmit || isLoading}
-            className={`rounded-xl px-5 py-2.5 text-sm font-medium transition-colors shadow-none ${canSubmit
-                ? 'bg-[#1668D6] hover:bg-[#1255B0] text-white cursor-pointer'
-                : 'bg-[#C6E1FD] text-white hover:bg-[#C6E1FD] cursor-not-allowed'
-              }`}
+            className={`rounded-xl px-5 py-2.5 text-sm font-medium transition-colors shadow-none ${
+              canSubmit ? 'bg-[#1668D6] hover:bg-[#1255B0] text-white cursor-pointer' : 'bg-[#C6E1FD] text-white cursor-not-allowed'
+            }`}
           >
             {isLoading ? 'Saving...' : 'Save changes'}
           </Button>
@@ -194,4 +131,3 @@ export default function EditStaffModal({
     </ReusableModal>
   );
 }
-

@@ -1,274 +1,387 @@
 import { useState } from 'react';
-import { ICustomerDetail, ICustomerPool } from '@/types';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ICustomerDetail, ICustomerPool, ICustomerProperty, ICustomerVisit, IPoolEquipmentItem } from '@/types';
+import { ChevronDown, ChevronUp, Plus, Pencil } from 'lucide-react';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import { cn } from '@/lib/utils';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
+import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
+import { useGetPoolEquipmentQuery, useGetPoolWaterQuery, useGetPoolExtraVisitEntitlementsQuery } from '@/redux/features/pools/poolsApi';
+import EquipmentFormModal from './EquipmentFormModal';
 
 interface Props {
-  customer: ICustomerDetail;
+  detail: ICustomerDetail;
 }
 
-type PoolSubTab = 'Overview' | 'Equipment' | 'Readings' | 'Visit history';
+type PoolSubTab = 'Overview' | 'Equipment' | 'Readings' | 'Extra visits' | 'Visit history';
 
-export default function CustomerPoolsTab({ customer }: Props) {
-  const [expandedPoolId, setExpandedPoolId] = useState<string | null>(customer.pools[0]?.id || null);
-  const [activeSubTabs, setActiveSubTabs] = useState<Record<string, PoolSubTab>>({
-    [customer.pools[0]?.id || 'pool-1']: 'Overview',
-  });
+const dims = (pool: ICustomerPool) =>
+  pool.length && pool.width
+    ? `${pool.length} × ${pool.width}${pool.depth ? ` × ${pool.depth}` : ''} m`
+    : pool.volumeM3
+      ? `${pool.volumeM3} m³`
+      : '—';
 
-  const togglePool = (poolId: string) => {
-    setExpandedPoolId((prev) => (prev === poolId ? null : poolId));
-  };
+export default function CustomerPoolsTab({ detail }: Props) {
+  const { pools, properties, visits } = detail;
+  const [expandedPoolId, setExpandedPoolId] = useState<string | null>(pools[0]?._id || null);
 
-  const setPoolSubTab = (poolId: string, subTab: PoolSubTab) => {
-    setActiveSubTabs((prev) => ({ ...prev, [poolId]: subTab }));
-  };
+  if (pools.length === 0) {
+    return <div className="py-16 text-center text-sm text-[#6B6D75]">No pools recorded yet.</div>;
+  }
+
+  const propertyOf = (propertyId: string) => properties.find((p) => p._id === propertyId);
 
   return (
     <div className="space-y-4">
-      {customer.pools.map((pool: ICustomerPool) => {
-        const isExpanded = expandedPoolId === pool.id;
-        const currentSubTab = activeSubTabs[pool.id] || 'Overview';
-
-        return (
-          <div
-            key={pool.id}
-            className={cn(
-              'rounded-xl transition-all',
-              isExpanded
-                ? 'border-2 border-[#1668D6] bg-white shadow-xs'
-                : 'border border-[#E2E4E9] bg-white hover:border-gray-300'
-            )}
-          >
-            {/* Pool Accordion Header */}
-            <div className="p-5 flex items-center justify-between border-b border-[#F0F1F3]">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base font-semibold text-[#1A1A1E]">{pool.name}</span>
-                  <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                    {pool.status}
-                  </Tag>
-                </div>
-                <div className="text-xs text-[#8C8E96]">
-                  {pool.dimensions} · {pool.waterType}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => togglePool(pool.id)}
-                className="flex items-center gap-1 text-xs font-medium text-[#1668D6] hover:bg-[#F0F5FD] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                {isExpanded ? (
-                  <>
-                    Close <ChevronUp className="size-4" />
-                  </>
-                ) : (
-                  <>
-                    Open <ChevronDown className="size-4" />
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Expanded Pool Content */}
-            {isExpanded && (
-              <div className="p-5 space-y-6">
-                {/* Pool Sub Header Info */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F0F1F3]">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-base font-bold text-[#1A1A1E]">{pool.name}</span>
-                      <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                        {pool.status}
-                      </Tag>
-                    </div>
-                    <div className="text-xs text-[#8C8E96]">{pool.address}</div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
-                    <div>
-                      <div className="text-[#8C8E96] mb-0.5">Size</div>
-                      <div className="font-semibold text-[#1A1A1E]">{pool.size}</div>
-                    </div>
-                    <div>
-                      <div className="text-[#8C8E96] mb-0.5">Water type</div>
-                      <div className="font-semibold text-[#1A1A1E]">{pool.waterType}</div>
-                    </div>
-                    <div>
-                      <div className="text-[#8C8E96] mb-0.5">Last visit</div>
-                      <div className="font-semibold text-[#1A1A1E]">{pool.lastVisit}</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sub-Tabs Nav */}
-                <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-6">
-                  {(['Overview', 'Equipment', 'Readings', 'Visit history'] as PoolSubTab[]).map(
-                    (st) => {
-                      const isActive = currentSubTab === st;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => setPoolSubTab(pool.id, st)}
-                          className={cn(
-                            'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap',
-                            isActive
-                              ? 'border-[#1668D6] text-[#1668D6]'
-                              : 'border-transparent text-[#6B6D75] hover:text-[#1A1A1E]'
-                          )}
-                        >
-                          {st}
-                        </button>
-                      );
-                    }
-                  )}
-                </DraggableTabsWrap>
-
-                {/* Sub-Tab 1: Overview */}
-                {currentSubTab === 'Overview' && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                        <div className="text-xs text-[#8C8E96] mb-1">Size</div>
-                        <div className="text-sm font-semibold text-[#1A1A1E]">{pool.size}</div>
-                      </div>
-                      <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                        <div className="text-xs text-[#8C8E96] mb-1">Water type</div>
-                        <div className="text-sm font-semibold text-[#1A1A1E]">{pool.waterType}</div>
-                      </div>
-                      <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                        <div className="text-xs text-[#8C8E96] mb-1">Last visit</div>
-                        <div className="text-sm font-semibold text-[#1A1A1E]">{pool.lastVisit}</div>
-                      </div>
-                    </div>
-
-                    <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                      <div className="text-xs text-[#8C8E96] mb-1">Shape</div>
-                      <div className="flex items-center gap-2">
-                        <span className="inline-block w-4 h-2.5 bg-[#1668D6] rounded-xs" />
-                        <span className="text-sm font-semibold text-[#1A1A1E]">{pool.shape}</span>
-                      </div>
-                    </div>
-
-                    <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                      <div className="text-xs text-[#8C8E96] mb-1">Address</div>
-                      <div className="text-sm font-semibold text-[#1A1A1E]">{pool.address}</div>
-                    </div>
-
-                    <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
-                      <div className="text-xs text-[#8C8E96] mb-2">Equipment summary</div>
-                      <div className="flex flex-wrap gap-2">
-                        {pool.equipmentSummary.map((item) => {
-                          const isHeater = item.toLowerCase() === 'heater';
-                          return (
-                            <span
-                              key={item}
-                              className={cn(
-                                'text-xs font-medium px-3 py-1 rounded-md border',
-                                isHeater
-                                  ? 'bg-[#FFF4E5] text-[#B54708] border-[#FEDF89]'
-                                  : 'bg-white text-[#1A1A1E] border-[#E2E4E9]'
-                              )}
-                            >
-                              {item}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Sub-Tab 2: Equipment (Pure Pool Backoffice-5.png) */}
-                {currentSubTab === 'Equipment' && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[480px]">
-                      <thead>
-                        <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
-                          <th className="pb-3 font-medium uppercase tracking-wider">ITEM</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider">MODEL</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider">INSTALLED</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider">CONDITION</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#F0F1F3]">
-                        {pool.equipment.map((eq) => (
-                          <tr key={eq.item} className="hover:bg-gray-50/50">
-                            <td className="py-3.5 font-semibold text-[#1A1A1E]">{eq.item}</td>
-                            <td className="py-3.5 text-[#6B6D75]">{eq.model}</td>
-                            <td className="py-3.5 text-[#6B6D75]">{eq.installed}</td>
-                            <td className="py-3.5">
-                              <span
-                                className={cn(
-                                  'inline-block px-2.5 py-0.5 rounded-full text-xs font-medium',
-                                  eq.condition === 'Ageing'
-                                    ? 'bg-[#FFF4E5] text-[#B54708]'
-                                    : 'bg-[#F2F4F7] text-[#344054]'
-                                )}
-                              >
-                                {eq.condition}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Sub-Tab 3: Readings (Pure Pool Backoffice-6.png) */}
-                {currentSubTab === 'Readings' && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[480px]">
-                      <thead>
-                        <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
-                          <th className="pb-3 font-medium uppercase tracking-wider">PARAMETER</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider">LAST READING</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider">NORMAL RANGE</th>
-                          <th className="pb-3 font-medium uppercase tracking-wider text-right">STATUS</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#F0F1F3]">
-                        {pool.readings.map((rd) => (
-                          <tr key={rd.parameter} className="hover:bg-gray-50/50">
-                            <td className="py-3.5 font-semibold text-[#1A1A1E]">{rd.parameter}</td>
-                            <td className="py-3.5 font-medium text-[#1A1A1E]">{rd.lastReading}</td>
-                            <td className="py-3.5 text-[#6B6D75]">{rd.normalRange}</td>
-                            <td className="py-3.5 text-right">
-                              <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                                {rd.status}
-                              </Tag>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Sub-Tab 4: Visit History (Pure Pool Backoffice-7.png) */}
-                {currentSubTab === 'Visit history' && (
-                  <div className="divide-y divide-[#F0F1F3]">
-                    {pool.visitsHistory.map((vh) => (
-                      <div key={vh.date + vh.technician} className="py-3.5 flex flex-col sm:flex-row items-start gap-2 sm:gap-8">
-                        <div className="w-full sm:w-36 shrink-0">
-                          <div className="text-xs font-semibold text-[#1A1A1E]">{vh.date}</div>
-                          <div className="text-[11px] text-[#8C8E96]">{vh.technician}</div>
-                        </div>
-                        <div className="text-xs text-[#1A1A1E]">{vh.description}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {pools.map((pool) => (
+        <PoolCard
+          key={pool._id}
+          pool={pool}
+          property={propertyOf(pool.propertyId)}
+          visits={visits.filter((v) => (typeof v.poolId === 'object' ? v.poolId._id : v.poolId) === pool._id)}
+          isExpanded={expandedPoolId === pool._id}
+          onToggle={() => setExpandedPoolId((prev) => (prev === pool._id ? null : pool._id))}
+        />
+      ))}
     </div>
   );
 }
 
+function PoolCard({
+  pool,
+  property,
+  visits,
+  isExpanded,
+  onToggle,
+}: {
+  pool: ICustomerPool;
+  property?: ICustomerProperty;
+  visits: ICustomerVisit[];
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const [subTab, setSubTab] = useState<PoolSubTab>('Overview');
+  const [equipmentModal, setEquipmentModal] = useState<{ open: boolean; item: IPoolEquipmentItem | null }>({
+    open: false,
+    item: null,
+  });
+
+  const { data: equipmentData, isFetching: isEquipmentFetching } = useGetPoolEquipmentQuery(pool._id, {
+    skip: !isExpanded,
+  });
+  const { data: waterData, isFetching: isWaterFetching } = useGetPoolWaterQuery(pool._id, { skip: !isExpanded });
+  const { data: entitlementsData, isFetching: isEntitlementsFetching } = useGetPoolExtraVisitEntitlementsQuery(pool._id, {
+    skip: !isExpanded,
+  });
+  const equipment = equipmentData?.data ?? [];
+  const water = waterData?.data;
+  const entitlements = entitlementsData?.data ?? [];
+  const entitlementPolicy = entitlementsData?.meta?.policy;
+
+  return (
+    <div
+      className={cn(
+        'rounded-xl transition-all',
+        isExpanded ? 'border-2 border-[#1668D6] bg-white shadow-xs' : 'border border-[#E2E4E9] bg-white hover:border-gray-300'
+      )}
+    >
+      <div className="p-5 flex items-center justify-between border-b border-[#F0F1F3]">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-base font-semibold text-[#1A1A1E]">{pool.name}</span>
+            <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
+              {pool.status}
+            </Tag>
+          </div>
+          <div className="text-xs text-[#8C8E96]">
+            {dims(pool)} · {pool.waterType || 'Water type not set'}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggle}
+          className="flex items-center gap-1 text-xs font-medium text-[#1668D6] hover:bg-[#F0F5FD] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+        >
+          {isExpanded ? (
+            <>
+              Close <ChevronUp className="size-4" />
+            </>
+          ) : (
+            <>
+              Open <ChevronDown className="size-4" />
+            </>
+          )}
+        </button>
+      </div>
+
+      {isExpanded && (
+        <div className="p-5 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F0F1F3]">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-base font-bold text-[#1A1A1E]">{pool.name}</span>
+                <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
+                  {pool.status}
+                </Tag>
+              </div>
+              <div className="text-xs text-[#8C8E96]">
+                {property ? [property.address, property.city].filter(Boolean).join(', ') : '—'}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
+              <div>
+                <div className="text-[#8C8E96] mb-0.5">Size</div>
+                <div className="font-semibold text-[#1A1A1E]">{dims(pool)}</div>
+              </div>
+              <div>
+                <div className="text-[#8C8E96] mb-0.5">Water type</div>
+                <div className="font-semibold text-[#1A1A1E]">{pool.waterType || '—'}</div>
+              </div>
+              <div>
+                <div className="text-[#8C8E96] mb-0.5">Type</div>
+                <div className="font-semibold text-[#1A1A1E]">{pool.poolType || '—'}</div>
+              </div>
+            </div>
+          </div>
+
+          <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-6">
+            {(['Overview', 'Equipment', 'Readings', 'Extra visits', 'Visit history'] as PoolSubTab[]).map((st) => {
+              const isActive = subTab === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setSubTab(st)}
+                  className={cn(
+                    'pb-3 text-xs font-semibold cursor-pointer border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap',
+                    isActive ? 'border-[#1668D6] text-[#1668D6]' : 'border-transparent text-[#6B6D75] hover:text-[#1A1A1E]'
+                  )}
+                >
+                  {st}
+                </button>
+              );
+            })}
+          </DraggableTabsWrap>
+
+          {subTab === 'Overview' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
+                  <div className="text-xs text-[#8C8E96] mb-1">Size</div>
+                  <div className="text-sm font-semibold text-[#1A1A1E]">{dims(pool)}</div>
+                </div>
+                <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
+                  <div className="text-xs text-[#8C8E96] mb-1">Water type</div>
+                  <div className="text-sm font-semibold text-[#1A1A1E]">{pool.waterType || '—'}</div>
+                </div>
+                <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
+                  <div className="text-xs text-[#8C8E96] mb-1">Surface</div>
+                  <div className="text-sm font-semibold text-[#1A1A1E]">{pool.surfaceType || '—'}</div>
+                </div>
+              </div>
+
+              <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
+                <div className="text-xs text-[#8C8E96] mb-1">Shape</div>
+                <div className="text-sm font-semibold text-[#1A1A1E]">{pool.shape || '—'}</div>
+              </div>
+
+              <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#F0F1F3]">
+                <div className="text-xs text-[#8C8E96] mb-1">Address</div>
+                <div className="text-sm font-semibold text-[#1A1A1E]">
+                  {property ? [property.address, property.city].filter(Boolean).join(', ') : '—'}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {subTab === 'Equipment' && (
+            <div className="space-y-3">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEquipmentModal({ open: true, item: null })}
+                  className="flex items-center gap-1.5 text-xs font-medium text-[#1668D6] hover:bg-[#F0F5FD] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3.5" /> Add equipment
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+              {isEquipmentFetching ? (
+                <div className="py-10 flex justify-center">
+                  <SpinLoader />
+                </div>
+              ) : equipment.length === 0 ? (
+                <p className="text-xs text-[#8C8E96] italic py-3">No equipment recorded for this pool.</p>
+              ) : (
+                <table className="w-full text-left text-xs min-w-[480px]">
+                  <thead>
+                    <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
+                      <th className="pb-3 font-medium uppercase tracking-wider">Item</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Model</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Installed</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Condition</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Warranty</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0F1F3]">
+                    {equipment.map((eq) => (
+                      <tr key={eq._id} className="hover:bg-gray-50/50">
+                        <td className="py-3.5 font-semibold text-[#1A1A1E]">{eq.type}</td>
+                        <td className="py-3.5 text-[#6B6D75]">{[eq.brand, eq.model].filter(Boolean).join(' · ') || '—'}</td>
+                        <td className="py-3.5 text-[#6B6D75]">{eq.installedAt ? new Date(eq.installedAt).toLocaleDateString() : '—'}</td>
+                        <td className="py-3.5">
+                          <span
+                            className={cn(
+                              'inline-block px-2.5 py-0.5 rounded-full text-xs font-medium',
+                              eq.condition === 'AGEING' || eq.condition === 'POOR' ? 'bg-[#FFF4E5] text-[#B54708]' : 'bg-[#F2F4F7] text-[#344054]'
+                            )}
+                          >
+                            {eq.condition}
+                          </span>
+                        </td>
+                        <td className="py-3.5 text-[#6B6D75]">{eq.warrantyStatus || '—'}</td>
+                        <td className="py-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setEquipmentModal({ open: true, item: eq })}
+                            className="text-[#8C8E96] hover:text-[#1668D6] p-1 rounded-md hover:bg-gray-100 transition-colors cursor-pointer"
+                            title="Edit equipment"
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              </div>
+            </div>
+          )}
+
+          {subTab === 'Readings' && (
+            <div className="overflow-x-auto">
+              {isWaterFetching ? (
+                <div className="py-10 flex justify-center">
+                  <SpinLoader />
+                </div>
+              ) : !water || water.readings.length === 0 ? (
+                <p className="text-xs text-[#8C8E96] italic py-3">No water readings recorded yet.</p>
+              ) : (
+                <table className="w-full text-left text-xs min-w-[480px]">
+                  <thead>
+                    <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
+                      <th className="pb-3 font-medium uppercase tracking-wider">Parameter</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Last reading</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Good range</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0F1F3]">
+                    {water.readings.map((r) => (
+                      <tr key={r.key} className="hover:bg-gray-50/50">
+                        <td className="py-3.5 font-semibold text-[#1A1A1E]">{r.name}</td>
+                        <td className="py-3.5 font-medium text-[#1A1A1E]">
+                          {r.value} {r.unit}
+                        </td>
+                        <td className="py-3.5 text-[#6B6D75]">
+                          {r.range ? `${r.range.goodFrom} – ${r.range.goodTo} ${r.unit}` : '—'}
+                        </td>
+                        <td className="py-3.5 text-right">
+                          <Tag
+                            className={cn(
+                              'font-medium text-xs rounded-full px-2.5 py-0.5 border-0',
+                              r.status === 'GOOD'
+                                ? 'bg-[#E8F8F0] text-[#0F9F6E]'
+                                : r.status === 'WARNING'
+                                  ? 'bg-[#FFF4E5] text-[#B54708]'
+                                  : r.status === 'BAD'
+                                    ? 'bg-[#FDECEC] text-[#D6493C]'
+                                    : 'bg-[#F2F4F7] text-[#344054]'
+                            )}
+                          >
+                            {r.status}
+                          </Tag>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {subTab === 'Extra visits' && (
+            <div className="space-y-3">
+              {entitlementPolicy && (
+                <p className="text-xs text-[#8C8E96]">
+                  Policy: {entitlementPolicy.enabled ? `${entitlementPolicy.freeVisitsPerYear} free extra visit(s) per contract year` : 'disabled'}
+                  {entitlementPolicy.enabled && !entitlementPolicy.clientApproved ? ' (not yet approved by the client)' : ''}
+                </p>
+              )}
+              {isEntitlementsFetching ? (
+                <div className="py-10 flex justify-center">
+                  <SpinLoader />
+                </div>
+              ) : entitlements.length === 0 ? (
+                <p className="text-xs text-[#8C8E96] italic py-3">No extra visit allowance recorded for this pool yet.</p>
+              ) : (
+                <table className="w-full text-left text-xs min-w-[420px]">
+                  <thead>
+                    <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
+                      <th className="pb-3 font-medium uppercase tracking-wider">Contract year</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Allowed</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Used</th>
+                      <th className="pb-3 font-medium uppercase tracking-wider">Remaining</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0F1F3]">
+                    {entitlements.map((e) => (
+                      <tr key={e._id} className="hover:bg-gray-50/50">
+                        <td className="py-3.5 font-semibold text-[#1A1A1E]">Year {e.contractYear}</td>
+                        <td className="py-3.5 text-[#6B6D75]">{e.freeVisitsAllowed}</td>
+                        <td className="py-3.5 text-[#6B6D75]">{e.freeVisitsUsed}</td>
+                        <td className="py-3.5 text-[#6B6D75]">{Math.max(0, e.freeVisitsAllowed - e.freeVisitsUsed)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {subTab === 'Visit history' && (
+            <div className="divide-y divide-[#F0F1F3]">
+              {visits.length === 0 ? (
+                <p className="text-xs text-[#8C8E96] italic py-3">No visits recorded for this pool yet.</p>
+              ) : (
+                visits.map((v) => (
+                  <div key={v._id} className="py-3.5 flex flex-col sm:flex-row items-start gap-2 sm:gap-8">
+                    <div className="w-full sm:w-36 shrink-0">
+                      <div className="text-xs font-semibold text-[#1A1A1E]">{new Date(v.scheduledAt).toLocaleDateString()}</div>
+                      <div className="text-[11px] text-[#8C8E96]">{v.technicianId?.name || '—'}</div>
+                    </div>
+                    <div className="text-xs text-[#1A1A1E]">
+                      {v.status}
+                      {v.report ? ` · pH ${v.report.ph ?? '—'} · Cl ${v.report.chlorine ?? '—'}` : ''}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <EquipmentFormModal
+        poolId={pool._id}
+        equipment={equipmentModal.item}
+        open={equipmentModal.open}
+        onClose={() => setEquipmentModal({ open: false, item: null })}
+      />
+    </div>
+  );
+}

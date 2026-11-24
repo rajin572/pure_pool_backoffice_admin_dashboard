@@ -1,93 +1,77 @@
 import {
-  IGetTechnicianListResponse,
+  IGetTechnicianProfilesResponse,
+  IGetTechniciansParams,
   IGetTechnicianDetailsResponse,
-  ITechnicianActionResponse,
+  ICreateTechnicianResponse,
   ICreateTechnicianPayload,
+  IUpdateTechnicianResponse,
   IUpdateTechnicianPayload,
-  IMarkUnavailablePayload,
+  IAvailabilityImpactResponse,
+  ISetUnavailabilityPayload,
+  ITechnicianActionResponse,
+  IRemoveTechnicianPayload,
 } from '@/types';
 import { baseApi } from '../../api/baseApi';
 import { tagTypes } from '../../tagTypes';
 
-export interface GetTechniciansArgs {
-  page?: number;
-  limit?: number;
-  searchTerm?: string;
-  area?: string;
-  isWorkingToday?: boolean;
-}
-
 const techniciansApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getTechnicians: builder.query<IGetTechnicianListResponse, GetTechniciansArgs | void>({
-      query: (args) => ({
-        url: '/admin/technicians',
-        method: 'GET',
-        params: {
-          page: args?.page,
-          limit: args?.limit,
-          searchTerm: args?.searchTerm,
-          area: args?.area,
-          isWorkingToday: args?.isWorkingToday,
-        },
-      }),
+    getTechnicians: builder.query<IGetTechnicianProfilesResponse, IGetTechniciansParams | void>({
+      query: (params) => ({ url: '/technicians', method: 'GET', params: params || undefined }),
       providesTags: [tagTypes.technicians],
     }),
 
-    getTechnicianById: builder.query<IGetTechnicianDetailsResponse, string | number>({
-      query: (id) => ({
-        url: `/admin/technicians/${id}`,
-        method: 'GET',
-      }),
+    getTechnicianById: builder.query<IGetTechnicianDetailsResponse, string>({
+      query: (id) => ({ url: `/technicians/${id}`, method: 'GET' }),
       providesTags: [tagTypes.technicians],
     }),
 
-    createTechnician: builder.mutation<ITechnicianActionResponse, { body: ICreateTechnicianPayload }>({
-      query: (req) => ({
-        url: '/admin/technicians',
-        method: 'POST',
-        body: req.body,
-      }),
+    createTechnician: builder.mutation<ICreateTechnicianResponse, { body: ICreateTechnicianPayload }>({
+      query: (req) => ({ url: '/technicians', method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.technicians],
     }),
 
     updateTechnician: builder.mutation<
-      ITechnicianActionResponse,
-      { id: string | number; body: IUpdateTechnicianPayload }
+      IUpdateTechnicianResponse,
+      { params: { id: string }; body: IUpdateTechnicianPayload }
     >({
-      query: (req) => ({
-        url: `/admin/technicians/${req.id}`,
-        method: 'PATCH',
-        body: req.body,
-      }),
+      query: (req) => ({ url: `/technicians/${req.params.id}`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.technicians],
+    }),
+
+    getAvailabilityImpact: builder.query<
+      IAvailabilityImpactResponse,
+      { id: string; from?: string; to?: string }
+    >({
+      query: ({ id, ...params }) => ({
+        url: `/technicians/${id}/availability-impact`,
+        method: 'GET',
+        params,
+      }),
     }),
 
     markTechnicianUnavailable: builder.mutation<
       ITechnicianActionResponse,
-      { id: string | number; body: IMarkUnavailablePayload }
+      { params: { id: string }; body: ISetUnavailabilityPayload }
     >({
       query: (req) => ({
-        url: `/admin/technicians/${req.id}/unavailable`,
+        url: `/technicians/${req.params.id}/unavailability`,
         method: 'POST',
         body: req.body,
       }),
       invalidatesTags: [tagTypes.technicians],
     }),
 
-    markTechnicianAvailable: builder.mutation<ITechnicianActionResponse, { id: string | number }>({
-      query: (req) => ({
-        url: `/admin/technicians/${req.id}/available`,
-        method: 'POST',
-      }),
+    markTechnicianAvailable: builder.mutation<ITechnicianActionResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/technicians/${req.params.id}/unavailability`, method: 'DELETE' }),
       invalidatesTags: [tagTypes.technicians],
     }),
 
-    deleteTechnician: builder.mutation<ITechnicianActionResponse, { id: string | number }>({
-      query: (req) => ({
-        url: `/admin/technicians/${req.id}`,
-        method: 'DELETE',
-      }),
+    removeTechnician: builder.mutation<
+      ITechnicianActionResponse,
+      { params: { id: string }; body: IRemoveTechnicianPayload }
+    >({
+      query: (req) => ({ url: `/technicians/${req.params.id}/remove`, method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.technicians],
     }),
   }),
@@ -98,9 +82,11 @@ export const {
   useGetTechnicianByIdQuery,
   useCreateTechnicianMutation,
   useUpdateTechnicianMutation,
+  useGetAvailabilityImpactQuery,
+  useLazyGetAvailabilityImpactQuery,
   useMarkTechnicianUnavailableMutation,
   useMarkTechnicianAvailableMutation,
-  useDeleteTechnicianMutation,
+  useRemoveTechnicianMutation,
 } = techniciansApi;
 
 export default techniciansApi;

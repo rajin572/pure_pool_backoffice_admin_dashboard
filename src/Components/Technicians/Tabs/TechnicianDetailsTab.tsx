@@ -1,72 +1,51 @@
 import { Button } from '@/Components/ui/button';
-import { ITechnicianDetail } from '@/types';
+import { ITechnicianProfile } from '@/types';
 
 interface TechnicianDetailsTabProps {
-  technician: ITechnicianDetail;
+  profile: ITechnicianProfile;
   onEditClick: () => void;
 }
 
-export default function TechnicianDetailsTab({
-  technician,
-  onEditClick,
-}: TechnicianDetailsTabProps) {
+export default function TechnicianDetailsTab({ profile, onEditClick }: TechnicianDetailsTabProps) {
   return (
     <div className="bg-white rounded-2xl border border-[#EBEBEF] p-6 shadow-sm space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
-        {/* Row 1 */}
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            AREA
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.area}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">AREA</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.area || '—'}</p>
         </div>
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            SPECIALITY
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.speciality}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">SPECIALITY</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.specialties?.join(', ') || '—'}</p>
         </div>
 
-        {/* Row 2 */}
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            VISITS PER DAY
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.visitsPerDay}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">DAILY CAPACITY</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.dailyCapacity} visits/day</p>
         </div>
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            PHONE
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.phone}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">PHONE</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.userId?.phone || '—'}</p>
         </div>
 
-        {/* Row 3 */}
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            EMAIL
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.email}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">EMAIL</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.userId?.email}</p>
         </div>
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            EMPLOYEE NUMBER
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.employeeNumber}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">EMPLOYEE NUMBER</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.employeeCode || '—'}</p>
         </div>
 
-        {/* Row 4 */}
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            START DATE
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">START DATE</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">
+            {profile.startDate ? new Date(profile.startDate).toLocaleDateString() : '—'}
           </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.startDate}</p>
         </div>
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">
-            NOTES
-          </p>
-          <p className="text-sm font-medium text-[#1A1A1E]">{technician.notes || '—'}</p>
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">NOTES</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">{profile.notes || '—'}</p>
         </div>
       </div>
 
@@ -82,4 +61,3 @@ export default function TechnicianDetailsTab({
     </div>
   );
 }
-

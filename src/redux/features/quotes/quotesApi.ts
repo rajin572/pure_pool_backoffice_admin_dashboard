@@ -2,54 +2,54 @@ import { baseApi } from '../../api/baseApi';
 import { tagTypes } from '../../tagTypes';
 import {
   IGetQuotesResponse,
+  IGetQuotesParams,
   IQuoteDetailResponse,
-  ICreateQuotePayload,
-  IUpdateQuotePayload,
+  IPriceQuoteBody,
+  IPriceQuoteResponse,
+  ISendQuoteResponse,
+  IRemindQuoteResponse,
+  IReviseQuoteResponse,
+  ICancelQuoteResponse,
+  IIssueRepairBalanceBody,
+  IIssueRepairBalanceResponse,
 } from '@/types';
 
 export const quotesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getQuotes: builder.query<IGetQuotesResponse, { page?: number; limit?: number; searchTerm?: string; status?: string } | void>({
-      query: (params) => ({
-        url: '/admin/quotes',
-        method: 'GET',
-        params: params || undefined,
-      }),
+    getQuotes: builder.query<IGetQuotesResponse, IGetQuotesParams | void>({
+      query: (params) => ({ url: '/quotes', method: 'GET', params: params || undefined }),
       providesTags: [tagTypes.quotes],
     }),
-    getQuoteById: builder.query<IQuoteDetailResponse, string | number>({
-      query: (id) => `/admin/quotes/${id}`,
+    getQuoteById: builder.query<IQuoteDetailResponse, string>({
+      query: (id) => ({ url: `/quotes/${id}`, method: 'GET' }),
       providesTags: [tagTypes.quotes],
     }),
-    createQuote: builder.mutation<IQuoteDetailResponse, ICreateQuotePayload>({
-      query: (data) => ({
-        url: '/admin/quotes',
-        method: 'POST',
-        body: data,
-      }),
+    priceQuote: builder.mutation<IPriceQuoteResponse, { params: { id: string }; body: IPriceQuoteBody }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/price`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.quotes],
     }),
-    updateQuote: builder.mutation<IQuoteDetailResponse, { id: string | number; data: IUpdateQuotePayload }>({
-      query: ({ id, data }) => ({
-        url: `/admin/quotes/${id}`,
-        method: 'PATCH',
-        body: data,
-      }),
+    sendQuote: builder.mutation<ISendQuoteResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/send`, method: 'POST' }),
       invalidatesTags: [tagTypes.quotes],
     }),
-    sendReminderQuote: builder.mutation<{ success: boolean; message: string }, string | number>({
-      query: (id) => ({
-        url: `/admin/quotes/${id}/send-reminder`,
-        method: 'POST',
-      }),
+    remindQuote: builder.mutation<IRemindQuoteResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/remind`, method: 'POST' }),
       invalidatesTags: [tagTypes.quotes],
     }),
-    deleteQuote: builder.mutation<{ success: boolean; message: string }, string | number>({
-      query: (id) => ({
-        url: `/admin/quotes/${id}`,
-        method: 'DELETE',
-      }),
+    reviseQuote: builder.mutation<IReviseQuoteResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/revise`, method: 'POST' }),
       invalidatesTags: [tagTypes.quotes],
+    }),
+    cancelQuote: builder.mutation<ICancelQuoteResponse, { params: { id: string }; body: { reason?: string } }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/cancel`, method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.quotes],
+    }),
+    issueRepairBalance: builder.mutation<
+      IIssueRepairBalanceResponse,
+      { params: { id: string }; body: IIssueRepairBalanceBody }
+    >({
+      query: (req) => ({ url: `/quotes/${req.params.id}/repair-balance`, method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.quotes, tagTypes.invoices],
     }),
   }),
 });
@@ -57,10 +57,12 @@ export const quotesApi = baseApi.injectEndpoints({
 export const {
   useGetQuotesQuery,
   useGetQuoteByIdQuery,
-  useCreateQuoteMutation,
-  useUpdateQuoteMutation,
-  useSendReminderQuoteMutation,
-  useDeleteQuoteMutation,
+  usePriceQuoteMutation,
+  useSendQuoteMutation,
+  useRemindQuoteMutation,
+  useReviseQuoteMutation,
+  useCancelQuoteMutation,
+  useIssueRepairBalanceMutation,
 } = quotesApi;
 
 export default quotesApi;

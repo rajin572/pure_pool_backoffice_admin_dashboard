@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Button } from '@/Components/ui/button';
-import { MessageSquare, ArrowLeft } from 'lucide-react';
-import { getCustomerById, DUMMY_MIRAMAR_HOTEL } from '@/Components/Customers/data';
+import { MessageSquare, ArrowLeft, Lock, Unlock } from 'lucide-react';
 import CustomerOverviewTab from '@/Components/Customers/CustomerOverviewTab';
 import CustomerPoolsTab from '@/Components/Customers/CustomerPoolsTab';
 import CustomerVisitsTab from '@/Components/Customers/CustomerVisitsTab';
@@ -13,37 +11,35 @@ import CustomerContractsTab from '@/Components/Customers/CustomerContractsTab';
 import { cn } from '@/lib/utils';
 import Container from '@/Components/ui/CustomUi/Container';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
-
-// TODO: wire to RTK Query hooks once the endpoints exist:
-/*
 import {
   useGetCustomerByIdQuery,
-  useUpdateCustomerMutation,
-  useDeleteCustomerMutation,
+  useSetCustomerStatusMutation,
 } from '@/redux/features/customers/customersApi';
+import { useCreateConversationMutation } from '@/redux/features/messages/messagesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 type TabType = 'Overview' | 'Pools' | 'Visits' | 'Money' | 'Contracts';
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('') || '?';
 
 export default function CustomerDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('Overview');
 
-  // TODO: wire to RTK Query hooks once the endpoints exist:
-  /*
-  const { data, isFetching } = useGetCustomerByIdQuery(id as string, {
+  const { data, isFetching, isError, error } = useGetCustomerByIdQuery(id as string, {
     skip: !id,
     refetchOnMountOrArgChange: true,
   });
-  const [updateCustomer] = useUpdateCustomerMutation();
-  const [deleteCustomer] = useDeleteCustomerMutation();
-  const customer = data?.data;
-  */
-
-  const isFetching = false;
-  const customer = (id ? getCustomerById(id) : null) || DUMMY_MIRAMAR_HOTEL;
+  const [setCustomerStatus, { isLoading: isUpdatingStatus }] = useSetCustomerStatusMutation();
+  const [createConversation] = useCreateConversationMutation();
+  const detail = data?.data;
 
   if (isFetching) {
     return (
@@ -53,12 +49,14 @@ export default function CustomerDetailView() {
     );
   }
 
-  if (!customer) {
+  if (isError || !detail) {
     return (
       <div className="space-y-6">
-        <EmergencyBanner />
         <div className="p-10 text-center py-20">
-          <p className="text-[#6B6D75] text-base mb-4">Customer not found.</p>
+          <p className="text-[#6B6D75] text-base mb-4">
+            {(error as { data?: { error?: { message?: string } } })?.data?.error?.message ||
+              'Customer not found.'}
+          </p>
           <button
             onClick={() => navigate('/admin/customers')}
             className="text-[#1668D6] font-medium hover:underline cursor-pointer"
@@ -70,16 +68,38 @@ export default function CustomerDetailView() {
     );
   }
 
-  const handleSendMessage = () => {
-    navigate('/admin/messages');
+  const { customer, summary } = detail;
+  const isBlocked = customer.accountStatus === 'SUSPENDED';
+
+  const handleSendMessage = async () => {
+    const res = await tryCatchWrapper(
+      createConversation,
+      { body: { kind: 'DIRECT', participants: [customer._id] } },
+      { showToast: false },
+    );
+    if (res?.success) navigate(`/admin/messages?conversationId=${res.data.data._id}`);
+  };
+
+  const handleToggleBlock = async () => {
+    const reason = isBlocked ? undefined : window.prompt('Reason for blocking this customer?') || undefined;
+    if (!isBlocked && reason === undefined) return;
+    await tryCatchWrapper(
+      setCustomerStatus,
+      {
+        params: { id: customer._id },
+        body: { accountStatus: isBlocked ? 'APPROVED' : 'SUSPENDED', reason },
+      },
+      {
+        toastLoadingMessage: isBlocked ? 'Unblocking customer...' : 'Blocking customer...',
+        toastSuccessMessage: isBlocked ? 'Customer unblocked' : 'Customer blocked',
+      }
+    );
   };
 
   return (
     <div className="space-y-6">
-      <EmergencyBanner />
 
       <Container className="py-10 space-y-6">
-        {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs text-[#6B6D75]">
           <button
             onClick={() => navigate('/admin/customers')}
@@ -91,21 +111,42 @@ export default function CustomerDetailView() {
           <span className="text-[#1A1A1E] font-medium">{customer.name}</span>
         </div>
 
-        {/* Customer Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-[#E8F1FC] text-[#1668D6] font-bold text-lg flex items-center justify-center shrink-0">
-              {customer.initials}
+              {initialsOf(customer.name)}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-[#1A1A1E] tracking-tight">{customer.name}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold text-[#1A1A1E] tracking-tight">{customer.name}</h1>
+                {isBlocked && (
+                  <span className="bg-[#FDECEC] text-[#D6493C] text-xs font-medium px-2.5 py-0.5 rounded-full">
+                    Blocked
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#6B6D75] mt-1">
-                {customer.type} · {customer.area}
+                {summary.customerType === 'BUSINESS' ? 'Business' : 'Residential'} · {summary.area || '—'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleToggleBlock}
+              disabled={isUpdatingStatus}
+              className={cn(
+                'flex items-center gap-2 text-xs font-medium rounded-lg px-4 py-2 h-auto cursor-pointer',
+                isBlocked
+                  ? 'border-[#E2E4E9] text-[#1A1A1E] hover:bg-gray-50'
+                  : 'border-[#FDECEC] text-[#D6493C] hover:bg-[#FDECEC]/40'
+              )}
+            >
+              {isBlocked ? <Unlock className="size-4" /> : <Lock className="size-4 text-[#D6493C]" />}
+              {isBlocked ? 'Unblock' : 'Block'}
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -118,7 +159,6 @@ export default function CustomerDetailView() {
           </div>
         </div>
 
-        {/* Main Tabs Navigation */}
         <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-8">
           {(['Overview', 'Pools', 'Visits', 'Money', 'Contracts'] as TabType[]).map((tab) => {
             const isActive = activeTab === tab;
@@ -140,13 +180,12 @@ export default function CustomerDetailView() {
           })}
         </DraggableTabsWrap>
 
-        {/* Tab Contents */}
         <div>
-          {activeTab === 'Overview' && <CustomerOverviewTab customer={customer} />}
-          {activeTab === 'Pools' && <CustomerPoolsTab customer={customer} />}
-          {activeTab === 'Visits' && <CustomerVisitsTab customer={customer} />}
-          {activeTab === 'Money' && <CustomerMoneyTab customer={customer} />}
-          {activeTab === 'Contracts' && <CustomerContractsTab customer={customer} />}
+          {activeTab === 'Overview' && <CustomerOverviewTab detail={detail} />}
+          {activeTab === 'Pools' && <CustomerPoolsTab detail={detail} />}
+          {activeTab === 'Visits' && <CustomerVisitsTab detail={detail} />}
+          {activeTab === 'Money' && <CustomerMoneyTab detail={detail} />}
+          {activeTab === 'Contracts' && <CustomerContractsTab detail={detail} />}
         </div>
       </Container>
     </div>

@@ -1,53 +1,45 @@
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-// TODO: wire to useUpdateRequestMutation once the endpoint exists.
-// import { useUpdateRequestMutation } from '@/redux/features/requests/requestsApi';
-// import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { IServiceRequest } from '@/types';
+import { useUnassignRequestMutation } from '@/redux/features/requests/requestsApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
+
+const nameOf = (v: { name: string } | string | null | undefined) => (v && typeof v === 'object' ? v.name : v || '—');
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  customerName: string;
-  poolName: string;
-  technicianName: string;
-  onConfirmCancel: () => void;
+  request: IServiceRequest;
 }
 
-export default function CancelAssignmentModal({
-  open,
-  onClose,
-  customerName,
-  poolName,
-  technicianName,
-  onConfirmCancel,
-}: Props) {
-  // TODO: wire to useUpdateRequestMutation once the endpoint exists.
-  // const [updateRequest] = useUpdateRequestMutation();
+export default function CancelAssignmentModal({ open, onClose, request }: Props) {
+  const [unassignRequest, { isLoading }] = useUnassignRequestMutation();
 
-  const handleConfirm = () => {
-    onConfirmCancel();
-    onClose();
+  const handleConfirm = async () => {
+    const res = await tryCatchWrapper(
+      unassignRequest,
+      { params: { id: request._id }, body: {} },
+      { toastLoadingMessage: 'Cancelling assignment...', toastSuccessMessage: 'Assignment cancelled' },
+    );
+    if (res?.success) onClose();
   };
 
   const footer = (
     <div className="flex w-full gap-3 justify-end pt-2">
       <button
         onClick={onClose}
+        disabled={isLoading}
         className="text-sm font-medium px-4 rounded-lg cursor-pointer transition-colors"
-        style={{
-          height: 40,
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #E8E8E4',
-          color: '#3A3B40',
-        }}
+        style={{ height: 40, backgroundColor: '#FFFFFF', border: '1px solid #E8E8E4', color: '#3A3B40' }}
       >
         Keep assignment
       </button>
       <button
         onClick={handleConfirm}
-        className="text-sm font-medium px-4 rounded-lg cursor-pointer transition-colors bg-[#D6493C] hover:bg-[#C23C30] text-white"
+        disabled={isLoading}
+        className="text-sm font-medium px-4 rounded-lg cursor-pointer transition-colors bg-[#D6493C] hover:bg-[#C23C30] text-white disabled:opacity-60"
         style={{ height: 40 }}
       >
-        Cancel assignment
+        {isLoading ? 'Cancelling...' : 'Cancel assignment'}
       </button>
     </div>
   );
@@ -55,7 +47,7 @@ export default function CancelAssignmentModal({
   return (
     <ReusableModal
       title="Cancel this assignment?"
-      description={`${customerName} · ${poolName}`}
+      description={`${nameOf(request.customerId)} · ${nameOf(request.poolId)}`}
       open={open}
       onOpenChange={(val) => !val && onClose()}
       maxWidth="sm:max-w-[440px]"
@@ -63,13 +55,13 @@ export default function CancelAssignmentModal({
     >
       <div className="pt-1 pb-3 space-y-2 text-sm">
         <p className="text-[#16171A]">
-          Currently assigned to <span className="font-semibold">{technicianName}</span>.
+          Currently assigned to <span className="font-semibold">{nameOf(request.technicianId)}</span>.
         </p>
         <p className="text-[#6B6D75]">
-          This request will go back to "New" and will need to be assigned again.
+          This request will go back to "New" and will need to be assigned again. This only works if the
+          technician hasn't started the job yet.
         </p>
       </div>
     </ReusableModal>
   );
 }
-

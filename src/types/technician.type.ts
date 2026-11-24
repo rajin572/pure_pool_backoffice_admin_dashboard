@@ -1,130 +1,172 @@
-export type TechnicianStatus = 'working' | 'off' | 'not_available';
+import { IApiResponse } from './api.type';
 
-export interface ITechnicianListItem {
-  id: string | number;
+export interface ITechnicianUser {
+  _id: string;
   name: string;
-  initials: string;
-  area: string;
-  jobsDoneText: string;
-  jobsDoneCount?: number;
-  jobsTotalCount?: number;
-  speciality: string;
-  phone: string;
-  isWorkingToday: boolean;
-  status: TechnicianStatus;
-  dotStatus: 'green' | 'amber';
-  employeeNumber?: string;
-  email?: string;
+  email: string;
+  phone?: string;
+  role: string;
+  accountStatus: string;
+  avatarUrl?: string;
+  createdAt?: string;
+}
+
+export interface ITechnicianLeave {
+  _id?: string;
+  from: string;
+  to: string;
+  reason?: string;
+  kind: 'SICK' | 'HOLIDAY' | 'TRAINING' | 'OTHER';
+  createdBy?: string;
+}
+
+/** `TechnicianProfile`, as returned by `GET /technicians` and `GET /technicians/:id`. */
+export interface ITechnicianProfile {
+  _id: string;
+  userId: ITechnicianUser | null;
+  employeeCode?: string;
+  jobTitle?: string;
+  specialties?: string[];
+  area?: string;
+  startDate?: string;
+  notes?: string;
+  dailyCapacity: number;
+  workingDays: number[];
+  shiftStart: string;
+  shiftEnd: string;
+  leaves: ITechnicianLeave[];
+  removedAt?: string;
+  baseLocation?: { lat: number; lng: number };
+  unavailable: boolean;
+  active: boolean;
+  // List-only fields added by `listTechnicians`
+  workingToday?: boolean;
+  today?: {
+    done: number;
+    total: number;
+    status: string;
+    lastUpdateAt?: string;
+    current?: { state: 'AT' | 'EN_ROUTE'; pool?: string; visitId: string } | null;
+  };
+}
+
+export interface IGetTechniciansParams {
+  active?: boolean;
+  area?: string;
+  workingToday?: boolean;
+  search?: string;
+}
+
+export interface IGetTechnicianProfilesResponse {
+  success: true;
+  data: ITechnicianProfile[];
+  meta: { total: number; workingToday: number; areas: string[] };
+}
+
+export interface ITechnicianVisitRow {
+  _id: string;
+  poolId?: { _id: string; name: string; propertyId?: { address?: string; city?: string } } | null;
+  customerId?: { _id: string; name: string } | null;
+  scheduledAt: string;
+  status: string;
+}
+
+export interface ITechnicianQuoteRow {
+  _id: string;
+  number?: string;
+  title?: string;
+  category?: string;
+  status: string;
+  createdAt: string;
+  poolId?: { _id: string; name: string } | null;
 }
 
 export interface ITechnicianWeekDay {
-  day: string; // e.g. "Mon 19"
-  total: number;
+  date: string;
+  visits: number;
   done: number;
-  isRestDay?: boolean;
-}
-
-export type QuoteOutcome = 'Being priced' | 'Sent to customer' | 'Accepted' | 'Turned down';
-
-export interface ITechnicianQuote {
-  id: string | number;
-  whatsNeeded: string;
-  customer: string;
-  raisedDate: string;
-  outcome: QuoteOutcome;
-}
-
-export interface ITechnicianVisit {
-  id: string | number;
-  customer: string;
-  address: string;
-  time: string;
-  status: 'Done' | 'In progress' | 'Pending';
-  poolType?: string;
-  visitReportId?: string | number;
-}
-
-export interface ITechnicianUnavailableInfo {
-  isUnavailable: boolean;
-  from?: string; // e.g. "25/08/2026"
-  until?: string; // e.g. "27/08/2026"
-  reason?: 'Sick' | 'Holiday' | 'Training' | 'Other' | string;
-  bookedVisitsCount?: number; // e.g. 14
-  actionOnVisits?: 'move_to_others' | 'leave_unassigned';
+  dayOff: boolean;
 }
 
 export interface ITechnicianDetail {
-  id: string | number;
-  name: string;
-  initials: string;
-  area: string;
-  employeeNumber: string;
-  tenureText: string; // e.g. "With us since January 2021 – 5 years"
-  startDate: string; // e.g. "15/01/2021"
-  phone: string;
-  email: string;
-  speciality: string;
-  visitsPerDay: number;
-  notes: string;
-  status: TechnicianStatus;
-  todayStat: string; // e.g. "5 of 8 done"
-  thisWeekStat: string; // e.g. "31 visits"
-  onTimeStat: string; // e.g. "94%"
-  unavailableInfo?: ITechnicianUnavailableInfo;
-  weekSchedule?: ITechnicianWeekDay[];
-  quotesRaised?: ITechnicianQuote[];
-  todayVisits?: ITechnicianVisit[];
-  recentVisits?: ITechnicianVisit[];
+  profile: ITechnicianProfile;
+  stats: {
+    today: { done: number; total: number };
+    thisWeek: number;
+    onTimePercent: number | null;
+    withUsSince?: string;
+  };
+  today: ITechnicianVisitRow[];
+  thisWeek: ITechnicianVisitRow[];
+  weekDays: ITechnicianWeekDay[];
+  recentVisits: ITechnicianVisitRow[];
+  quotesRaised: ITechnicianQuoteRow[];
 }
+
+export type IGetTechnicianDetailsResponse = IApiResponse<ITechnicianDetail>;
 
 export interface ICreateTechnicianPayload {
   name: string;
   email: string;
-  phone: string;
-  speciality: string;
-  employeeNumber: string;
-  area: string;
-  startDate?: string;
+  phone?: string;
+  jobTitle?: string;
+  specialties?: string[];
+  area?: string;
   notes?: string;
+  startDate?: string;
+  dailyCapacity?: number;
+  workingDays?: number[];
+  shiftStart?: string;
+  shiftEnd?: string;
+  employeeCode?: string;
 }
+
+export type ICreateTechnicianResponse = IApiResponse<{
+  user: { id: string; name: string; email: string; role: string };
+  profile: ITechnicianProfile;
+  invited: boolean;
+  invitationEmailed: boolean;
+  setupToken?: string;
+}>;
 
 export interface IUpdateTechnicianPayload {
   name?: string;
   email?: string;
   phone?: string;
-  speciality?: string;
-  employeeNumber?: string;
+  jobTitle?: string;
+  specialties?: string[];
   area?: string;
   notes?: string;
+  dailyCapacity?: number;
+  workingDays?: number[];
+  shiftStart?: string;
+  shiftEnd?: string;
+  employeeCode?: string;
+  active?: boolean;
 }
 
-export interface IMarkUnavailablePayload {
+export type IUpdateTechnicianResponse = IApiResponse<ITechnicianProfile>;
+
+export type IAvailabilityImpactResponse = IApiResponse<{
+  bookedVisits: number;
+  visits: ITechnicianVisitRow[];
+}>;
+
+export interface ISetUnavailabilityPayload {
   from: string;
-  until: string;
-  reason: 'Sick' | 'Holiday' | 'Training' | 'Other' | string;
-  actionOnVisits: 'move_to_others' | 'leave_unassigned';
+  to: string;
+  kind: 'SICK' | 'HOLIDAY' | 'TRAINING' | 'OTHER';
+  reason?: string;
+  action?: 'REASSIGN' | 'LEAVE_UNASSIGNED';
 }
 
-export interface IGetTechnicianListResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: ITechnicianListItem[];
-    total: number;
-  };
-}
+export type ITechnicianActionResponse = IApiResponse<{
+  profile: ITechnicianProfile;
+  released: number;
+  reassigned: number;
+  unassigned: number;
+}>;
 
-export interface IGetTechnicianDetailsResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: ITechnicianDetail;
-}
-
-export interface ITechnicianActionResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data?: any;
+export interface IRemoveTechnicianPayload {
+  action?: 'REASSIGN' | 'LEAVE_UNASSIGNED';
 }

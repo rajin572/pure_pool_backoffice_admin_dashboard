@@ -1,84 +1,98 @@
-export type IQuoteStatus = 'To price' | 'Sent to customer' | 'Accepted' | 'Turned down';
+import { IApiResponse, IApiListResponse } from './api.type';
 
-export interface IQuotePhoto {
-  bg: string;
-  label: string;
-  url?: string;
-}
+export type TQuoteKind = 'INSTALLATION' | 'REPAIR' | 'EXTRA' | 'OTHER';
+export type TQuoteStatus = 'TO_PRICE' | 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED';
+export type TQuoteCustomerStatus = 'PREPARING' | 'PENDING' | 'ACCEPTED' | 'PAST';
 
 export interface IQuoteLineItem {
-  desc: string;
-  qty: string | number;
-  price: string | number;
-  total?: number;
+  description: string;
+  details?: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
 }
 
 export interface IQuote {
-  id: number | string;
-  customer: string;
-  pool: string;
-  what: string;
-  reporter: string;
-  waiting: string;
-  status: IQuoteStatus;
-  amount?: string;
-  partNeeded?: string;
-  howMany?: string | number;
-  timeNeeded?: string;
-  howUrgent?: string;
-  photos?: IQuotePhoto[];
-  techNote?: string;
-  techMessage?: string;
-  customerMessage?: string;
-  lines?: IQuoteLineItem[];
+  _id: string;
+  number?: string;
+  customerId: { _id: string; name: string; email?: string; phone?: string } | string;
+  poolId: { _id: string; name: string } | string;
+  createdBy?: { _id: string; name: string; role: string } | string;
+  kind: TQuoteKind;
+  status: TQuoteStatus;
+  customerStatus: TQuoteCustomerStatus;
+  category?: string;
+  title?: string;
+  affectedEquipment?: string;
+  replacementPart?: string;
+  partQuantity?: number;
+  labourHours?: number;
+  urgency?: 'CAN_WAIT' | 'DO_SOON' | 'DOING_NOW';
+  photos: string[];
+  customerNote?: string;
+  officeNote?: string;
+  items: IQuoteLineItem[];
   subtotal?: number;
-  vat?: number;
-  totalAmount?: number;
-  validFor?: string;
-  canStartOn?: string;
-  preferredTime?: string;
-  sentDate?: string;
-  expiresDate?: string;
-  viewedByCustomer?: string;
-  reminderSent?: boolean;
+  taxRate?: number;
+  taxAmount?: number;
+  total?: number;
+  currency: string;
+  validUntil?: string;
+  proposedStartAt?: string;
+  preferredStartTime?: string;
+  sentAt?: string;
+  lastReminderAt?: string;
+  reminderCount: number;
+  viewedAt?: string;
+  acceptedAt?: string;
+  declinedAt?: string;
+  declineReason?: string;
+  declineNote?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
+  message?: string;
+  signatureRequired: boolean;
+  repairBillingStatus: string;
+  contractId?: string;
+  invoiceId?: string;
+  revision: number;
+  daysLeft: number | null;
+  waitingDays: number;
+  createdAt: string;
+  technician?: { id: string; name: string; avatarUrl?: string; jobTitle?: string; area?: string } | null;
 }
 
-export interface IGetQuotesResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IQuote[];
-    total: number;
-  };
+export interface IGetQuotesParams {
+  status?: TQuoteStatus;
+  kind?: string;
+  customerId?: string;
+  poolId?: string;
+  page?: number;
+  limit?: number;
 }
 
-export interface IQuoteDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IQuote;
+export type IGetQuotesResponse = IApiListResponse<IQuote>;
+export type IQuoteDetailResponse = IApiResponse<IQuote>;
+
+export interface IPriceQuoteBody {
+  items: { description: string; details?: string; quantity: number; unitPrice: number }[];
+  taxRate?: number;
+  validForDays?: number;
+  proposedStartAt?: string;
+  preferredStartTime?: string;
+  message?: string;
+  planId?: string;
+  title?: string;
+  send?: boolean;
 }
 
-export interface ICreateQuotePayload {
-  customer: string;
-  pool: string;
-  what: string;
-  reporter: string;
-  lines: IQuoteLineItem[];
-  validFor?: string;
-  canStartOn?: string;
-  preferredTime?: string;
-  customerMessage?: string;
-}
+export type IPriceQuoteResponse = IApiResponse<IQuote>;
+export type ISendQuoteResponse = IApiResponse<IQuote>;
+export type IRemindQuoteResponse = IApiResponse<{ quote: IQuote; emailed: boolean }>;
+export type IReviseQuoteResponse = IApiResponse<IQuote>;
+export type ICancelQuoteResponse = IApiResponse<IQuote>;
 
-export interface IUpdateQuotePayload {
-  status?: IQuoteStatus;
-  lines?: IQuoteLineItem[];
-  amount?: string;
-  reminderSent?: boolean;
-  validFor?: string;
-  canStartOn?: string;
-  customerMessage?: string;
+export interface IIssueRepairBalanceBody {
+  repairVisitId: string;
 }
-
+export type IIssueRepairBalanceResponse = IApiResponse<{ _id: string; number?: string; total: number }>;

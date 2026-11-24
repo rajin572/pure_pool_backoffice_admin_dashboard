@@ -1,53 +1,45 @@
 import { baseApi } from "@/redux/api/baseApi";
-import { Problem, GetProblemsParams } from "@/types/emergency.type";
+import { tagTypes } from "@/redux/tagTypes";
+import {
+  IGetIncidentsResponse,
+  IGetIncidentsParams,
+  IGetIncidentDetailResponse,
+  IDispatchIncidentBody,
+  IDispatchIncidentResponse,
+  IUpdateIncidentBody,
+  IUpdateIncidentResponse,
+} from "@/types";
 
+// Admin nav calls the screen "Emergency"; the backend's resource is "Incident" (`/incidents`).
 export const emergencyApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProblems: builder.query<Problem[], GetProblemsParams | void>({
-      query: (params) => ({
-        url: "/problems",
-        method: "GET",
-        params: params || undefined,
-      }),
-      providesTags: ["Problems" as any],
+    getIncidents: builder.query<IGetIncidentsResponse, IGetIncidentsParams | void>({
+      query: (params) => ({ url: "/incidents", method: "GET", params: params || undefined }),
+      providesTags: [tagTypes.incidents],
     }),
-    getProblemById: builder.query<Problem, string>({
-      query: (id) => ({
-        url: `/problems/${id}`,
-        method: "GET",
-      }),
-      providesTags: ["Problems" as any],
+
+    getIncidentById: builder.query<IGetIncidentDetailResponse, string>({
+      query: (id) => ({ url: `/incidents/${id}`, method: "GET" }),
+      providesTags: [tagTypes.incidents],
     }),
-    createProblem: builder.mutation<Problem, Partial<Problem>>({
-      query: (data) => ({
-        url: "/problems",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Problems" as any],
+
+    dispatchIncident: builder.mutation<IDispatchIncidentResponse, { params: { id: string }; body: IDispatchIncidentBody }>({
+      query: (req) => ({ url: `/incidents/${req.params.id}/dispatch`, method: "POST", body: req.body }),
+      invalidatesTags: [tagTypes.incidents, tagTypes.visits, tagTypes.requests],
     }),
-    updateProblem: builder.mutation<Problem, { id: string | number; data: Partial<Problem> }>({
-      query: ({ id, data }) => ({
-        url: `/problems/${id}`,
-        method: "PATCH",
-        body: data,
-      }),
-      invalidatesTags: ["Problems" as any],
-    }),
-    deleteProblem: builder.mutation<{ success: boolean }, string | number>({
-      query: (id) => ({
-        url: `/problems/${id}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["Problems" as any],
+
+    updateIncident: builder.mutation<IUpdateIncidentResponse, { params: { id: string }; body: IUpdateIncidentBody }>({
+      query: (req) => ({ url: `/incidents/${req.params.id}`, method: "PATCH", body: req.body }),
+      invalidatesTags: [tagTypes.incidents],
     }),
   }),
 });
 
 export const {
-  useGetProblemsQuery,
-  useGetProblemByIdQuery,
-  useCreateProblemMutation,
-  useUpdateProblemMutation,
-  useDeleteProblemMutation,
+  useGetIncidentsQuery,
+  useGetIncidentByIdQuery,
+  useDispatchIncidentMutation,
+  useUpdateIncidentMutation,
 } = emergencyApi;
+
+export default emergencyApi;

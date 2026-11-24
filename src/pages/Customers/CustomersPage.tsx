@@ -3,45 +3,40 @@ import { useNavigate } from 'react-router-dom';
 import PageWraper from '@/Components/ui/CustomUi/PageWraper';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
-import { ICustomerItem } from '@/types';
-import { DUMMY_CUSTOMERS } from '@/Components/Customers/data';
+import { ICustomerListItem } from '@/types';
+import { useGetCustomersQuery } from '@/redux/features/customers/customersApi';
 import { Eye } from 'lucide-react';
 
-// TODO: wire to useGetCustomersQuery once the endpoint exists:
-/*
-import { useGetCustomersQuery } from '@/redux/features/customers/customersApi';
-*/
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('') || '?';
 
 export default function CustomersPage() {
   const navigate = useNavigate();
-  const [_search, setSearch] = useState('');
+  const [search, setSearch] = useState('');
   const [showBlockedOnly, setShowBlockedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
 
-  // TODO: wire to useGetCustomersQuery once the endpoint exists:
-  /*
-  const { data, isFetching } = useGetCustomersQuery(
+  const { data, isFetching, isError, error } = useGetCustomersQuery(
     {
       page: currentPage,
       limit,
-      searchTerm: _search.length > 0 ? _search : undefined,
-      isBlocked: showBlockedOnly ? true : undefined,
+      search: search.length > 0 ? search : undefined,
+      blocked: showBlockedOnly ? true : undefined,
     },
     { refetchOnMountOrArgChange: true }
   );
-  const items = data?.data?.data ?? [];
-  const total = data?.data?.meta?.total ?? 0;
-  */
+  const items = data?.data ?? [];
+  const total = data?.meta?.total ?? 0;
 
-  const isFetching = false;
-  const items = DUMMY_CUSTOMERS;
-  const total = items.length;
-
-  const columns: Column<ICustomerItem>[] = [
+  const columns: Column<ICustomerListItem>[] = [
     {
       header: 'NAME',
       accessorKey: 'name',
@@ -50,22 +45,25 @@ export default function CustomersPage() {
       render: (_, row) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-[#E8F1FC] text-[#1668D6] font-semibold text-xs flex items-center justify-center shrink-0">
-            {row.initials}
+            {initialsOf(row.name)}
           </div>
-          <span className="font-semibold text-xs text-[#1A1A1E]">{row.name}</span>
+          <div>
+            <span className="font-semibold text-xs text-[#1A1A1E] block">{row.name}</span>
+            <span className="text-[11px] text-[#8C8E96]">{row.email}</span>
+          </div>
         </div>
       ),
     },
     {
       header: 'TYPE',
-      accessorKey: 'type',
+      accessorKey: 'customerType',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val === 'BUSINESS' ? 'Business' : 'Residential'}</span>,
     },
     {
       header: 'POOLS',
-      accessorKey: 'poolsCount',
+      accessorKey: 'poolCount',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
       render: (val) => <span>{val}</span>,
@@ -75,14 +73,14 @@ export default function CustomersPage() {
       accessorKey: 'area',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val || '—'}</span>,
     },
     {
       header: 'BILLING',
-      accessorKey: 'billingPlan',
+      accessorKey: 'billing',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{(val as ICustomerListItem['billing'])?.label || '—'}</span>,
     },
     {
       header: 'CONTRACT',
@@ -90,14 +88,14 @@ export default function CustomersPage() {
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs',
       render: (val) => {
-        if (val === 'Ending soon') {
+        if (val === 'ENDING_SOON') {
           return (
             <Tag className="bg-[#FFF4E5] text-[#B54708] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
               Ending soon
             </Tag>
           );
         }
-        return <span className="text-[#6B6D75] text-xs">{val}</span>;
+        return <span className="text-[#6B6D75] text-xs">{val === 'ACTIVE' ? 'Active' : val === 'NONE' ? '—' : String(val)}</span>;
       },
     },
     {
@@ -106,26 +104,26 @@ export default function CustomersPage() {
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs',
       render: (val) => {
-        if (val === 'Overdue') {
+        if (val === 'OVERDUE') {
           return (
             <Tag className="bg-[#FDECEC] text-[#D6493C] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
               Overdue
             </Tag>
           );
         }
-        return <span className="text-[#6B6D75] text-xs">{val}</span>;
+        return <span className="text-[#6B6D75] text-xs">Up to date</span>;
       },
     },
     {
       header: 'LAST VISIT',
-      accessorKey: 'lastVisit',
+      accessorKey: 'lastVisitAt',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val ? new Date(val as string).toLocaleDateString() : '—'}</span>,
     },
     {
       header: '',
-      accessorKey: 'id',
+      accessorKey: '_id',
       headerClassName: '!bg-white py-3.5 pr-6',
       cellClassName: 'py-4 pr-6 text-right',
       render: (_, row) => (
@@ -133,7 +131,7 @@ export default function CustomersPage() {
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/admin/customers/${row.id}`);
+            navigate(`/admin/customers/${row._id}`);
           }}
           className="text-[#8C8E96] hover:text-[#1668D6] p-1.5 rounded-md hover:bg-gray-100 transition-colors cursor-pointer"
           title="View Customer Details"
@@ -146,18 +144,18 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-6">
-      <EmergencyBanner />
 
       <PageWraper title="Customers" description="Your customers and their pools">
         <div className="space-y-4">
-          {/* Header Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Show blocked only checkbox */}
             <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#6B6D75]">
               <input
                 type="checkbox"
                 checked={showBlockedOnly}
-                onChange={(e) => setShowBlockedOnly(e.target.checked)}
+                onChange={(e) => {
+                  setShowBlockedOnly(e.target.checked);
+                  setCurrentPage(1);
+                }}
                 className="rounded border-[#E2E4E9] text-[#1668D6] focus:ring-[#1668D6] size-4"
               />
               Show blocked only
@@ -171,18 +169,24 @@ export default function CustomersPage() {
             />
           </div>
 
-          {/* Customer Table */}
           {isFetching ? (
             <div className="py-20 flex justify-center">
               <SpinLoader />
             </div>
+          ) : isError ? (
+            <div className="py-20 text-center text-sm text-[#D6493C]">
+              {(error as { data?: { error?: { message?: string } } })?.data?.error?.message ||
+                'Could not load customers.'}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="py-20 text-center text-sm text-[#6B6D75]">No customers found.</div>
           ) : (
             <div className="bg-white rounded-xl border border-[#E2E4E9] overflow-hidden shadow-xs">
               <ReusableTable
                 data={items}
                 columns={columns}
                 scroll={false}
-                onRowClick={(row) => navigate(`/admin/customers/${row.id}`)}
+                onRowClick={(row) => navigate(`/admin/customers/${row._id}`)}
                 rowClassName={() => 'cursor-pointer hover:bg-gray-50/70 transition-colors'}
                 pagination={total > limit}
                 currentPage={currentPage}

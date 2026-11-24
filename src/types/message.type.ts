@@ -1,86 +1,122 @@
-export type ChatType = 'technician' | 'group' | 'customer';
+export type TConversationKind = 'DIRECT' | 'GROUP' | 'CUSTOMER_SUPPORT' | 'AI_SUPPORT';
+export type TConversationStatus = 'OPEN' | 'CLOSED';
+export type TConversationSection = 'TECHNICIANS' | 'GROUPS' | 'CUSTOMER_CHATS';
+export type THandledBy = 'AI' | 'HUMAN';
+export type TMessageSource = 'HUMAN' | 'AI' | 'SYSTEM';
 
-export interface IMessageMember {
-  id: string;
+export interface IConversationParticipant {
+  _id: string;
   name: string;
-  initials: string;
   role: string;
-  avatar?: string;
+  avatarUrl?: string;
 }
 
-export interface IChatMessage {
-  id: string;
-  chatId: string;
-  senderId: string;
-  senderName: string;
-  senderRole?: string;
+export interface IConversationLastMessage {
   text: string;
-  time: string;
-  timestamp?: string;
-  isOutgoing: boolean;
+  at: string;
+  senderId?: string;
 }
 
-export interface ICustomerContextInfo {
-  poolName: string;
-  poolDimensions: string;
-  poolType: string;
-  contractPlan: string;
-  contractStatus: string;
-  paymentStatus: string;
-}
-
-export interface IChatConversation {
-  id: string;
-  name: string;
-  type: ChatType;
-  initials: string;
-  subtitle: string;
-  lastMessage: string;
-  lastMessageTime: string;
+/** `Conversation`, as returned by `GET /conversations` (section/title/lastMessage/unreadCount are computed, not stored). */
+export interface IConversation {
+  _id: string;
+  kind: TConversationKind;
+  name?: string;
+  participants: IConversationParticipant[];
+  status: TConversationStatus;
+  handledBy: THandledBy;
+  assignedStaffId?: string | null;
+  lastMessageAt?: string | null;
+  section: TConversationSection;
+  title: string;
+  lastMessage: IConversationLastMessage | null;
   unreadCount: number;
-  members?: IMessageMember[];
-  customerInfo?: ICustomerContextInfo;
-  bannerNotice?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface ICreateGroupPayload {
-  groupName: string;
-  memberIds: string[];
+export interface IMessageSenderRef {
+  _id: string;
+  name: string;
+  role: string;
+  avatarUrl?: string;
 }
 
-export interface ISendMessagePayload {
-  chatId: string;
+/** `Message`. `senderId` is populated (`{_id,name,role,avatarUrl}`) only on `GET .../messages`; a
+ * freshly created message (POST response, or the `message:new` socket payload) carries it as a
+ * plain id string, or omits it entirely for `source: 'SYSTEM'`. */
+export interface IMessage {
+  _id: string;
+  conversationId: string;
+  senderId?: IMessageSenderRef | string | null;
+  source: TMessageSource;
   text: string;
+  attachments: string[];
+  readBy: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface IGetChatsResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IChatConversation[];
+export interface IGetConversationsParams {
+  [key: string]: string | number | boolean | undefined;
+  mine?: boolean;
+  kind?: string;
 }
 
-export interface IGetChatMessagesResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    chat: IChatConversation;
-    messages: IChatMessage[];
-  };
+export interface IGetConversationsResponse {
+  success: true;
+  data: IConversation[];
+  meta: { unreadTotal: number };
 }
 
-export interface ICreateGroupResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IChatConversation;
+export interface IGetMessagesParams {
+  [key: string]: string | number | boolean | undefined;
+  before?: string;
+  limit?: number;
+}
+
+export interface IGetMessagesResponse {
+  success: true;
+  data: IMessage[];
+  meta: { conversation: IConversation; hasMore: boolean };
+}
+
+export interface ICreateConversationBody {
+  kind?: TConversationKind;
+  name?: string;
+  participants?: string[];
+}
+
+export interface ICreateConversationResponse {
+  success: true;
+  data: IConversation;
+  created?: boolean;
+}
+
+export interface ISendMessageBody {
+  text: string;
+  attachments?: string[];
 }
 
 export interface ISendMessageResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IChatMessage;
+  success: true;
+  data: IMessage;
+  created: true;
 }
 
+export interface IUpdateConversationBody {
+  name?: string;
+  status?: TConversationStatus;
+  addParticipants?: string[];
+  removeParticipants?: string[];
+}
+
+export interface IUpdateConversationResponse {
+  success: true;
+  data: IConversation;
+}
+
+export interface IMarkConversationReadResponse {
+  success: true;
+  data: { marked: number };
+}

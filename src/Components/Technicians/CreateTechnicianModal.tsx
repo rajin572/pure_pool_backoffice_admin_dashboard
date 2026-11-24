@@ -1,21 +1,9 @@
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import {
-  ReuseableForm,
-  FormInput,
-  FormSelect,
-  SelectItem,
-  FormDatePicker,
-  FormTextarea,
-} from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput, FormDatePicker, FormTextarea } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
-import { TECHNICIAN_AREAS } from './data';
-
-// TODO: wire to useCreateTechnicianMutation once the endpoint exists.
-/*
 import { useCreateTechnicianMutation } from '@/redux/features/technicians/techniciansApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 export interface CreateTechnicianFormValues {
   name: string;
@@ -31,63 +19,40 @@ export interface CreateTechnicianFormValues {
 interface CreateTechnicianModalProps {
   open: boolean;
   onClose: () => void;
-  onCreated?: (newTech: any) => void;
 }
 
-export default function CreateTechnicianModal({
-  open,
-  onClose,
-  onCreated,
-}: CreateTechnicianModalProps) {
-  // TODO: wire to useCreateTechnicianMutation once the endpoint exists.
-  /*
+export default function CreateTechnicianModal({ open, onClose }: CreateTechnicianModalProps) {
   const [createTechnician, { isLoading }] = useCreateTechnicianMutation();
-  */
-  const isLoading = false;
 
   const form = useForm<CreateTechnicianFormValues>({
-    defaultValues: {
-      name: '',
-      email: '',
-      phone: '',
-      speciality: '',
-      employeeNumber: '',
-      area: 'Madrid Norte',
-      notes: '',
-    },
+    defaultValues: { name: '', email: '', phone: '', speciality: '', employeeNumber: '', area: '', notes: '' },
   });
 
   const { control, reset } = form;
 
   const handleSubmit = async (values: CreateTechnicianFormValues) => {
-    // TODO: wire to useCreateTechnicianMutation once the endpoint exists.
-    /*
-    const payload: ICreateTechnicianPayload = {
-      name: values.name,
-      email: values.email,
-      phone: values.phone,
-      speciality: values.speciality,
-      employeeNumber: values.employeeNumber,
-      area: values.area,
-      startDate: values.startDate ? values.startDate.toISOString() : undefined,
-      notes: values.notes,
-    };
-
     const res = await tryCatchWrapper(
       createTechnician,
-      { body: payload },
-      { toastLoadingMessage: 'Creating technician...', toastSuccessMessage: 'Technician created successfully' }
+      {
+        body: {
+          name: values.name.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim() || undefined,
+          specialties: values.speciality
+            ? values.speciality.split(',').map((s) => s.trim()).filter(Boolean)
+            : undefined,
+          employeeCode: values.employeeNumber.trim() || undefined,
+          area: values.area.trim() || undefined,
+          startDate: values.startDate ? values.startDate.toISOString() : undefined,
+          notes: values.notes?.trim() || undefined,
+        },
+      },
+      { toastLoadingMessage: 'Creating technician...', toastSuccessMessage: 'Technician created — an invite email was sent' }
     );
     if (res?.success) {
       reset();
-      onCreated?.(res.data);
       onClose();
     }
-    */
-
-    reset();
-    onCreated?.(values);
-    onClose();
   };
 
   return (
@@ -99,11 +64,7 @@ export default function CreateTechnicianModal({
       maxWidth="sm:max-w-[500px]"
     >
       <div className="space-y-4">
-        <ReuseableForm<CreateTechnicianFormValues>
-          form={form}
-          onSubmit={handleSubmit}
-          className="space-y-3.5 pt-1"
-        >
+        <ReuseableForm<CreateTechnicianFormValues> form={form} onSubmit={handleSubmit} className="space-y-3.5 pt-1">
           <FormInput
             control={control}
             name="name"
@@ -142,25 +103,19 @@ export default function CreateTechnicianModal({
               control={control}
               name="employeeNumber"
               label="Employee number"
-              placeholder="e.g. PT-014"
+              placeholder="Auto-generated if left blank"
               inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormSelect
+            <FormInput
               control={control}
               name="area"
               label="Area"
-              placeholder="Select area"
-              triggerClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
-            >
-              {TECHNICIAN_AREAS.map((area) => (
-                <SelectItem key={area} value={area} className="text-xs">
-                  {area}
-                </SelectItem>
-              ))}
-            </FormSelect>
+              placeholder="e.g. Madrid Norte"
+              inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
+            />
 
             <FormDatePicker
               control={control}
@@ -178,6 +133,10 @@ export default function CreateTechnicianModal({
             placeholder="Add any internal notes..."
             inputClassName="text-xs border-[#E4E4E7] rounded-lg resize-none min-h-[70px]"
           />
+
+          <p className="text-xs text-[#8C8E96]">
+            They'll receive an email to set their own password. You don't need to create one.
+          </p>
 
           <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#F0F0F2]">
             <Button

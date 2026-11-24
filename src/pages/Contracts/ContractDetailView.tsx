@@ -1,44 +1,30 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import Container from '@/Components/ui/CustomUi/Container';
 import { Button } from '@/Components/ui/button';
-import { Check } from 'lucide-react';
-import { getContractById, DUMMY_CONTRACTS } from '@/Components/Contracts/data';
-import { IContractItem } from '@/types';
+import { Check, Pencil } from 'lucide-react';
+import { useGetContractByIdQuery } from '@/redux/features/contracts/contractsApi';
+import { downloadPdf } from '@/utils/apiFiles';
 import { toast } from 'sonner';
+import EditContractModal from '@/Components/Contracts/EditContractModal';
+import CreateRenewalModal from '@/Components/Contracts/CreateRenewalModal';
+import { IContract } from '@/types';
 
-// TODO: wire to RTK Query hooks once the endpoints exist:
-/*
-import {
-  useGetContractByIdQuery,
-  useUpdateContractMutation,
-  useDeleteContractMutation,
-} from '@/redux/features/contracts/contractsApi';
-import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
+const nameOf = (v: { name: string } | string | null | undefined) => (v && typeof v === 'object' ? v.name : '—');
 
 export default function ContractDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [editOpen, setEditOpen] = useState(false);
+  const [renewalFor, setRenewalFor] = useState<IContract | null>(null);
 
-  // TODO: wire to useGetContractByIdQuery once the endpoint exists:
-  /*
-  const { data, isFetching } = useGetContractByIdQuery(id as string, {
+  const { data, isFetching, isError, error } = useGetContractByIdQuery(id as string, {
     skip: !id,
     refetchOnMountOrArgChange: true,
   });
-  const [updateContract] = useUpdateContractMutation();
-  const [deleteContract] = useDeleteContractMutation();
-  const contractData = data?.data;
-  */
-
-  const isFetching = false;
-
-  // Find contract in dummy data matching id, or fallback to first contract (Residencial Las Acacias)
-  const contract: IContractItem =
-    (id ? getContractById(id) : null) || DUMMY_CONTRACTS[0];
+  const contract = data?.data;
 
   if (isFetching) {
     return (
@@ -48,17 +34,14 @@ export default function ContractDetailView() {
     );
   }
 
-  if (!contract) {
+  if (isError || !contract) {
     return (
       <div className="space-y-6">
-        <EmergencyBanner viewHref="/admin/emergency/1" />
         <Container className="py-20 text-center">
-          <p className="text-[#6B6D75] text-base mb-4">Contract not found.</p>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/contracts')}
-            className="text-[#1668D6] font-medium hover:underline cursor-pointer"
-          >
+          <p className="text-[#6B6D75] text-base mb-4">
+            {(error as { data?: { error?: { message?: string } } })?.data?.error?.message || 'Contract not found.'}
+          </p>
+          <button type="button" onClick={() => navigate('/admin/contracts')} className="text-[#1668D6] font-medium hover:underline cursor-pointer">
             ← Back to Contracts
           </button>
         </Container>
@@ -66,58 +49,64 @@ export default function ContractDetailView() {
     );
   }
 
-  const handleDownloadPdf = () => {
-    toast.success(`Downloading contract PDF for ${contract.customer}...`);
+  const plan = typeof contract.planId === 'object' ? contract.planId : null;
+
+  const handleDownloadPdf = async () => {
+    try {
+      await downloadPdf(`/contracts/${contract._id}/pdf`, { fileName: `${contract.number || contract._id}.pdf` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not download the PDF');
+    }
   };
+
+  const canRenew = ['ACTIVE', 'EXPIRED'].includes(contract.status);
+
+  const keyDates = [
+    { label: 'Contract start', date: contract.startsAt, completed: !!contract.startsAt },
+    { label: contract.signerName ? `Signed by ${contract.signerName}` : 'Signature', date: contract.signedAt, completed: !!contract.signedAt },
+    { label: 'Contract end', date: contract.endsAt, completed: false },
+  ];
 
   return (
     <>
-      {/* Top Emergency Banner matching design */}
-      <EmergencyBanner viewHref="/admin/emergency/1" />
 
-      <Container className="space-y-6 py-6 ">
-        {/* Breadcrumb Header matching Pure Pool Backoffice-1.png */}
+      <Container className="space-y-6 py-6">
         <div className="flex items-center gap-2 text-sm">
-          <button
-            type="button"
-            onClick={() => navigate('/admin/contracts')}
-            className="text-[#1668D6] hover:underline font-medium cursor-pointer"
-          >
+          <button type="button" onClick={() => navigate('/admin/contracts')} className="text-[#1668D6] hover:underline font-medium cursor-pointer">
             ← Contracts
           </button>
           <span className="text-[#9A9CA3]">/</span>
-          <span className="text-[#6B6D75]">{contract.customer}</span>
+          <span className="text-[#6B6D75]">{nameOf(contract.customerId)}</span>
         </div>
 
-        {/* 2-Column Grid Layout matching Pure Pool Backoffice-1.png */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Left Column (Span 2) */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Card 1: Contract Summary */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
               <div className="flex items-start justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-[#1A1A1E]">
-                    {contract.customer}
-                  </h2>
+                  <h2 className="text-xl font-bold text-[#1A1A1E]">{nameOf(contract.customerId)}</h2>
                   <p className="text-sm text-[#6B6D75] mt-1">
-                    {contract.poolName} · {contract.plan} plan
+                    {nameOf(contract.poolId)} · {plan?.name || '—'} plan
                   </p>
                 </div>
-                <div>
-                  {contract.status === 'Ending soon' ? (
-                    <Tag className="bg-[#FEF6EE] text-[#B54708] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                      Ending soon
-                    </Tag>
-                  ) : contract.status === 'Expired' ? (
-                    <Tag className="bg-[#FDECEC] text-[#D6493C] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                      Expired
-                    </Tag>
+                <div className="flex items-center gap-2">
+                  {contract.displayStatus === 'ENDING_SOON' ? (
+                    <Tag className="bg-[#FEF6EE] text-[#B54708] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">Ending soon</Tag>
+                  ) : ['EXPIRED', 'CANCELLED'].includes(contract.status) ? (
+                    <Tag className="bg-[#FDECEC] text-[#D6493C] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">{contract.status}</Tag>
+                  ) : contract.status === 'ACTIVE' ? (
+                    <Tag className="bg-[#EDFDF5] text-[#027A48] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">Active</Tag>
                   ) : (
-                    <Tag className="bg-[#EDFDF5] text-[#027A48] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-                      Active
-                    </Tag>
+                    <Tag className="bg-[#F2F4F7] text-[#344054] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">{contract.status}</Tag>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setEditOpen(true)}
+                    className="text-[#9A9CA3] hover:text-[#1668D6] p-1.5 rounded-md hover:bg-gray-100 transition-colors cursor-pointer"
+                    title="Edit contract"
+                  >
+                    <Pencil className="size-4" />
+                  </button>
                 </div>
               </div>
 
@@ -127,111 +116,112 @@ export default function ContractDetailView() {
                 <div>
                   <p className="text-xs text-[#6B6D75]">Start</p>
                   <p className="text-base font-semibold text-[#1A1A1E] mt-1">
-                    {contract.start}
+                    {contract.startsAt ? new Date(contract.startsAt).toLocaleDateString() : '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-[#6B6D75]">End</p>
                   <p className="text-base font-semibold text-[#1A1A1E] mt-1">
-                    {contract.end}
+                    {contract.endsAt ? new Date(contract.endsAt).toLocaleDateString() : '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-[#6B6D75]">Value</p>
-                  <p className="text-base font-semibold text-[#1A1A1E] mt-1">
-                    {contract.value}
-                  </p>
+                  <p className="text-base font-semibold text-[#1A1A1E] mt-1">€{contract.lockedPrice.toLocaleString()}/year</p>
                 </div>
                 <div>
                   <p className="text-xs text-[#6B6D75]">Visits/year</p>
-                  <p className="text-base font-semibold text-[#1A1A1E] mt-1">
-                    {contract.visitsPerYear}
-                  </p>
+                  <p className="text-base font-semibold text-[#1A1A1E] mt-1">{contract.visitsIncluded ?? plan?.visitsPerYear ?? '—'}</p>
                 </div>
               </div>
             </div>
 
-            {/* Card 2: What's included */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
               <div>
-                <h3 className="text-base font-semibold text-[#1A1A1E]">
-                  What's included
-                </h3>
-                <p className="text-xs text-[#6B6D75] mt-0.5">
-                  {contract.plan} plan
-                </p>
+                <h3 className="text-base font-semibold text-[#1A1A1E]">What's included</h3>
+                <p className="text-xs text-[#6B6D75] mt-0.5">{plan?.name || '—'} plan</p>
               </div>
 
               <div className="border-t border-[#E8E8E4] my-5" />
 
-              <div className="space-y-4">
-                {contract.includedItems.map((item, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <Check className="size-4 text-[#12B76A] shrink-0" />
-                    <span className="text-sm text-[#1A1A1E]">{item}</span>
-                  </div>
-                ))}
-              </div>
+              {plan?.inclusions?.length ? (
+                <div className="space-y-4">
+                  {plan.inclusions.map((item, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <Check className="size-4 text-[#12B76A] shrink-0" />
+                      <span className="text-sm text-[#1A1A1E]">{item}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[#6B6D75]">No inclusions recorded for this plan.</p>
+              )}
             </div>
+
+            {contract.notes && (
+              <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
+                <h3 className="text-base font-semibold text-[#1A1A1E] mb-3">Internal notes</h3>
+                <p className="text-sm text-[#6B6D75] leading-relaxed">{contract.notes}</p>
+              </div>
+            )}
           </div>
 
-          {/* Right Column (Span 1) */}
           <div className="space-y-6">
-            {/* Card 3: Signature status */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
-              <h3 className="text-base font-semibold text-[#1A1A1E]">
-                Signature status
-              </h3>
+              <h3 className="text-base font-semibold text-[#1A1A1E]">Signature status</h3>
 
               <div className="mt-4">
-                <div className="flex items-center gap-2 text-[#027A48] font-semibold text-sm">
-                  <Check className="size-4 text-[#027A48]" />
-                  <span>{contract.signature.status}</span>
-                </div>
-                <p className="text-sm text-[#1A1A1E] mt-3 font-normal">
-                  {contract.signature.signedBy}
-                </p>
-                <p className="text-xs text-[#6B6D75] mt-1">
-                  On {contract.signature.signedDate}
-                </p>
+                {contract.signedAt ? (
+                  <>
+                    <div className="flex items-center gap-2 text-[#027A48] font-semibold text-sm">
+                      <Check className="size-4 text-[#027A48]" />
+                      <span>Signed</span>
+                    </div>
+                    <p className="text-sm text-[#1A1A1E] mt-3 font-normal">
+                      {contract.signerName}
+                      {contract.signerTitle ? ` (${contract.signerTitle})` : ''}
+                    </p>
+                    <p className="text-xs text-[#6B6D75] mt-1">On {new Date(contract.signedAt).toLocaleDateString()}</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-[#B54708] font-medium">Awaiting signature{contract.expectedSignerName ? ` from ${contract.expectedSignerName}` : ''}</p>
+                )}
               </div>
             </div>
 
-            {/* Card 4: Key dates */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
-              <h3 className="text-base font-semibold text-[#1A1A1E]">
-                Key dates
-              </h3>
+              <h3 className="text-base font-semibold text-[#1A1A1E]">Key dates</h3>
 
               <div className="mt-5 space-y-5">
-                {contract.keyDates.map((item, index) => (
+                {keyDates.map((item, index) => (
                   <div key={index} className="flex items-start gap-3">
-                    <div
-                      className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${item.status === 'completed'
-                        ? 'bg-[#12B76A]'
-                        : 'bg-[#D0D5DD]'
-                        }`}
-                    />
+                    <div className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${item.completed ? 'bg-[#12B76A]' : 'bg-[#D0D5DD]'}`} />
                     <div>
-                      <p className="text-sm font-medium text-[#1A1A1E]">
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-[#6B6D75] mt-0.5">
-                        {item.date}
-                      </p>
+                      <p className="text-sm font-medium text-[#1A1A1E]">{item.label}</p>
+                      <p className="text-xs text-[#6B6D75] mt-0.5">{item.date ? new Date(item.date).toLocaleDateString() : '—'}</p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-[#E8E8E4] my-4" />
-
-              <p className="text-xs text-[#6B6D75]">
-                {contract.remainingDaysText}
-              </p>
+              {contract.daysLeft != null && (
+                <>
+                  <div className="border-t border-[#E8E8E4] my-4" />
+                  <p className="text-xs text-[#6B6D75]">{contract.daysLeft} days remaining</p>
+                </>
+              )}
             </div>
 
-            {/* Action: Download PDF */}
+            {canRenew && (
+              <Button
+                type="button"
+                onClick={() => setRenewalFor(contract)}
+                className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white font-medium py-3 h-auto rounded-xl shadow-none cursor-pointer text-sm"
+              >
+                Create renewal
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="outline"
@@ -243,7 +233,9 @@ export default function ContractDetailView() {
           </div>
         </div>
       </Container>
+
+      <EditContractModal open={editOpen} onClose={() => setEditOpen(false)} contract={contract} />
+      <CreateRenewalModal contract={renewalFor} onClose={() => setRenewalFor(null)} />
     </>
   );
 }
-

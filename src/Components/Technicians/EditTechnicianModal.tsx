@@ -1,21 +1,11 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import {
-  ReuseableForm,
-  FormInput,
-  FormSelect,
-  SelectItem,
-} from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
-import { ITechnicianDetail } from '@/types';
-import { TECHNICIAN_AREAS } from './data';
-
-// TODO: wire to useUpdateTechnicianMutation once the endpoint exists.
-/*
+import { ITechnicianProfile } from '@/types';
 import { useUpdateTechnicianMutation } from '@/redux/features/technicians/techniciansApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 export interface EditTechnicianFormValues {
   name: string;
@@ -29,73 +19,48 @@ export interface EditTechnicianFormValues {
 interface EditTechnicianModalProps {
   open: boolean;
   onClose: () => void;
-  technician: ITechnicianDetail;
-  onSaved?: (updated: Partial<ITechnicianDetail>) => void;
+  technician: ITechnicianProfile;
 }
 
-export default function EditTechnicianModal({
-  open,
-  onClose,
-  technician,
-  onSaved,
-}: EditTechnicianModalProps) {
-  // TODO: wire to useUpdateTechnicianMutation once the endpoint exists.
-  /*
+export default function EditTechnicianModal({ open, onClose, technician }: EditTechnicianModalProps) {
   const [updateTechnician, { isLoading }] = useUpdateTechnicianMutation();
-  */
-  const isLoading = false;
 
-  const form = useForm<EditTechnicianFormValues>({
-    defaultValues: {
-      name: technician.name || '',
-      email: technician.email || '',
-      phone: technician.phone || '',
-      speciality: technician.speciality || '',
-      employeeNumber: technician.employeeNumber || '',
-      area: technician.area || 'Madrid Norte',
-    },
+  const defaults = (t: ITechnicianProfile): EditTechnicianFormValues => ({
+    name: t.userId?.name || '',
+    email: t.userId?.email || '',
+    phone: t.userId?.phone || '',
+    speciality: t.specialties?.join(', ') || '',
+    employeeNumber: t.employeeCode || '',
+    area: t.area || '',
   });
 
+  const form = useForm<EditTechnicianFormValues>({ defaultValues: defaults(technician) });
   const { control, reset } = form;
 
   useEffect(() => {
-    if (technician && open) {
-      reset({
-        name: technician.name,
-        email: technician.email,
-        phone: technician.phone,
-        speciality: technician.speciality,
-        employeeNumber: technician.employeeNumber,
-        area: technician.area,
-      });
-    }
+    if (technician && open) reset(defaults(technician));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [technician, open, reset]);
 
   const handleSubmit = async (values: EditTechnicianFormValues) => {
-    // TODO: wire to useUpdateTechnicianMutation once the endpoint exists.
-    /*
-    const payload: IUpdateTechnicianPayload = {
-      name: values.name,
-      email: values.email,
-      phone: values.phone,
-      speciality: values.speciality,
-      employeeNumber: values.employeeNumber,
-      area: values.area,
-    };
-
     const res = await tryCatchWrapper(
       updateTechnician,
-      { id: technician.id, body: payload },
+      {
+        params: { id: technician._id },
+        body: {
+          name: values.name.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim() || undefined,
+          specialties: values.speciality
+            ? values.speciality.split(',').map((s) => s.trim()).filter(Boolean)
+            : undefined,
+          employeeCode: values.employeeNumber.trim() || undefined,
+          area: values.area.trim() || undefined,
+        },
+      },
       { toastLoadingMessage: 'Saving changes...', toastSuccessMessage: 'Technician updated successfully' }
     );
-    if (res?.success) {
-      onSaved?.(payload);
-      onClose();
-    }
-    */
-
-    onSaved?.(values);
-    onClose();
+    if (res?.success) onClose();
   };
 
   return (
@@ -103,15 +68,11 @@ export default function EditTechnicianModal({
       open={open}
       onOpenChange={(isOpen) => !isOpen && onClose()}
       title="Edit details"
-      description={technician.name}
+      description={technician.userId?.name}
       maxWidth="sm:max-w-[480px]"
     >
       <div className="space-y-4">
-        <ReuseableForm<EditTechnicianFormValues>
-          form={form}
-          onSubmit={handleSubmit}
-          className="space-y-4 pt-1"
-        >
+        <ReuseableForm<EditTechnicianFormValues> form={form} onSubmit={handleSubmit} className="space-y-4 pt-1">
           <FormInput
             control={control}
             name="name"
@@ -153,19 +114,13 @@ export default function EditTechnicianModal({
             inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
           />
 
-          <FormSelect
+          <FormInput
             control={control}
             name="area"
             label="Area"
-            placeholder="Select area"
-            triggerClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
-          >
-            {TECHNICIAN_AREAS.map((area) => (
-              <SelectItem key={area} value={area} className="text-xs">
-                {area}
-              </SelectItem>
-            ))}
-          </FormSelect>
+            placeholder="e.g. Madrid Norte"
+            inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
+          />
 
           <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#F0F0F2]">
             <Button

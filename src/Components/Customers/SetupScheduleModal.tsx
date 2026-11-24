@@ -1,239 +1,115 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import { ReuseableForm, FormSelect, SelectItem } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormSelect, SelectItem, FormTimePicker } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
-import { ICustomerDetail } from '@/types';
-import { AVAILABLE_TECHNICIANS } from './data';
-import { cn } from '@/lib/utils';
-import { Search } from 'lucide-react';
-
-// TODO: wire to useSetupCustomerScheduleMutation once the endpoint exists:
-/*
-import { useSetupCustomerScheduleMutation } from '@/redux/features/customers/customersApi';
+import { ICustomerDetail, TScheduleFrequency } from '@/types';
+import { WEEKDAY_NAMES } from '@/Components/Schedule/visitHelpers';
+import { useGetTechniciansQuery } from '@/redux/features/technicians/techniciansApi';
+import { useGetSchedulesQuery, useCreateScheduleMutation } from '@/redux/features/visits/visitsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 interface Props {
-  customer: ICustomerDetail;
+  detail: ICustomerDetail;
   open: boolean;
   onClose: () => void;
-  onScheduleSaved?: (schedule: any) => void;
 }
 
-const scheduleSchema = z.object({
-  poolId: z.string().min(1, 'Please select a pool'),
-  frequency: z.enum(['Every week', 'Every two weeks']),
-  dayOfWeek: z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']),
-  time: z.string().min(1, 'Please select a time'),
-  technicianId: z.string().min(1, 'Please select a technician'),
-});
+interface FormValues {
+  poolId: string;
+  frequency: TScheduleFrequency;
+  weekDay: string;
+  startTime: Date;
+  technicianId: string;
+}
 
-type ScheduleFormValues = z.infer<typeof scheduleSchema>;
+export default function SetUpScheduleModal({ detail, open, onClose }: Props) {
+  const { data: techData } = useGetTechniciansQuery(undefined, { skip: !open });
+  const technicians = techData?.data ?? [];
+  const [createSchedule, { isLoading }] = useCreateScheduleMutation();
 
-const DAYS: Array<'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri'> = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-const TIME_OPTIONS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-
-export default function SetupScheduleModal({ customer, open, onClose, onScheduleSaved }: Props) {
-  const [techSearch, setTechSearch] = useState('');
-
-  // TODO: wire to useSetupCustomerScheduleMutation once the endpoint exists:
-  /*
-  const [setupSchedule] = useSetupCustomerScheduleMutation();
-  */
-
-  const defaultPool = customer.pools[0]?.id || 'pool-1';
-
-  const form = useForm<ScheduleFormValues>({
-    resolver: zodResolver(scheduleSchema),
-    defaultValues: {
-      poolId: defaultPool,
-      frequency: 'Every week',
-      dayOfWeek: 'Wed',
-      time: '09:00',
-      technicianId: 'tech-1',
-    },
+  const form = useForm<FormValues>({
+    defaultValues: { poolId: detail.pools[0]?._id || '', frequency: 'WEEKLY', weekDay: '1', startTime: (() => { const d = new Date(); d.setHours(9, 0, 0, 0); return d; })(), technicianId: '' },
   });
+  const { control, watch } = form;
+  const poolId = watch('poolId');
 
-  const selectedPool = form.watch('poolId');
-  const selectedFreq = form.watch('frequency');
-  const selectedDay = form.watch('dayOfWeek');
-  const selectedTech = form.watch('technicianId');
+  const { data: existingData } = useGetSchedulesQuery({ poolId, active: true }, { skip: !poolId || !open });
+  const hasActiveSchedule = (existingData?.data?.length ?? 0) > 0;
 
-  const filteredTechs = AVAILABLE_TECHNICIANS.filter((t) =>
-    t.name.toLowerCase().includes(techSearch.toLowerCase()) ||
-    t.location.toLowerCase().includes(techSearch.toLowerCase())
-  );
-
-  const onSubmit = async (values: ScheduleFormValues) => {
-    // TODO: wire to useSetupCustomerScheduleMutation once the endpoint exists:
-    /*
-    const res = await tryCatchWrapper(
-      setupSchedule,
-      { customerId: customer.id, ...values },
-      {
-        toastLoadingMessage: 'Saving schedule...',
-        toastSuccessMessage: 'Schedule saved successfully',
-      }
-    );
-    if (res?.success) {
-      onClose();
-    }
-    */
-    if (onScheduleSaved) {
-      onScheduleSaved(values);
-    }
+  const handleClose = () => {
+    form.reset();
     onClose();
   };
 
+  const handleSubmit = async (values: FormValues) => {
+    const startTime = `${String(values.startTime.getHours()).padStart(2, '0')}:${String(values.startTime.getMinutes()).padStart(2, '0')}`;
+    const res = await tryCatchWrapper(
+      createSchedule,
+      {
+        body: {
+          poolId: values.poolId,
+          frequency: values.frequency,
+          weekDay: Number(values.weekDay),
+          startTime,
+          technicianId: values.technicianId || undefined,
+          replace: hasActiveSchedule || undefined,
+        },
+      },
+      { toastLoadingMessage: 'Setting up schedule...', toastSuccessMessage: 'Schedule set up — visits generated for the next 35 days' }
+    );
+    if (res?.success) handleClose();
+  };
+
   return (
-    <ReusableModal
-      open={open}
-      onOpenChange={(isOpen) => !isOpen && onClose()}
-      title={`Set up ${customer.name}'s regular visits`}
-      maxWidth="sm:max-w-[540px]"
-    >
-      <ReuseableForm form={form} onSubmit={onSubmit} className="space-y-3.5">
-        {/* Pool Selection */}
-        <div>
-          <label className="block text-xs font-medium text-[#6B6D75] mb-1.5">Pool</label>
-          <div className="space-y-1.5">
-            {customer.pools.map((p) => {
-              const isSelected = selectedPool === p.id;
-              return (
-                <div
-                  key={p.id}
-                  onClick={() => form.setValue('poolId', p.id, { shouldValidate: true })}
-                  className={cn(
-                    'p-2.5 rounded-lg border text-left cursor-pointer transition-all',
-                    isSelected
-                      ? 'border-[#1668D6] bg-[#F0F5FD]/40 shadow-xs'
-                      : 'border-[#E2E4E9] bg-white hover:border-gray-300'
-                  )}
-                >
-                  <div className="text-xs font-semibold text-[#1A1A1E]">{p.name}</div>
-                  <div className="text-[11px] text-[#6B6D75] mt-0.5">{p.address}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+    <ReusableModal open={open} onOpenChange={(v) => !v && handleClose()} title="Set up schedule" description="Create a recurring maintenance visit pattern for this pool" maxWidth="sm:max-w-[520px]">
+      <ReuseableForm form={form} onSubmit={handleSubmit} className="space-y-4">
+        <FormSelect control={control} name="poolId" label="Pool" placeholder="Select a pool">
+          {detail.pools.map((p) => (
+            <SelectItem key={p._id} value={p._id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </FormSelect>
 
-        {/* How often? */}
-        <div>
-          <label className="block text-xs font-medium text-[#6B6D75] mb-1.5">How often?</label>
-          <div className="grid grid-cols-2 gap-2">
-            {(['Every week', 'Every two weeks'] as const).map((freq) => {
-              const isSelected = selectedFreq === freq;
-              return (
-                <button
-                  type="button"
-                  key={freq}
-                  onClick={() => form.setValue('frequency', freq, { shouldValidate: true })}
-                  className={cn(
-                    'py-2 px-3 text-xs font-medium rounded-lg border transition-all cursor-pointer text-center',
-                    isSelected
-                      ? 'border-[#1668D6] text-[#1668D6] bg-[#F0F5FD]'
-                      : 'border-[#E2E4E9] text-[#1A1A1E] bg-white hover:bg-gray-50'
-                  )}
-                >
-                  {freq}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {hasActiveSchedule && (
+          <p className="text-xs text-[#B54708] bg-[#FFF4E5] rounded-lg px-3 py-2">
+            This pool already has an active schedule — saving will replace it and regenerate upcoming visits.
+          </p>
+        )}
 
-        {/* Which day? */}
-        <div>
-          <label className="block text-xs font-medium text-[#6B6D75] mb-1.5">Which day?</label>
-          <div className="grid grid-cols-5 gap-1.5">
-            {DAYS.map((day) => {
-              const isSelected = selectedDay === day;
-              return (
-                <button
-                  type="button"
-                  key={day}
-                  onClick={() => form.setValue('dayOfWeek', day, { shouldValidate: true })}
-                  className={cn(
-                    'py-1.5 px-1 text-xs font-medium rounded-lg border transition-all cursor-pointer text-center truncate min-w-0',
-                    isSelected
-                      ? 'border-[#1668D6] text-[#1668D6] bg-[#F0F5FD]'
-                      : 'border-[#E2E4E9] text-[#1A1A1E] bg-white hover:bg-gray-50'
-                  )}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormSelect control={control} name="frequency" label="Frequency" placeholder="Select frequency">
+            <SelectItem value="WEEKLY">Weekly</SelectItem>
+            <SelectItem value="FORTNIGHTLY">Fortnightly</SelectItem>
+          </FormSelect>
 
-        {/* What time? */}
-        <div>
-          <label className="block text-xs font-medium text-[#6B6D75] mb-1.5">What time?</label>
-          <FormSelect control={form.control} name="time" placeholder="Select time">
-            {TIME_OPTIONS.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
+          <FormSelect control={control} name="weekDay" label="Day of week" placeholder="Select day">
+            {WEEKDAY_NAMES.map((name, i) => (
+              <SelectItem key={i} value={String(i)}>
+                {name}
               </SelectItem>
             ))}
           </FormSelect>
         </div>
 
-        {/* Who goes? */}
-        <div>
-          <label className="block text-xs font-medium text-[#6B6D75] mb-1.5">Who goes?</label>
-          <div className="relative mb-2">
-            <Search className="absolute left-3 top-2.5 size-4 text-[#8C8E96]" />
-            <input
-              type="text"
-              value={techSearch}
-              onChange={(e) => setTechSearch(e.target.value)}
-              placeholder="Search technicians..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs border border-[#E2E4E9] rounded-lg focus:outline-none focus:border-[#1668D6] bg-white"
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormTimePicker control={control} name="startTime" label="Start time" formatString="HH:mm" timeFormat="24-hour" />
 
-          <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-            {filteredTechs.map((tech) => {
-              const isSelected = selectedTech === tech.id;
-              return (
-                <div
-                  key={tech.id}
-                  onClick={() => form.setValue('technicianId', tech.id, { shouldValidate: true })}
-                  className={cn(
-                    'p-2 rounded-lg border text-left cursor-pointer transition-all',
-                    isSelected
-                      ? 'border-[#1668D6] bg-[#F0F5FD]/40'
-                      : 'border-[#E2E4E9] bg-white hover:border-gray-300'
-                  )}
-                >
-                  <div className="text-xs font-semibold text-[#1A1A1E]">{tech.name}</div>
-                  <div className="text-[11px] text-[#6B6D75] mt-0.5">{tech.location}</div>
-                </div>
-              );
-            })}
-          </div>
+          <FormSelect control={control} name="technicianId" label="Technician (optional)" placeholder="Auto-assign later">
+            {technicians.map((t) => (
+              <SelectItem key={t._id} value={t.userId?._id || ''}>
+                {t.userId?.name}
+              </SelectItem>
+            ))}
+          </FormSelect>
         </div>
 
-        {/* Modal Actions */}
-        <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#E2E4E9]">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-            className="w-full sm:w-auto text-xs text-[#6B6D75] hover:text-[#1A1A1E] px-4 py-2 h-auto"
-          >
+        <div className="flex justify-end gap-3 pt-4 border-t border-[#E8E8E4]">
+          <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            className="w-full sm:w-auto bg-[#1668D6] hover:bg-[#1254AD] text-white text-xs px-5 py-2 h-auto rounded-lg shadow-xs cursor-pointer"
-          >
-            Save schedule
+          <Button type="submit" disabled={isLoading || !poolId} className="bg-[#1668D6] hover:bg-[#1255B0] text-white">
+            {isLoading ? 'Saving...' : 'Set up schedule'}
           </Button>
         </div>
       </ReuseableForm>

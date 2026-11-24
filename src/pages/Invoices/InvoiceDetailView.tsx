@@ -1,52 +1,60 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import Container from '@/Components/ui/CustomUi/Container';
 import { Button } from '@/Components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-import { getInvoiceById, DUMMY_INVOICES } from '@/Components/Invoices/data';
-import { IInvoiceItem, IPaymentHistoryItem } from '@/types';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-
-// TODO: wire to RTK Query hooks once the endpoints exist:
-/*
 import {
   useGetInvoiceByIdQuery,
-  useMarkInvoiceAsPaidMutation,
+  useIssueInvoiceMutation,
   useSendInvoiceReminderMutation,
+  useVoidInvoiceMutation,
+  useRecordManualPaymentMutation,
 } from '@/redux/features/invoices/invoicesApi';
+import { downloadPdf } from '@/utils/apiFiles';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
+import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
+import { IInvoice } from '@/types';
+
+const nameOf = (v: { name: string } | string | null) => (v && typeof v === 'object' ? v.name : v || '—');
+const money = (n: number, currency = 'EUR') =>
+  new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(n || 0);
+
+const STATUS_STYLE: Record<string, string> = {
+  OVERDUE: 'bg-[#FDECEC] text-[#D6493C]',
+  WAITING: 'bg-[#FEF6EE] text-[#B54708]',
+  PAID: 'bg-[#EDFDF5] text-[#027A48]',
+  DRAFT: 'bg-[#F2F4F7] text-[#344054]',
+  VOID: 'bg-[#F2F4F7] text-[#6B6D75]',
+};
+
+const EVENT_LABEL: Record<string, string> = {
+  ISSUED: 'Invoice sent',
+  VIEWED: 'Viewed by customer',
+  REMINDER_SENT: 'Reminder sent',
+  PAID: 'Payment received',
+  VOIDED: 'Voided',
+};
 
 export default function InvoiceDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [voidOpen, setVoidOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
-  // TODO: wire to useGetInvoiceByIdQuery once the endpoint exists:
-  /*
-  const { data, isFetching } = useGetInvoiceByIdQuery(id as string, {
+  const { data, isFetching, isError, error } = useGetInvoiceByIdQuery(id as string, {
     skip: !id,
     refetchOnMountOrArgChange: true,
   });
-  const [markInvoiceAsPaid] = useMarkInvoiceAsPaidMutation();
-  const [sendInvoiceReminder] = useSendInvoiceReminderMutation();
-  const invoiceData = data?.data;
-  */
+  const invoice = data?.data;
 
-  const isFetching = false;
-
-  // Find invoice in dummy data matching id, or default to first invoice (INV-2026-340)
-  const initialInvoice: IInvoiceItem =
-    (id ? getInvoiceById(id) : null) || DUMMY_INVOICES[0];
-
-  // Local interactive states for design-only preview
-  const [invoice, setInvoice] = useState<IInvoiceItem>(initialInvoice);
-  const isInitiallyPaid = initialInvoice.status === 'Paid';
-  const [isMarkedAsPaid, setIsMarkedAsPaid] = useState(isInitiallyPaid);
-  const [isReminderSent, setIsReminderSent] = useState(false);
+  const [issueInvoice, { isLoading: isIssuing }] = useIssueInvoiceMutation();
+  const [sendReminder, { isLoading: isReminding }] = useSendInvoiceReminderMutation();
+  const [voidInvoice, { isLoading: isVoiding }] = useVoidInvoiceMutation();
+  const [recordManualPayment, { isLoading: isMarkingPaid }] = useRecordManualPaymentMutation();
 
   if (isFetching) {
     return (
@@ -56,17 +64,14 @@ export default function InvoiceDetailView() {
     );
   }
 
-  if (!invoice) {
+  if (isError || !invoice) {
     return (
       <div className="space-y-6">
-        <EmergencyBanner viewHref="/admin/emergency/1" />
         <Container className="py-20 text-center">
-          <p className="text-[#6B6D75] text-base mb-4">Invoice not found.</p>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/invoices')}
-            className="text-[#1668D6] font-medium hover:underline cursor-pointer"
-          >
+          <p className="text-[#6B6D75] text-base mb-4">
+            {(error as { data?: { error?: { message?: string } } })?.data?.error?.message || 'Invoice not found.'}
+          </p>
+          <button type="button" onClick={() => navigate('/admin/invoices')} className="text-[#1668D6] font-medium hover:underline cursor-pointer">
             ← Back to Invoices
           </button>
         </Container>
@@ -74,164 +79,102 @@ export default function InvoiceDetailView() {
     );
   }
 
-  const handleMarkAsPaid = async () => {
-    // TODO: wire to useMarkInvoiceAsPaidMutation once the endpoint exists:
-    /*
-    const res = await tryCatchWrapper(
-      markInvoiceAsPaid,
-      { params: { id: invoice.id } },
-      { toastLoadingMessage: 'Marking invoice as paid...' }
+  const handleIssue = async () => {
+    await tryCatchWrapper(
+      issueInvoice,
+      { params: { id: invoice._id } },
+      { toastLoadingMessage: 'Sending invoice...', toastSuccessMessage: 'Invoice sent to the customer' }
     );
-    if (res?.success) {
-      setIsMarkedAsPaid(true);
-    }
-    */
+  };
 
-    setIsMarkedAsPaid(true);
-    setInvoice((prev) => {
-      const newHistoryItem: IPaymentHistoryItem = {
-        id: `ph-${Date.now()}`,
-        title: 'Payment received',
-        date: new Date().toLocaleDateString('en-GB'),
-        actor: 'Bank transfer',
-        type: 'payment_received',
-      };
-      return {
-        ...prev,
-        paymentHistory: [...(prev.paymentHistory || []), newHistoryItem],
-      };
-    });
-    toast.success('Invoice marked as paid');
+  const handleMarkAsPaid = async () => {
+    await tryCatchWrapper(
+      recordManualPayment,
+      { params: { id: invoice._id } },
+      { toastLoadingMessage: 'Recording payment...', toastSuccessMessage: 'Invoice marked as paid' }
+    );
   };
 
   const handleSendReminder = async () => {
-    // TODO: wire to useSendInvoiceReminderMutation once the endpoint exists:
-    /*
-    const res = await tryCatchWrapper(
-      sendInvoiceReminder,
-      { body: { id: invoice.id } },
-      { toastLoadingMessage: 'Sending reminder...' }
+    await tryCatchWrapper(
+      sendReminder,
+      { params: { id: invoice._id } },
+      { toastLoadingMessage: 'Sending reminder...', toastSuccessMessage: 'Payment reminder sent to customer' }
     );
-    if (res?.success) {
-      setIsReminderSent(true);
-      setInvoice((prev) => {
-        const newHistoryItem: IPaymentHistoryItem = {
-          id: `ph-${Date.now()}`,
-          title: 'Reminder sent',
-          date: new Date().toLocaleDateString('en-GB'),
-          actor: 'Office',
-          type: 'reminder',
-        };
-        return {
-          ...prev,
-          paymentHistory: [...(prev.paymentHistory || []), newHistoryItem],
-        };
-      });
+  };
+
+  const handleVoid = async (_record: IInvoice, reason?: string) => {
+    const res = await tryCatchWrapper(
+      voidInvoice,
+      { params: { id: invoice._id }, body: { reason } },
+      { toastLoadingMessage: 'Voiding invoice...', toastSuccessMessage: 'Invoice voided' }
+    );
+    if (res?.success) setVoidOpen(false);
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await downloadPdf(`/invoices/${invoice._id}/pdf`, { fileName: `${invoice.number}.pdf` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not download the PDF');
+    } finally {
+      setDownloading(false);
     }
-    */
-
-    setIsReminderSent(true);
-    setInvoice((prev) => {
-      const newHistoryItem: IPaymentHistoryItem = {
-        id: `ph-${Date.now()}`,
-        title: 'Reminder sent',
-        date: new Date().toLocaleDateString('en-GB'),
-        actor: 'Office',
-        type: 'reminder',
-      };
-      return {
-        ...prev,
-        paymentHistory: [...(prev.paymentHistory || []), newHistoryItem],
-      };
-    });
-    toast.success('Payment reminder sent to customer');
   };
 
-  const handleDownloadPdf = () => {
-    toast.info(`Downloading PDF for invoice ${invoice.invoiceNumber}...`);
-  };
-
-  const lineItems = invoice.lineItems || [];
-  const paymentHistory = invoice.paymentHistory || [];
+  const canIssue = invoice.status === 'DRAFT';
+  const canAct = invoice.status === 'ISSUED';
+  const canVoid = invoice.status === 'DRAFT' || invoice.status === 'ISSUED';
 
   return (
     <div className="space-y-6">
-      {/* Top Emergency Banner */}
-      <EmergencyBanner viewHref="/admin/emergency/1" />
 
       <Container className="py-8 space-y-6">
-        {/* Breadcrumb Navigation matching Pure Pool Backoffice-1.png */}
         <div className="flex items-center gap-2 text-sm text-[#6B6D75]">
-          <button
-            type="button"
-            onClick={() => navigate('/admin/invoices')}
-            className="hover:text-[#1668D6] transition-colors flex items-center gap-1 cursor-pointer font-medium text-[#1668D6]"
-          >
+          <button type="button" onClick={() => navigate('/admin/invoices')} className="hover:text-[#1668D6] transition-colors flex items-center gap-1 cursor-pointer font-medium text-[#1668D6]">
             <ArrowLeft className="size-4" /> Invoices
           </button>
           <span className="text-[#9A9CA3]">/</span>
-          <span className="text-[#1A1A1E] font-medium">{invoice.invoiceNumber}</span>
+          <span className="text-[#1A1A1E] font-medium">{invoice.number}</span>
         </div>
 
-        {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Left Column: Invoice Details & Line Items (2/3 width) */}
           <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs space-y-6">
-            {/* Header: Title + Status Badge + Subtitle */}
             <div>
               <div className="flex items-center justify-between gap-4">
-                <h1 className="text-2xl font-bold text-[#1A1A1E] tracking-tight">
-                  {invoice.invoiceNumber}
-                </h1>
-                {invoice.status === 'Overdue' && (
-                  <Tag className="bg-[#FDECEC] text-[#D6493C] font-medium text-xs rounded-full px-3 py-1 border-0">
-                    Overdue
-                  </Tag>
-                )}
-                {invoice.status === 'Waiting' && (
-                  <Tag className="bg-[#FEF6EE] text-[#B54708] font-medium text-xs rounded-full px-3 py-1 border-0">
-                    Waiting
-                  </Tag>
-                )}
-                {invoice.status === 'Paid' && (
-                  <Tag className="bg-[#EDFDF5] text-[#027A48] font-medium text-xs rounded-full px-3 py-1 border-0">
-                    Paid
-                  </Tag>
-                )}
+                <h1 className="text-2xl font-bold text-[#1A1A1E] tracking-tight">{invoice.number}</h1>
+                <Tag className={cn('font-medium text-xs rounded-full px-3 py-1 border-0', STATUS_STYLE[invoice.displayStatus] || STATUS_STYLE.DRAFT)}>
+                  {invoice.displayStatus}
+                </Tag>
               </div>
               <p className="text-sm text-[#6B6D75] mt-1">
-                {invoice.customer} · {invoice.whatFor}
+                {nameOf(invoice.customerId)} · {invoice.whatFor.replace('_', ' ')}
+                {invoice.poolId ? ` · ${nameOf(invoice.poolId)}` : ''}
               </p>
             </div>
 
-            {/* 4 Key Metrics Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-t border-b border-[#E8E8E4]">
               <div>
                 <p className="text-xs font-normal text-[#6B6D75]">Sent</p>
-                <p className="text-base font-bold text-[#1A1A1E] mt-1">{invoice.sentDate}</p>
+                <p className="text-base font-bold text-[#1A1A1E] mt-1">{invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString() : '—'}</p>
               </div>
               <div>
                 <p className="text-xs font-normal text-[#6B6D75]">Due</p>
-                <p className="text-base font-bold text-[#1A1A1E] mt-1">{invoice.dueDate}</p>
+                <p className="text-base font-bold text-[#1A1A1E] mt-1">{invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString() : '—'}</p>
               </div>
               <div>
                 <p className="text-xs font-normal text-[#6B6D75]">Amount</p>
-                <p className="text-base font-bold text-[#1A1A1E] mt-1">{invoice.amount}</p>
+                <p className="text-base font-bold text-[#1A1A1E] mt-1">{money(invoice.total, invoice.currency)}</p>
               </div>
               <div>
                 <p className="text-xs font-normal text-[#6B6D75]">Days late</p>
-                <p
-                  className={cn(
-                    'text-base font-bold mt-1',
-                    invoice.status === 'Overdue' ? 'text-[#D6493C]' : 'text-[#1A1A1E]'
-                  )}
-                >
-                  {invoice.daysLate}
+                <p className={cn('text-base font-bold mt-1', invoice.displayStatus === 'OVERDUE' ? 'text-[#D6493C]' : 'text-[#1A1A1E]')}>
+                  {invoice.displayStatus === 'OVERDUE' ? invoice.daysLate : '—'}
                 </p>
               </div>
             </div>
 
-            {/* Line Items Table */}
             <div className="overflow-x-auto">
               <div className="min-w-[480px] sm:min-w-full">
                 <div className="grid grid-cols-12 text-xs font-semibold text-[#6B6D75] uppercase tracking-wider py-3 border-b border-[#E8E8E4]">
@@ -242,125 +185,148 @@ export default function InvoiceDetailView() {
                 </div>
 
                 <div className="divide-y divide-[#F2F2F0]">
-                  {lineItems.length > 0 ? (
-                    lineItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="grid grid-cols-12 text-sm py-4 items-center"
-                      >
+                  {invoice.lineItems.length > 0 ? (
+                    invoice.lineItems.map((item, i) => (
+                      <div key={i} className="grid grid-cols-12 text-sm py-4 items-center">
                         <div className="col-span-6 sm:col-span-6 font-normal text-[#1A1A1E]">
                           {item.description}
+                          {item.details && <div className="text-xs text-[#8C8E96] mt-0.5">{item.details}</div>}
                         </div>
-                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
-                          {item.quantity}
-                        </div>
-                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">
-                          {item.unitPrice}
-                        </div>
-                        <div className="col-span-2 sm:col-span-2 text-right font-semibold text-[#1A1A1E]">
-                          {item.total}
-                        </div>
+                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">{item.quantity}</div>
+                        <div className="col-span-2 sm:col-span-2 text-left text-[#6B6D75]">{money(item.unitPrice, invoice.currency)}</div>
+                        <div className="col-span-2 sm:col-span-2 text-right font-semibold text-[#1A1A1E]">{money(item.total, invoice.currency)}</div>
                       </div>
                     ))
                   ) : (
-                    <div className="py-6 text-center text-xs text-[#6B6D75]">
-                      No line items specified for this invoice.
-                    </div>
+                    <div className="py-6 text-center text-xs text-[#6B6D75]">No line items specified for this invoice.</div>
                   )}
+                </div>
+
+                <div className="flex flex-col items-end gap-1 pt-4 text-sm">
+                  <div className="flex gap-8 text-[#6B6D75]">
+                    <span>Subtotal</span>
+                    <span className="text-[#1A1A1E] font-medium w-24 text-right">{money(invoice.subtotal, invoice.currency)}</span>
+                  </div>
+                  <div className="flex gap-8 text-[#6B6D75]">
+                    <span>Tax</span>
+                    <span className="text-[#1A1A1E] font-medium w-24 text-right">{money(invoice.taxAmount, invoice.currency)}</span>
+                  </div>
+                  <div className="flex gap-8 text-[#1A1A1E] font-bold">
+                    <span>Total</span>
+                    <span className="w-24 text-right">{money(invoice.total, invoice.currency)}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Notes Section (if available) */}
             {invoice.notes && (
               <div className="pt-4 border-t border-[#E8E8E4]">
-                <p className="text-xs font-semibold text-[#6B6D75] uppercase tracking-wider mb-1">
-                  Notes
-                </p>
+                <p className="text-xs font-semibold text-[#6B6D75] uppercase tracking-wider mb-1">Notes</p>
                 <p className="text-xs text-[#1A1A1E] leading-relaxed">{invoice.notes}</p>
               </div>
             )}
           </div>
 
-          {/* Right Column: Payment History & Actions (1/3 width) */}
           <div className="lg:col-span-1 space-y-4">
-            {/* Payment History Card */}
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
               <h3 className="text-sm font-bold text-[#1A1A1E] mb-5">Payment history</h3>
 
               <div className="space-y-5">
-                {paymentHistory.map((item) => {
-                  const isPayment = item.type === 'payment_received';
-                  return (
-                    <div key={item.id} className="flex items-start gap-3">
-                      <span
-                        className={cn(
-                          'size-2 rounded-full mt-1.5 shrink-0',
-                          isPayment ? 'bg-[#12B76A]' : 'bg-[#D1D5DB]'
-                        )}
-                      />
+                {invoice.events.length === 0 ? (
+                  <p className="text-xs text-[#8C8E96] italic">No events recorded yet.</p>
+                ) : (
+                  invoice.events.map((ev, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <span className={cn('size-2 rounded-full mt-1.5 shrink-0', ev.type === 'PAID' ? 'bg-[#12B76A]' : ev.type === 'VOIDED' ? 'bg-[#D6493C]' : 'bg-[#D1D5DB]')} />
                       <div>
-                        <p className="text-sm font-normal text-[#1A1A1E] leading-tight">
-                          {item.title}
-                        </p>
+                        <p className="text-sm font-normal text-[#1A1A1E] leading-tight">{EVENT_LABEL[ev.type] || ev.type}</p>
                         <p className="text-xs text-[#6B6D75] mt-0.5">
-                          {item.date} · {item.actor}
+                          {new Date(ev.at).toLocaleDateString()}
+                          {ev.by && typeof ev.by === 'object' ? ` · ${ev.by.name}` : ''}
+                          {ev.note ? ` · ${ev.note}` : ''}
                         </p>
                       </div>
                     </div>
-                  );
-                })}
+                  ))
+                )}
               </div>
             </div>
 
-            {/* Action Buttons Stack matching designs */}
             <div className="space-y-2.5">
-              {!isInitiallyPaid && (
-                <>
-                  {isMarkedAsPaid ? (
-                    <div className="w-full py-2.5 px-4 rounded-xl bg-[#EDFDF5] text-[#027A48] text-sm font-medium text-center flex items-center justify-center cursor-default">
-                      Marked as paid
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      onClick={handleMarkAsPaid}
-                      className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white text-sm font-medium py-2.5 rounded-xl shadow-xs cursor-pointer"
-                    >
-                      Mark as paid
-                    </Button>
-                  )}
+              {canIssue && (
+                <Button
+                  type="button"
+                  onClick={handleIssue}
+                  disabled={isIssuing}
+                  className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white text-sm font-medium py-2.5 rounded-xl shadow-xs cursor-pointer"
+                >
+                  {isIssuing ? 'Sending...' : 'Send invoice'}
+                </Button>
+              )}
 
-                  {isReminderSent ? (
-                    <div className="w-full py-2.5 px-4 rounded-xl bg-[#EEF4FD] text-[#1668D6] text-sm font-medium text-center flex items-center justify-center cursor-default">
-                      Reminder sent
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleSendReminder}
-                      className="w-full bg-[#F4F4F2] hover:bg-[#EAEAE8] text-[#1A1A1E] text-sm font-medium py-2.5 rounded-xl border-0 shadow-none cursor-pointer"
-                    >
-                      Send reminder
-                    </Button>
-                  )}
+              {canAct && (
+                <>
+                  <Button
+                    type="button"
+                    onClick={handleMarkAsPaid}
+                    disabled={isMarkingPaid}
+                    className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white text-sm font-medium py-2.5 rounded-xl shadow-xs cursor-pointer"
+                  >
+                    {isMarkingPaid ? 'Recording...' : 'Mark as paid'}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSendReminder}
+                    disabled={isReminding}
+                    className="w-full bg-[#F4F4F2] hover:bg-[#EAEAE8] text-[#1A1A1E] text-sm font-medium py-2.5 rounded-xl border-0 shadow-none cursor-pointer"
+                  >
+                    {isReminding ? 'Sending...' : 'Send reminder'}
+                  </Button>
                 </>
               )}
 
-              {/* Download PDF Button - Always present, only button on Paid */}
+              {canVoid && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVoidOpen(true)}
+                  className="w-full bg-[#FDECEC] hover:bg-[#FBD8D5] text-[#D6493C] text-sm font-medium py-2.5 rounded-xl border-0 shadow-none cursor-pointer"
+                >
+                  Void invoice
+                </Button>
+              )}
+
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleDownloadPdf}
-                className="w-full bg-[#F4F4F2] hover:bg-[#EAEAE8] text-[#1A1A1E] text-sm font-medium py-2.5 rounded-xl border-0 shadow-none cursor-pointer"
+                disabled={downloading}
+                className="w-full bg-[#F4F4F2] hover:bg-[#EAEAE8] text-[#1A1A1E] text-sm font-medium py-2.5 rounded-xl border-0 shadow-none cursor-pointer disabled:opacity-60"
               >
-                Download PDF
+                {downloading ? 'Preparing PDF…' : 'Download PDF'}
               </Button>
             </div>
           </div>
         </div>
       </Container>
+
+      <ConfirmModal<IInvoice>
+        open={voidOpen}
+        onCancel={() => setVoidOpen(false)}
+        currentRecord={invoice}
+        onConfirm={handleVoid}
+        title="Void this invoice?"
+        description="The customer will no longer be able to pay it. This cannot be undone."
+        confirmText={isVoiding ? 'Voiding...' : 'Void invoice'}
+        variant="danger"
+        iconPreset="cancel"
+        loading={isVoiding}
+        withReason
+        reasonLabel="Reason (optional)"
+        reasonRequired={false}
+      />
     </div>
   );
 }

@@ -1,46 +1,52 @@
 import { baseApi } from '../../api/baseApi';
-import { IRequestData, IRequestsResponse } from '@/types/requests.type';
+import { tagTypes } from '../../tagTypes';
+import {
+  IGetRequestsResponse,
+  IGetRequestsParams,
+  IGetRequestDetailResponse,
+  IAssignRequestBody,
+  IAssignRequestResponse,
+  IUnassignRequestBody,
+  IUnassignRequestResponse,
+  IUpdateRequestStatusBody,
+  IUpdateRequestStatusResponse,
+} from '@/types';
 
 export const requestsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getRequests: builder.query<IRequestsResponse, void>({
-      query: () => '/requests',
-      providesTags: ['Requests' as any],
+    getRequests: builder.query<IGetRequestsResponse, IGetRequestsParams | void>({
+      query: (params) => ({ url: '/service-requests', method: 'GET', params: params || undefined }),
+      providesTags: [tagTypes.requests],
     }),
-    getRequestById: builder.query<IRequestData, string>({
-      query: (id) => `/requests/${id}`,
-      providesTags: ['Requests' as any],
+
+    getRequestById: builder.query<IGetRequestDetailResponse, string>({
+      query: (id) => ({ url: `/service-requests/${id}`, method: 'GET' }),
+      providesTags: [tagTypes.requests],
     }),
-    createRequest: builder.mutation<IRequestData, Partial<IRequestData>>({
-      query: (data) => ({
-        url: '/requests',
-        method: 'POST',
-        body: data,
-      }),
-      invalidatesTags: ['Requests' as any],
+
+    assignRequest: builder.mutation<IAssignRequestResponse, { params: { id: string }; body: IAssignRequestBody }>({
+      query: (req) => ({ url: `/service-requests/${req.params.id}/assign`, method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.requests, tagTypes.visits],
     }),
-    updateRequest: builder.mutation<IRequestData, { id: string; data: Partial<IRequestData> }>({
-      query: ({ id, data }) => ({
-        url: `/requests/${id}`,
-        method: 'PATCH',
-        body: data,
-      }),
-      invalidatesTags: ['Requests' as any],
+
+    unassignRequest: builder.mutation<IUnassignRequestResponse, { params: { id: string }; body?: IUnassignRequestBody }>({
+      query: (req) => ({ url: `/service-requests/${req.params.id}/unassign`, method: 'POST', body: req.body || {} }),
+      invalidatesTags: [tagTypes.requests, tagTypes.visits],
     }),
-    deleteRequest: builder.mutation<{ success: boolean }, string>({
-      query: (id) => ({
-        url: `/requests/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: ['Requests' as any],
+
+    updateRequestStatus: builder.mutation<IUpdateRequestStatusResponse, { params: { id: string }; body: IUpdateRequestStatusBody }>({
+      query: (req) => ({ url: `/service-requests/${req.params.id}/status`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.requests, tagTypes.visits],
     }),
   }),
 });
 
-export const { 
+export const {
   useGetRequestsQuery,
   useGetRequestByIdQuery,
-  useCreateRequestMutation,
-  useUpdateRequestMutation,
-  useDeleteRequestMutation
+  useAssignRequestMutation,
+  useUnassignRequestMutation,
+  useUpdateRequestStatusMutation,
 } = requestsApi;
+
+export default requestsApi;

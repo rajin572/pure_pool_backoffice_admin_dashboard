@@ -14,12 +14,12 @@ import SignIn from "@/pages/Auth/SignIn";
 import ForgotPassword from "@/pages/Auth/ForgetPassword";
 import OTPVerify from "@/pages/Auth/OtpPage";
 import UpdatePassword from "@/pages/Auth/UpdatePassword";
+import AcceptInvite from "@/pages/Auth/AcceptInvite";
 import NotFound from "@/Components/ui/CustomUi/NotFound/NotFound";
 // import useUserData from "@/hooks/useUserData";
 import ProtectedRoute from "./ProtectedRoute";
 import { hasSession } from "@/utils/authStorage";
 import ProblemDetailView from "@/pages/TodaysWorks/Emergency/ProblemDetailView";
-import ScheduleDetailView from "@/pages/TodaysWorks/Schedule/ScheduleDetailView";
 import QuoteDetailView from "@/pages/TodaysWorks/Quotes/QuoteDetailView";
 import RequestDetailView from "@/pages/TodaysWorks/Requests/RequestDetailView";
 import SignupDetailView from "@/pages/NewCustomers/Signups/SignupDetailView";
@@ -120,10 +120,6 @@ const router: RouteObject[] = [
       {
         path: "emergency/:id",
         element: <ProblemDetailView />,
-      },
-      {
-        path: "schedule/:id",
-        element: <ScheduleDetailView />,
       },
       {
         path: "quotes/:id",
@@ -262,6 +258,10 @@ const router: RouteObject[] = [
   {
     path: "update-password",
     element: <UpdatePassword />,
+  },
+  {
+    path: "staff/accept-invite",
+    element: <AcceptInvite />,
   },
   // {
   //   path: "password-reset-success",

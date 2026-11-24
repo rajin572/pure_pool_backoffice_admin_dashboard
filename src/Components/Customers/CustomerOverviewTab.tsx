@@ -2,95 +2,104 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ICustomerDetail, ICustomerNote } from '@/types';
+import { ICustomerDetail } from '@/types';
 import { Button } from '@/Components/ui/button';
 import { ReuseableForm, FormTextarea } from '@/Components/ui/CustomUi/ReuseForm/Form';
-import SetupScheduleModal from './SetupScheduleModal';
-
-// TODO: wire to useCreateCustomerNoteMutation once the endpoint exists:
-/*
-import { useCreateCustomerNoteMutation } from '@/redux/features/customers/customersApi';
+import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
+import { WEEKDAY_NAMES } from '@/Components/Schedule/visitHelpers';
+import SetUpScheduleModal from './SetUpScheduleModal';
+import {
+  useGetCustomerNotesQuery,
+  useCreateCustomerNoteMutation,
+} from '@/redux/features/customers/customersApi';
+import { useGenerateScheduleMutation } from '@/redux/features/visits/visitsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
 
 interface Props {
-  customer: ICustomerDetail;
+  detail: ICustomerDetail;
 }
 
 const noteSchema = z.object({
-  content: z.string().min(1, 'Please enter note content'),
+  text: z.string().min(1, 'Please enter note content'),
 });
 
 type NoteFormValues = z.infer<typeof noteSchema>;
 
-export default function CustomerOverviewTab({ customer }: Props) {
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+export default function CustomerOverviewTab({ detail }: Props) {
+  const { customer, summary, properties, schedules, pools } = detail;
   const [isAddingNote, setIsAddingNote] = useState(false);
-  const [notes, setNotes] = useState<ICustomerNote[]>(customer.notes);
-  const [schedule, setSchedule] = useState(customer.schedule);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
 
-  // TODO: wire to useCreateCustomerNoteMutation once the endpoint exists:
-  /*
-  const [createNote] = useCreateCustomerNoteMutation();
-  */
+  const { data: notesData, isFetching: isNotesFetching } = useGetCustomerNotesQuery(customer._id);
+  const [createNote, { isLoading: isSavingNote }] = useCreateCustomerNoteMutation();
+  const [generateSchedule, { isLoading: isGenerating }] = useGenerateScheduleMutation();
+  const notes = notesData?.data ?? [];
+
+  const handleGenerateMoreVisits = async (scheduleId: string) => {
+    await tryCatchWrapper(
+      generateSchedule,
+      { params: { id: scheduleId }, body: { horizonDays: 35 } },
+      { toastLoadingMessage: 'Generating upcoming visits...', toastSuccessMessage: 'Upcoming visits generated' }
+    );
+  };
 
   const noteForm = useForm<NoteFormValues>({
     resolver: zodResolver(noteSchema),
-    defaultValues: {
-      content: '',
-    },
+    defaultValues: { text: '' },
   });
 
   const handleSaveNote = async (values: NoteFormValues) => {
-    // TODO: wire to useCreateCustomerNoteMutation once the endpoint exists:
-    /*
     const res = await tryCatchWrapper(
       createNote,
-      { customerId: customer.id, content: values.content },
-      {
-        toastLoadingMessage: 'Saving note...',
-        toastSuccessMessage: 'Note added successfully',
-      }
+      { params: { customerId: customer._id }, body: { text: values.text } },
+      { toastLoadingMessage: 'Saving note...', toastSuccessMessage: 'Note added' }
     );
     if (res?.success) {
       setIsAddingNote(false);
       noteForm.reset();
     }
-    */
-    const newNote: ICustomerNote = {
-      id: `note-${Date.now()}`,
-      content: values.content,
-      author: 'Laura García',
-      createdAt: 'Just now',
-    };
-    setNotes([newNote, ...notes]);
-    setIsAddingNote(false);
-    noteForm.reset();
   };
+
+  const activeSchedule = schedules.find((s) => s.active);
+  const primaryProperty = properties[0];
 
   return (
     <div className="space-y-4">
       {/* VISIT SCHEDULE Card */}
       <div className="bg-white rounded-xl border border-[#E2E4E9] p-5 shadow-xs">
-        <div className="text-xs font-semibold text-[#8C8E96] tracking-wider uppercase mb-3">
-          VISIT SCHEDULE
+        <div className="flex items-center justify-between mb-3">
+          <div className="text-xs font-semibold text-[#8C8E96] tracking-wider uppercase">VISIT SCHEDULE</div>
+          <div className="flex items-center gap-1">
+            {activeSchedule && (
+              <button
+                type="button"
+                onClick={() => handleGenerateMoreVisits(activeSchedule._id)}
+                disabled={isGenerating}
+                className="text-xs font-medium text-[#6B6D75] hover:bg-[#F4F4F2] px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                title="Push the generated-visits horizon out by another 35 days"
+              >
+                {isGenerating ? 'Generating...' : 'Generate more visits'}
+              </button>
+            )}
+            {pools.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setScheduleModalOpen(true)}
+                className="text-xs font-medium text-[#1668D6] hover:bg-[#F0F5FD] px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+              >
+                {activeSchedule ? 'Edit schedule' : 'Set up schedule'}
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-[#6B6D75]">
-            {schedule
-              ? `${schedule.frequency} on ${schedule.dayOfWeek} at ${schedule.time} (${schedule.technicianName})`
-              : 'No regular schedule set up yet.'}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setIsScheduleModalOpen(true)}
-            className="text-xs font-medium text-[#1A1A1E] border-[#E2E4E9] hover:bg-gray-50 rounded-lg px-4 py-2 h-auto cursor-pointer self-start sm:self-auto shrink-0"
-          >
-            {schedule ? 'Edit schedule' : 'Set up schedule'}
-          </Button>
-        </div>
+        <p className="text-sm text-[#6B6D75]">
+          {activeSchedule
+            ? `${activeSchedule.frequency || 'Recurring'} on ${activeSchedule.weekDay != null ? WEEKDAY_NAMES[activeSchedule.weekDay] : '—'} at ${activeSchedule.startTime}${activeSchedule.technicianId ? ` (${activeSchedule.technicianId.name})` : ''}`
+            : 'No regular schedule set up yet.'}
+        </p>
       </div>
+
+      {pools.length > 0 && <SetUpScheduleModal detail={detail} open={scheduleModalOpen} onClose={() => setScheduleModalOpen(false)} />}
 
       {/* CONTACT Card */}
       <div className="bg-white rounded-xl border border-[#E2E4E9] p-5 shadow-xs">
@@ -100,19 +109,25 @@ export default function CustomerOverviewTab({ customer }: Props) {
         <div className="space-y-3">
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Phone</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.contact.phone}</span>
+            <span className="text-[#1A1A1E] font-medium">{customer.phone || '—'}</span>
           </div>
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Email</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.contact.email}</span>
+            <span className="text-[#1A1A1E] font-medium">{customer.email}</span>
           </div>
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Address</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.contact.address}</span>
+            <span className="text-[#1A1A1E] font-medium">
+              {primaryProperty
+                ? [primaryProperty.address, primaryProperty.city, primaryProperty.postalCode]
+                    .filter(Boolean)
+                    .join(', ')
+                : '—'}
+            </span>
           </div>
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Language</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.contact.language}</span>
+            <span className="text-[#1A1A1E] font-medium">{customer.preferredLocale || '—'}</span>
           </div>
         </div>
       </div>
@@ -125,15 +140,21 @@ export default function CustomerOverviewTab({ customer }: Props) {
         <div className="space-y-3">
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Plan</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.billing.plan}</span>
+            <span className="text-[#1A1A1E] font-medium">
+              {summary.plan?.name || summary.billing?.label || '—'}
+            </span>
           </div>
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Annual price</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.billing.annualPrice}</span>
+            <span className="text-[#1A1A1E] font-medium">
+              {summary.plan ? `€${summary.plan.annualPrice.toLocaleString()}` : '—'}
+            </span>
           </div>
           <div className="flex items-center text-sm">
             <span className="w-28 text-[#8C8E96]">Renews</span>
-            <span className="text-[#1A1A1E] font-medium">{customer.billing.renews}</span>
+            <span className="text-[#1A1A1E] font-medium">
+              {summary.plan?.renewsAt ? new Date(summary.plan.renewsAt).toLocaleDateString() : '—'}
+            </span>
           </div>
         </div>
       </div>
@@ -145,26 +166,28 @@ export default function CustomerOverviewTab({ customer }: Props) {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-[#F8F9FA] rounded-xl p-4 text-center border border-[#F0F1F3]">
-            <div className="text-2xl font-bold text-[#1A1A1E] mb-1">
-              {customer.atAGlance.pools}
-            </div>
+            <div className="text-2xl font-bold text-[#1A1A1E] mb-1">{summary.pools}</div>
             <div className="text-xs text-[#8C8E96]">Pools</div>
           </div>
           <div className="bg-[#F8F9FA] rounded-xl p-4 text-center border border-[#F0F1F3]">
             <div className="text-xl font-bold text-[#1A1A1E] mb-1">
-              {customer.atAGlance.lastVisit}
+              {summary.lastVisitAt ? new Date(summary.lastVisitAt).toLocaleDateString() : '—'}
             </div>
             <div className="text-xs text-[#8C8E96]">Last visit</div>
           </div>
           <div className="bg-[#F8F9FA] rounded-xl p-4 text-center border border-[#F0F1F3]">
-            <div className="text-2xl font-bold text-[#1A1A1E] mb-1">
-              {customer.atAGlance.openItems}
-            </div>
+            <div className="text-2xl font-bold text-[#1A1A1E] mb-1">{summary.openItems}</div>
             <div className="text-xs text-[#8C8E96]">Open items</div>
           </div>
           <div className="bg-[#F8F9FA] rounded-xl p-4 text-center border border-[#F0F1F3]">
             <div className="text-xl font-bold text-[#1A1A1E] mb-1">
-              {customer.atAGlance.contract}
+              {summary.contractStatus === 'ACTIVE'
+                ? 'Active'
+                : summary.contractStatus === 'ENDING_SOON'
+                  ? 'Ending soon'
+                  : summary.contractStatus === 'NONE'
+                    ? '—'
+                    : summary.contractStatus}
             </div>
             <div className="text-xs text-[#8C8E96]">Contract</div>
           </div>
@@ -189,13 +212,12 @@ export default function CustomerOverviewTab({ customer }: Props) {
           )}
         </div>
 
-        {/* Inline Add Note Form (Pure Pool Backoffice-3.png) */}
         {isAddingNote && (
           <div className="mb-5 p-4 rounded-xl bg-[#F8F9FA] border border-[#E2E4E9]">
             <ReuseableForm form={noteForm} onSubmit={handleSaveNote} className="space-y-3">
               <FormTextarea
                 control={noteForm.control}
-                name="content"
+                name="text"
                 placeholder="Write a note..."
                 className="bg-white min-h-[90px] text-xs resize-none"
               />
@@ -213,6 +235,7 @@ export default function CustomerOverviewTab({ customer }: Props) {
                 </Button>
                 <Button
                   type="submit"
+                  disabled={isSavingNote}
                   className="bg-[#1668D6] hover:bg-[#1254AD] text-white text-xs font-medium px-4 py-1.5 h-auto rounded-lg cursor-pointer"
                 >
                   Save note
@@ -222,31 +245,26 @@ export default function CustomerOverviewTab({ customer }: Props) {
           </div>
         )}
 
-        {/* Notes List */}
         <div className="space-y-4">
-          {notes.length === 0 ? (
+          {isNotesFetching ? (
+            <div className="py-4 flex justify-center">
+              <SpinLoader />
+            </div>
+          ) : notes.length === 0 ? (
             <p className="text-xs text-[#8C8E96] italic">No notes added yet.</p>
           ) : (
             notes.map((note) => (
-              <div key={note.id} className="space-y-1">
-                <p className="text-sm text-[#1A1A1E] leading-relaxed">{note.content}</p>
+              <div key={note._id} className="space-y-1">
+                <p className="text-sm text-[#1A1A1E] leading-relaxed">{note.text}</p>
                 <p className="text-xs text-[#8C8E96]">
-                  {note.author} · {note.createdAt}
+                  {typeof note.authorId === 'object' ? note.authorId.name : ''} ·{' '}
+                  {new Date(note.createdAt).toLocaleString()}
                 </p>
               </div>
             ))
           )}
         </div>
       </div>
-
-      {/* Setup Schedule Modal */}
-      <SetupScheduleModal
-        customer={customer}
-        open={isScheduleModalOpen}
-        onClose={() => setIsScheduleModalOpen(false)}
-        onScheduleSaved={(newSched) => setSchedule(newSched)}
-      />
     </div>
   );
 }
-

@@ -3,16 +3,20 @@ import SchedulePage from "@/pages/TodaysWorks/Schedule/SchedulePage";
 import RequestsPage from "@/pages/TodaysWorks/Requests/RequestsPage";
 import QuotesPage from "@/pages/TodaysWorks/Quotes/QuotesPage";
 import SignupsPage from "@/pages/NewCustomers/Signups/SignupsPage";
+import LeadsPage from "@/pages/NewCustomers/Leads/LeadsPage";
 import CustomersPage from "@/pages/Customers/CustomersPage";
 import VisitReportsPage from "@/pages/VisitReports/VisitReportsPage";
+import PoolCorrectionsPage from "@/pages/PoolCorrections/PoolCorrectionsPage";
 import TechniciansPage from "@/pages/Technicians/TechniciansPage";
 import InvoicesPage from "@/pages/Invoices/InvoicesPage";
+import PendingChargesPage from "@/pages/PendingCharges/PendingChargesPage";
 import ContractsPage from "@/pages/Contracts/ContractsPage";
 import MessagesPage from "@/pages/Messages/MessagesPage";
 import StaffPage from "@/pages/Staff/StaffPage";
 import PricesServicesPage from "@/pages/PricesServices/PricesServicesPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 import ProfilePage from "@/pages/Profile/ProfilePage";
+import AdministrationPage from "@/pages/Administration/AdministrationPage";
 
 import {
   LayoutGrid,
@@ -27,6 +31,10 @@ import {
   MessageSquare,
   User,
   Tag,
+  ClipboardCheck,
+  ReceiptText,
+  ShieldCheck,
+  Megaphone,
 } from "lucide-react";
 
 export const adminRoutes = [
@@ -48,7 +56,6 @@ export const adminRoutes = [
         title: "Emergency",
         url: "emergency",
         icon: TriangleAlert,
-        badge: "1",
         element: <EmergencyPage />,
       },
       {
@@ -61,14 +68,12 @@ export const adminRoutes = [
         title: "Requests",
         url: "requests",
         icon: Inbox,
-        badge: "7",
         element: <RequestsPage />,
       },
       {
         title: "Quotes",
         url: "quotes",
         icon: FileText,
-        badge: "5",
         element: <QuotesPage />,
       },
     ],
@@ -80,8 +85,13 @@ export const adminRoutes = [
         title: "Sign-ups",
         url: "signups",
         icon: UserPlus,
-        badge: "6",
         element: <SignupsPage />,
+      },
+      {
+        title: "Leads",
+        url: "leads",
+        icon: Megaphone,
+        element: <LeadsPage />,
       },
     ],
   },
@@ -98,8 +108,13 @@ export const adminRoutes = [
         title: "Visit reports",
         url: "visit-reports",
         icon: FileText,
-        badge: "12",
         element: <VisitReportsPage />,
+      },
+      {
+        title: "Pool corrections",
+        url: "pool-corrections",
+        icon: ClipboardCheck,
+        element: <PoolCorrectionsPage />,
       },
     ],
   },
@@ -122,15 +137,19 @@ export const adminRoutes = [
         title: "Invoices",
         url: "invoices",
         icon: CreditCard,
-        badge: "9",
         element: <InvoicesPage />,
       },
       {
         title: "Contracts",
         url: "contracts",
         icon: FileText,
-        badge: "3",
         element: <ContractsPage />,
+      },
+      {
+        title: "Pending charges",
+        url: "pending-charges",
+        icon: ReceiptText,
+        element: <PendingChargesPage />,
       },
     ],
   },
@@ -142,7 +161,6 @@ export const adminRoutes = [
         title: "Messages",
         url: "messages",
         icon: MessageSquare,
-        badge: "5",
         element: <MessagesPage />,
       },
     ],
@@ -162,6 +180,12 @@ export const adminRoutes = [
         url: "settings-prices",
         icon: Tag,
         element: <PricesServicesPage />,
+      },
+      {
+        title: "Administration",
+        url: "administration",
+        icon: ShieldCheck,
+        element: <AdministrationPage />,
       },
     ],
   },

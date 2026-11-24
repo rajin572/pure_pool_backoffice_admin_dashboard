@@ -1,132 +1,244 @@
-import { useState } from 'react';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/Components/ui/button';
-import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Pencil, Plus, UserPlus, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { IChatConversation, IChatMessage } from '@/types';
-import {
-  INITIAL_CONVERSATIONS,
-  INITIAL_MESSAGES,
-} from '@/Components/Messages/data';
+import { IConversation, IMessage, TConversationSection } from '@/types';
 import CreateGroupModal from '@/Components/Messages/CreateGroupModal';
+import NewDirectMessageModal from '@/Components/Messages/NewDirectMessageModal';
+import { usePeopleOptions } from '@/Components/Messages/usePeople';
 import { cn } from '@/lib/utils';
-
-// TODO: wire to useGetChatsQuery and useSendMessageMutation once endpoints exist.
-/*
+import { formatDateTime } from '@/utils/dateFormet';
+import useUserData from '@/hooks/useUserData';
+import { useSocket } from '@/context/socket-context';
+import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import {
-  useGetChatsQuery,
-  useGetChatMessagesQuery,
+  useGetConversationsQuery,
+  useGetMessagesQuery,
+  useLazyGetMessagesQuery,
   useSendMessageMutation,
+  useMarkConversationReadMutation,
+  useUpdateConversationMutation,
 } from '@/redux/features/messages/messagesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
-*/
+
+const SECTION_LABEL: Record<TConversationSection, string> = {
+  TECHNICIANS: 'TECHNICIANS',
+  GROUPS: 'GROUPS',
+  CUSTOMER_CHATS: 'CUSTOMER CHATS',
+};
+
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
+}
+
+function senderIdOf(senderId: IMessage['senderId']): string | undefined {
+  if (!senderId) return undefined;
+  return typeof senderId === 'object' ? senderId._id : senderId;
+}
+
+function senderNameOf(msg: IMessage, conversation?: IConversation, myId?: string): string {
+  const id = senderIdOf(msg.senderId);
+  if (id === myId) return 'You';
+  if (typeof msg.senderId === 'object' && msg.senderId) return msg.senderId.name;
+  const participant = conversation?.participants.find((p) => p._id === id);
+  return participant?.name || 'Unknown';
+}
 
 export default function MessagesPage() {
-  const [conversations, setConversations] =
-    useState<IChatConversation[]>(INITIAL_CONVERSATIONS);
-  const [activeChatId, setActiveChatId] = useState<string>('c-nzt');
-  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
-  const [messagesMap, setMessagesMap] =
-    useState<Record<string, IChatMessage[]>>(INITIAL_MESSAGES);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const me = useUserData();
+  const socketCtx = useSocket();
+  const socket = socketCtx?.socket;
+
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(
+    searchParams.get('conversationId'),
+  );
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(!!searchParams.get('conversationId'));
   const [inputText, setInputText] = useState('');
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+  const [isDirectModalOpen, setIsDirectModalOpen] = useState(false);
+  const [olderMessages, setOlderMessages] = useState<IMessage[]>([]);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [addMemberSearch, setAddMemberSearch] = useState('');
 
-  // TODO: wire to useGetChatsQuery once endpoint exists.
-  /*
-  const { data: chatsData } = useGetChatsQuery();
-  const { data: messagesData } = useGetChatMessagesQuery(activeChatId, { skip: !activeChatId });
-  const [sendMessageMutation] = useSendMessageMutation();
-  */
+  const { data: conversationsRes, isFetching: isFetchingConversations } = useGetConversationsQuery(
+    undefined,
+    { pollingInterval: 20000 },
+  );
+  const conversations = conversationsRes?.data ?? [];
 
-  const activeChat =
-    conversations.find((c) => c.id === activeChatId) || conversations[0];
-  const activeMessages = messagesMap[activeChatId] || [];
+  const { data: messagesRes, isFetching: isFetchingMessages } = useGetMessagesQuery(
+    { params: { id: activeConversationId! }, query: { limit: 50 } },
+    { skip: !activeConversationId, refetchOnMountOrArgChange: true },
+  );
+  const [fetchOlderMessages, { isFetching: isLoadingOlder }] = useLazyGetMessagesQuery();
+  const [sendMessageMutation, { isLoading: isSending }] = useSendMessageMutation();
+  const [markConversationRead] = useMarkConversationReadMutation();
+  const [updateConversation] = useUpdateConversationMutation();
+  const people = usePeopleOptions();
 
-  const technicians = conversations.filter((c) => c.type === 'technician');
-  const groups = conversations.filter((c) => c.type === 'group');
-  const customerChats = conversations.filter((c) => c.type === 'customer');
+  const activeConversation =
+    messagesRes?.meta.conversation || conversations.find((c) => c._id === activeConversationId) || null;
 
-  const handleSendMessage = () => {
-    if (!inputText.trim() || !activeChatId) return;
+  useEffect(() => {
+    setOlderMessages([]);
+    setHasMoreOlder(false);
+    setEditingName(false);
+    setAddMemberSearch('');
+  }, [activeConversationId]);
 
-    const newMsg: IChatMessage = {
-      id: `msg-${Date.now()}`,
-      chatId: activeChatId,
-      senderId: 'admin',
-      senderName: 'Laura García',
-      text: inputText.trim(),
-      time: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }),
-      isOutgoing: true,
+  useEffect(() => {
+    setHasMoreOlder(!!messagesRes?.meta.hasMore);
+  }, [messagesRes]);
+
+  // Join the active conversation's socket room so `message:new` reaches this client live.
+  useEffect(() => {
+    if (!socket || !activeConversationId) return;
+    socket.emit('conversation:join', activeConversationId);
+    return () => {
+      socket.emit('conversation:leave', activeConversationId);
     };
+  }, [socket, activeConversationId]);
 
-    setMessagesMap((prev) => ({
-      ...prev,
-      [activeChatId]: [...(prev[activeChatId] || []), newMsg],
-    }));
+  useEffect(() => {
+    if (activeConversationId && (activeConversation?.unreadCount ?? 0) > 0) {
+      markConversationRead({ params: { id: activeConversationId } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeConversationId, messagesRes]);
 
-    // Update conversation last message preview
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeChatId
-          ? {
-            ...c,
-            lastMessage: inputText.trim(),
-            lastMessageTime: newMsg.time,
-          }
-          : c
-      )
-    );
+  const newestFirst = [...(messagesRes?.data ?? []), ...olderMessages];
+  const orderedMessages = [...newestFirst].reverse();
 
-    setInputText('');
-  };
+  const technicians = conversations.filter((c) => c.section === 'TECHNICIANS');
+  const groups = conversations.filter((c) => c.section === 'GROUPS');
+  const customerChats = conversations.filter((c) => c.section === 'CUSTOMER_CHATS');
 
-  const handleGroupCreated = (newGroup: IChatConversation) => {
-    setConversations((prev) => [newGroup, ...prev]);
-    setActiveChatId(newGroup.id);
+  const handleSelectConversation = (id: string) => {
+    setActiveConversationId(id);
     setIsMobileChatOpen(true);
-    setMessagesMap((prev) => ({
-      ...prev,
-      [newGroup.id]: [
-        {
-          id: `msg-${Date.now()}`,
-          chatId: newGroup.id,
-          senderId: 'admin',
-          senderName: 'Laura García',
-          text: `Group ${newGroup.name} created.`,
-          time: new Date().toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          }),
-          isOutgoing: true,
-        },
-      ],
-    }));
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('conversationId', id);
+      return next;
+    });
   };
+
+  const handleSendMessage = async () => {
+    if (!inputText.trim() || !activeConversationId) return;
+    const text = inputText.trim();
+    setInputText('');
+    await tryCatchWrapper(
+      sendMessageMutation,
+      { params: { id: activeConversationId }, body: { text } },
+      { showToast: false },
+    );
+  };
+
+  const handleLoadOlder = async () => {
+    if (!activeConversationId || newestFirst.length === 0) return;
+    const oldest = newestFirst[newestFirst.length - 1];
+    const res = await fetchOlderMessages({ params: { id: activeConversationId }, query: { before: oldest.createdAt, limit: 50 } });
+    if (res.data) {
+      setOlderMessages((prev) => [...prev, ...res.data!.data]);
+      setHasMoreOlder(res.data.meta.hasMore);
+    }
+  };
+
+  const handleGroupCreated = (conversation: IConversation) => handleSelectConversation(conversation._id);
+  const handleDirectStarted = (conversation: IConversation) => handleSelectConversation(conversation._id);
+
+  const handleSaveGroupName = async () => {
+    if (!activeConversationId || !nameDraft.trim()) return;
+    await tryCatchWrapper(
+      updateConversation,
+      { params: { id: activeConversationId }, body: { name: nameDraft.trim() } },
+      { toastLoadingMessage: 'Renaming group...', toastSuccessMessage: 'Group renamed' },
+    );
+    setEditingName(false);
+  };
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!activeConversationId) return;
+    await tryCatchWrapper(
+      updateConversation,
+      { params: { id: activeConversationId }, body: { removeParticipants: [userId] } },
+      { toastLoadingMessage: 'Removing member...', toastSuccessMessage: 'Member removed' },
+    );
+  };
+
+  const handleAddMember = async (userId: string) => {
+    if (!activeConversationId) return;
+    setAddMemberSearch('');
+    await tryCatchWrapper(
+      updateConversation,
+      { params: { id: activeConversationId }, body: { addParticipants: [userId] } },
+      { toastLoadingMessage: 'Adding member...', toastSuccessMessage: 'Member added' },
+    );
+  };
+
+  const addMemberOptions = useMemo(
+    () =>
+      people.filter(
+        (p) =>
+          !activeConversation?.participants.some((m) => m._id === p.id) &&
+          p.name.toLowerCase().includes(addMemberSearch.toLowerCase()),
+      ),
+    [people, activeConversation, addMemberSearch],
+  );
+
+  const renderConversationItem = (item: IConversation) => {
+    const isActive = item._id === activeConversationId;
+    return (
+      <button
+        key={item._id}
+        type="button"
+        onClick={() => handleSelectConversation(item._id)}
+        className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive ? 'bg-[#F2F4F8]' : 'hover:bg-[#F9FAFB]'
+          }`}
+      >
+        <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
+          {initialsOf(item.title)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-[#1A1A1E] truncate">{item.title}</p>
+            {item.lastMessage && (
+              <span className="text-[11px] text-[#8C8E96] shrink-0 ml-1">{formatDateTime(item.lastMessage.at)}</span>
+            )}
+          </div>
+          <div className="flex items-center justify-between mt-0.5">
+            <p className="text-xs text-[#6B6D75] truncate">{item.lastMessage?.text || 'No messages yet'}</p>
+            {item.unreadCount > 0 && (
+              <span className="bg-[#1668D6] text-white text-[10px] font-bold rounded-full size-4.5 flex items-center justify-center shrink-0 ml-1">
+                {item.unreadCount}
+              </span>
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  };
+
+  const otherParticipant = activeConversation?.participants.find((p) => p._id !== me?.userId) || null;
 
   return (
     <>
-      {/* Top Emergency Banner */}
-      <EmergencyBanner viewHref="/admin/emergency/1" />
-
-      <div className="flex h-[calc(100vh-108px)] bg-white overflow-hidden border-t border-[#E8E8E4]">
-        {/* Left Sidebar: Conversations list */}
+      <div className="flex h-[calc(100vh-56px)] bg-white overflow-hidden border-t border-[#E8E8E4]">
         <aside
           className={cn(
             'w-full md:w-84 shrink-0 border-r border-[#E8E8E4] flex-col bg-white',
-            isMobileChatOpen ? 'hidden md:flex' : 'flex'
+            isMobileChatOpen ? 'hidden md:flex' : 'flex',
           )}
         >
-          {/* Messages Header & + New message button */}
           <div className="p-4 border-b border-[#E8E8E4] flex items-center justify-between">
             <h1 className="text-lg font-bold text-[#1A1A1E]">Messages</h1>
 
@@ -144,337 +256,268 @@ export default function MessagesPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 rounded-xl">
-                <DropdownMenuItem
-                  onClick={() => setIsGroupModalOpen(true)}
-                  className="cursor-pointer text-xs font-medium py-2"
-                >
+                <DropdownMenuItem onClick={() => setIsGroupModalOpen(true)} className="cursor-pointer text-xs font-medium py-2">
                   Create a group
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    setActiveChatId('c-cm');
-                    setIsMobileChatOpen(true);
-                  }}
-                  className="cursor-pointer text-xs font-medium py-2"
-                >
+                <DropdownMenuItem onClick={() => setIsDirectModalOpen(true)} className="cursor-pointer text-xs font-medium py-2">
                   New Direct Message
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
 
-          {/* Conversation List Groups */}
           <div className="flex-1 overflow-y-auto divide-y divide-transparent">
-            {/* TECHNICIANS */}
-            <div className="py-2">
-              <p className="text-[11px] font-semibold text-[#8C8E96] tracking-wider px-4 py-1.5 uppercase">
-                TECHNICIANS
-              </p>
-              <div className="space-y-0.5 px-2">
-                {technicians.map((item) => {
-                  const isActive = item.id === activeChatId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveChatId(item.id);
-                        setIsMobileChatOpen(true);
-                      }}
-                      className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                        ? 'bg-[#F2F4F8]'
-                        : 'hover:bg-[#F9FAFB]'
-                        }`}
-                    >
-                      <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
-                        {item.initials}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-semibold text-[#1A1A1E] truncate">
-                            {item.name}
-                          </p>
-                          <span className="text-[11px] text-[#8C8E96] shrink-0 ml-1">
-                            {item.lastMessageTime}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-0.5">
-                          <p className="text-xs text-[#6B6D75] truncate">
-                            {item.lastMessage}
-                          </p>
-                          {item.unreadCount > 0 && (
-                            <span className="bg-[#1668D6] text-white text-[10px] font-bold rounded-full size-4.5 flex items-center justify-center shrink-0 ml-1">
-                              {item.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
+            {isFetchingConversations && conversations.length === 0 ? (
+              <div className="py-16 flex justify-center">
+                <SpinLoader />
               </div>
-            </div>
-
-            {/* GROUPS */}
-            <div className="py-2">
-              <p className="text-[11px] font-semibold text-[#8C8E96] tracking-wider px-4 py-1.5 uppercase">
-                GROUPS
-              </p>
-              <div className="space-y-0.5 px-2">
-                {groups.map((item) => {
-                  const isActive = item.id === activeChatId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveChatId(item.id);
-                        setIsMobileChatOpen(true);
-                      }}
-                      className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                        ? 'bg-[#F2F4F8]'
-                        : 'hover:bg-[#F9FAFB]'
-                        }`}
-                    >
-                      <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
-                        {item.initials}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-semibold text-[#1A1A1E] truncate">
-                            {item.name}
-                          </p>
-                          <span className="text-[11px] text-[#8C8E96] shrink-0 ml-1">
-                            {item.lastMessageTime}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-0.5">
-                          <p className="text-xs text-[#6B6D75] truncate">
-                            {item.lastMessage}
-                          </p>
-                          {item.unreadCount > 0 && (
-                            <span className="bg-[#1668D6] text-white text-[10px] font-bold rounded-full size-4.5 flex items-center justify-center shrink-0 ml-1">
-                              {item.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* CUSTOMER CHATS */}
-            <div className="py-2">
-              <p className="text-[11px] font-semibold text-[#8C8E96] tracking-wider px-4 py-1.5 uppercase">
-                CUSTOMER CHATS
-              </p>
-              <div className="space-y-0.5 px-2">
-                {customerChats.map((item) => {
-                  const isActive = item.id === activeChatId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveChatId(item.id);
-                        setIsMobileChatOpen(true);
-                      }}
-                      className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${isActive
-                        ? 'bg-[#F2F4F8]'
-                        : 'hover:bg-[#F9FAFB]'
-                        }`}
-                    >
-                      <div className="w-9 h-9 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
-                        {item.initials}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-semibold text-[#1A1A1E] truncate">
-                            {item.name}
-                          </p>
-                          <span className="text-[11px] text-[#8C8E96] shrink-0 ml-1">
-                            {item.lastMessageTime}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-0.5">
-                          <p className="text-xs text-[#6B6D75] truncate">
-                            {item.lastMessage}
-                          </p>
-                          {item.unreadCount > 0 && (
-                            <span className="bg-[#1668D6] text-white text-[10px] font-bold rounded-full size-4.5 flex items-center justify-center shrink-0 ml-1">
-                              {item.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            ) : (
+              ([
+                ['TECHNICIANS', technicians],
+                ['GROUPS', groups],
+                ['CUSTOMER_CHATS', customerChats],
+              ] as [TConversationSection, IConversation[]][]).map(([section, items]) => (
+                <div className="py-2" key={section}>
+                  <p className="text-[11px] font-semibold text-[#8C8E96] tracking-wider px-4 py-1.5 uppercase">
+                    {SECTION_LABEL[section]}
+                  </p>
+                  <div className="space-y-0.5 px-2">
+                    {items.length === 0 ? (
+                      <p className="px-2.5 py-2 text-xs text-[#9A9CA3]">None yet.</p>
+                    ) : (
+                      items.map(renderConversationItem)
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </aside>
 
-        {/* Center Panel: Active Chat Room */}
-        <main
-          className={cn(
-            'flex-1 flex-col h-full bg-[#FAFBFD] relative min-w-0',
-            isMobileChatOpen ? 'flex' : 'hidden md:flex'
-          )}
-        >
-          {/* Chat Header */}
-          <div className="px-4 sm:px-6 py-3.5 border-b border-[#E8E8E4] bg-white flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsMobileChatOpen(false)}
-                className="md:hidden p-1.5 -ml-2 rounded-lg text-[#6B6D75] hover:bg-gray-100 hover:text-[#1A1A1E] cursor-pointer"
-                title="Back to conversations"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              <div>
-                <h2 className="text-sm font-bold text-[#1A1A1E]">
-                  {activeChat?.name}
-                </h2>
-                <p className="text-xs text-[#6B6D75] mt-0.5">
-                  {activeChat?.subtitle}
-                </p>
-              </div>
+        <main className={cn('flex-1 flex-col h-full bg-[#FAFBFD] relative min-w-0', isMobileChatOpen ? 'flex' : 'hidden md:flex')}>
+          {!activeConversation ? (
+            <div className="flex-1 flex items-center justify-center text-sm text-[#9A9CA3]">
+              Select a conversation to start messaging.
             </div>
-          </div>
-
-          {/* Optional Banner Notice (for customer inquiries like Miramar Hotel) */}
-          {activeChat?.bannerNotice && (
-            <div className="mx-6 mt-4 p-3.5 bg-[#FEF6EE] border border-[#F9DBAF] rounded-xl text-xs text-[#B54708]">
-              {activeChat.bannerNotice}
-            </div>
-          )}
-
-          {/* Messages Thread */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {activeMessages.map((msg) => {
-              if (msg.isOutgoing) {
-                return (
-                  <div key={msg.id} className="flex flex-col items-end">
-                    <div className="max-w-md bg-[#1668D6] text-white rounded-2xl p-4 shadow-2xs">
-                      <p className="text-sm leading-relaxed">{msg.text}</p>
-                      <span className="text-[11px] text-white/80 mt-2 block text-left">
-                        {msg.time}
-                      </span>
-                    </div>
-                  </div>
-                );
-              }
-
-              return (
-                <div key={msg.id} className="flex flex-col items-start">
-                  <div className="max-w-md bg-white border border-[#E8E8E4] rounded-2xl p-4 shadow-2xs">
-                    {/* Display sender name for group chats or App assistant */}
-                    {(activeChat.type === 'group' || msg.senderName === 'App assistant') && (
-                      <p className="text-xs text-[#6B6D75] font-medium mb-1">
-                        {msg.senderName}
-                      </p>
-                    )}
-                    <p className="text-sm text-[#1A1A1E] leading-relaxed">
-                      {msg.text}
+          ) : (
+            <>
+              <div className="px-4 sm:px-6 py-3.5 border-b border-[#E8E8E4] bg-white flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileChatOpen(false)}
+                    className="md:hidden p-1.5 -ml-2 rounded-lg text-[#6B6D75] hover:bg-gray-100 hover:text-[#1A1A1E] cursor-pointer"
+                    title="Back to conversations"
+                  >
+                    <ChevronLeft className="size-5" />
+                  </button>
+                  <div>
+                    <h2 className="text-sm font-bold text-[#1A1A1E]">{activeConversation.title}</h2>
+                    <p className="text-xs text-[#6B6D75] mt-0.5">
+                      {activeConversation.kind === 'GROUP'
+                        ? `Group · ${activeConversation.participants.length} members`
+                        : activeConversation.kind === 'AI_SUPPORT'
+                          ? activeConversation.handledBy === 'AI' ? 'Handled by AI assistant' : 'Handed over to the office'
+                          : activeConversation.kind === 'CUSTOMER_SUPPORT'
+                            ? 'Customer support'
+                            : otherParticipant?.role || ''}
                     </p>
-                    <span className="text-[11px] text-[#9A9CA3] mt-2 block text-left">
-                      {msg.time}
-                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
 
-          {/* Message Input Footer */}
-          <div className="p-4 border-t border-[#E8E8E4] bg-white flex items-center gap-3 shrink-0">
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSendMessage();
-              }}
-              placeholder="Type a message..."
-              className="flex-1 bg-[#F5F5F5] border-0 rounded-xl px-4 py-3 text-sm text-[#1A1A1E] placeholder:text-[#9A9CA3] outline-none focus:ring-1 focus:ring-[#1668D6]"
-            />
-            <Button
-              type="button"
-              onClick={handleSendMessage}
-              className="bg-[#1668D6] hover:bg-[#1255B0] text-white rounded-xl px-6 py-3 text-sm font-medium cursor-pointer shadow-none"
-            >
-              Send
-            </Button>
-          </div>
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {isFetchingMessages && orderedMessages.length === 0 ? (
+                  <div className="flex justify-center py-10">
+                    <SpinLoader />
+                  </div>
+                ) : (
+                  <>
+                    {hasMoreOlder && (
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={handleLoadOlder}
+                          disabled={isLoadingOlder}
+                          className="text-xs font-medium text-[#1668D6] hover:underline cursor-pointer disabled:opacity-50"
+                        >
+                          {isLoadingOlder ? 'Loading...' : 'Load older messages'}
+                        </button>
+                      </div>
+                    )}
+
+                    {orderedMessages.map((msg) => {
+                      if (msg.source === 'SYSTEM') {
+                        return (
+                          <div key={msg._id} className="flex justify-center">
+                            <div className="max-w-md text-center text-xs text-[#9A9CA3] bg-[#F4F4F2] rounded-full px-4 py-1.5">
+                              {msg.text}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const isOutgoing = senderIdOf(msg.senderId) === me?.userId;
+                      return (
+                        <div key={msg._id} className={cn('flex flex-col', isOutgoing ? 'items-end' : 'items-start')}>
+                          <div
+                            className={cn(
+                              'max-w-md rounded-2xl p-4 shadow-2xs',
+                              isOutgoing ? 'bg-[#1668D6] text-white' : 'bg-white border border-[#E8E8E4]',
+                            )}
+                          >
+                            {!isOutgoing && (activeConversation.kind === 'GROUP' || msg.source === 'AI') && (
+                              <p className="text-xs text-[#6B6D75] font-medium mb-1">
+                                {msg.source === 'AI' ? 'App assistant' : senderNameOf(msg, activeConversation, me?.userId)}
+                              </p>
+                            )}
+                            <p className={cn('text-sm leading-relaxed', isOutgoing ? 'text-white' : 'text-[#1A1A1E]')}>{msg.text}</p>
+                            <span className={cn('text-[11px] mt-2 block text-left', isOutgoing ? 'text-white/80' : 'text-[#9A9CA3]')}>
+                              {formatDateTime(msg.createdAt)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+
+              <div className="p-4 border-t border-[#E8E8E4] bg-white flex items-center gap-3 shrink-0">
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSendMessage();
+                  }}
+                  disabled={activeConversation.status === 'CLOSED'}
+                  placeholder={activeConversation.status === 'CLOSED' ? 'This conversation is closed' : 'Type a message...'}
+                  className="flex-1 bg-[#F5F5F5] border-0 rounded-xl px-4 py-3 text-sm text-[#1A1A1E] placeholder:text-[#9A9CA3] outline-none focus:ring-1 focus:ring-[#1668D6] disabled:opacity-60"
+                />
+                <Button
+                  type="button"
+                  onClick={handleSendMessage}
+                  disabled={isSending || !inputText.trim() || activeConversation.status === 'CLOSED'}
+                  className="bg-[#1668D6] hover:bg-[#1255B0] text-white rounded-xl px-6 py-3 text-sm font-medium cursor-pointer shadow-none"
+                >
+                  Send
+                </Button>
+              </div>
+            </>
+          )}
         </main>
 
-        {/* Right Panel: Context Panel for Group or Customer info */}
-        {activeChat?.type === 'group' && activeChat.members && (
+        {activeConversation?.kind === 'GROUP' && (
           <aside className="w-64 shrink-0 border-l border-[#E8E8E4] bg-white p-5 space-y-4 hidden lg:block overflow-y-auto">
-            <h3 className="text-sm font-bold text-[#1A1A1E]">
-              {activeChat.members.length} members
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              {editingName ? (
+                <div className="flex items-center gap-1.5 flex-1">
+                  <input
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSaveGroupName()}
+                    autoFocus
+                    className="flex-1 text-sm border border-[#E8E8E4] rounded-lg px-2 py-1 outline-none focus:border-[#1668D6]"
+                  />
+                  <button type="button" onClick={handleSaveGroupName} className="text-xs text-[#1668D6] font-medium cursor-pointer">
+                    Save
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <h3 className="text-sm font-bold text-[#1A1A1E] truncate">{activeConversation.title}</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameDraft(activeConversation.name || activeConversation.title);
+                      setEditingName(true);
+                    }}
+                    className="text-[#9A9CA3] hover:text-[#1A1A1E] cursor-pointer shrink-0"
+                    title="Rename group"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+
             <div className="space-y-3 pt-2">
-              {activeChat.members.map((member) => (
-                <div key={member.id} className="flex items-center gap-3">
+              {activeConversation.participants.map((member) => (
+                <div key={member._id} className="flex items-center gap-3 group">
                   <div className="w-8 h-8 rounded-full bg-[#EAEAEA] text-[#4B5563] text-xs font-semibold flex items-center justify-center shrink-0">
-                    {member.initials}
+                    {initialsOf(member.name)}
                   </div>
-                  <span className="text-sm text-[#1A1A1E] font-medium truncate">
-                    {member.name}
-                  </span>
+                  <span className="text-sm text-[#1A1A1E] font-medium truncate flex-1">{member.name}</span>
+                  {member._id !== me?.userId && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMember(member._id)}
+                      className="text-[#9A9CA3] hover:text-[#D6493C] cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                      title={`Remove ${member.name}`}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
+            </div>
+
+            <div className="pt-3 border-t border-[#E8E8E4] space-y-2">
+              <div className="relative">
+                <input
+                  value={addMemberSearch}
+                  onChange={(e) => setAddMemberSearch(e.target.value)}
+                  placeholder="Add a member..."
+                  className="w-full text-xs border border-[#E8E8E4] rounded-lg px-2.5 py-1.5 outline-none focus:border-[#1668D6]"
+                />
+              </div>
+              {addMemberSearch && (
+                <div className="max-h-32 overflow-y-auto space-y-0.5">
+                  {addMemberOptions.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleAddMember(p.id)}
+                      className="w-full text-left px-2 py-1.5 text-xs text-[#1A1A1E] hover:bg-[#F6F7F9] rounded-lg cursor-pointer flex items-center gap-1.5"
+                    >
+                      <UserPlus className="size-3 text-[#9A9CA3]" />
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </aside>
         )}
 
-        {activeChat?.type === 'customer' && activeChat.customerInfo && (
-          <aside className="w-64 shrink-0 border-l border-[#E8E8E4] bg-white p-5 space-y-6 hidden lg:block overflow-y-auto">
-            <h3 className="text-sm font-bold text-[#1A1A1E]">
-              {activeChat.name}
-            </h3>
-
+        {activeConversation && ['CUSTOMER_SUPPORT', 'AI_SUPPORT'].includes(activeConversation.kind) && otherParticipant && (
+          <aside className="w-64 shrink-0 border-l border-[#E8E8E4] bg-white p-5 space-y-5 hidden lg:block overflow-y-auto">
+            <h3 className="text-sm font-bold text-[#1A1A1E]">{otherParticipant.name}</h3>
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-[#8C8E96] uppercase tracking-wider">
-                POOLS
-              </p>
-              <p className="text-xs text-[#1A1A1E]">
-                {activeChat.customerInfo.poolName} · {activeChat.customerInfo.poolDimensions} · {activeChat.customerInfo.poolType}
-              </p>
+              <p className="text-[11px] font-semibold text-[#8C8E96] uppercase tracking-wider">ROLE</p>
+              <p className="text-xs text-[#1A1A1E]">{otherParticipant.role}</p>
             </div>
-
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-[#8C8E96] uppercase tracking-wider">
-                CONTRACT
-              </p>
-              <p className="text-xs text-[#1A1A1E]">
-                {activeChat.customerInfo.contractPlan} · {activeChat.customerInfo.contractStatus}
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-[#8C8E96] uppercase tracking-wider">
-                PAYMENT
-              </p>
-              <p className="text-xs text-[#027A48] font-medium">
-                {activeChat.customerInfo.paymentStatus}
-              </p>
-            </div>
+            {activeConversation.kind === 'AI_SUPPORT' && (
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold text-[#8C8E96] uppercase tracking-wider">HANDLED BY</p>
+                <p className="text-xs text-[#1A1A1E]">{activeConversation.handledBy === 'AI' ? 'AI assistant' : 'Office'}</p>
+              </div>
+            )}
+            {otherParticipant.role === 'CUSTOMER' && (
+              <a
+                href={`/admin/customers/${otherParticipant._id}`}
+                className="inline-flex items-center text-xs font-medium text-[#1668D6] hover:underline"
+              >
+                View customer →
+              </a>
+            )}
           </aside>
         )}
       </div>
 
-      {/* Create Group Modal */}
-      <CreateGroupModal
-        open={isGroupModalOpen}
-        onClose={() => setIsGroupModalOpen(false)}
-        onGroupCreated={handleGroupCreated}
-      />
+      <CreateGroupModal open={isGroupModalOpen} onClose={() => setIsGroupModalOpen(false)} onGroupCreated={handleGroupCreated} />
+      <NewDirectMessageModal open={isDirectModalOpen} onClose={() => setIsDirectModalOpen(false)} onConversationStarted={handleDirectStarted} />
     </>
   );
 }

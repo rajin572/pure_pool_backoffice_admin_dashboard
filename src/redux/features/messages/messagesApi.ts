@@ -1,77 +1,61 @@
 import { baseApi } from '../../api/baseApi';
 import { tagTypes } from '../../tagTypes';
 import {
-  IGetChatsResponse,
-  IGetChatMessagesResponse,
-  ICreateGroupResponse,
-  ICreateGroupPayload,
+  IGetConversationsResponse,
+  IGetConversationsParams,
+  IGetMessagesResponse,
+  IGetMessagesParams,
+  ICreateConversationBody,
+  ICreateConversationResponse,
+  ISendMessageBody,
   ISendMessageResponse,
-  ISendMessagePayload,
+  IUpdateConversationBody,
+  IUpdateConversationResponse,
+  IMarkConversationReadResponse,
 } from '@/types';
 
 export const messagesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getChats: builder.query<IGetChatsResponse, { searchTerm?: string; type?: string } | void>({
-      query: (params) => ({
-        url: '/admin/messages/chats',
-        method: 'GET',
-        params: params || undefined,
-      }),
+    getConversations: builder.query<IGetConversationsResponse, IGetConversationsParams | void>({
+      query: (params) => ({ url: '/conversations', method: 'GET', params: params || undefined }),
       providesTags: [tagTypes.messages],
     }),
 
-    getChatMessages: builder.query<IGetChatMessagesResponse, string>({
-      query: (chatId) => ({
-        url: `/admin/messages/chats/${chatId}/messages`,
-        method: 'GET',
-      }),
+    getMessages: builder.query<IGetMessagesResponse, { params: { id: string }; query?: IGetMessagesParams }>({
+      query: (req) => ({ url: `/conversations/${req.params.id}/messages`, method: 'GET', params: req.query || undefined }),
       providesTags: [tagTypes.messages],
     }),
 
-    sendMessage: builder.mutation<ISendMessageResponse, ISendMessagePayload>({
-      query: ({ chatId, ...body }) => ({
-        url: `/admin/messages/chats/${chatId}/messages`,
-        method: 'POST',
-        body,
-      }),
+    createConversation: builder.mutation<ICreateConversationResponse, { body: ICreateConversationBody }>({
+      query: (req) => ({ url: '/conversations', method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.messages],
     }),
 
-    createGroup: builder.mutation<ICreateGroupResponse, ICreateGroupPayload>({
-      query: (body) => ({
-        url: '/admin/messages/groups',
-        method: 'POST',
-        body,
-      }),
+    sendMessage: builder.mutation<ISendMessageResponse, { params: { id: string }; body: ISendMessageBody }>({
+      query: (req) => ({ url: `/conversations/${req.params.id}/messages`, method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.messages],
     }),
 
-    deleteChat: builder.mutation<{ success: boolean; message: string }, string>({
-      query: (chatId) => ({
-        url: `/admin/messages/chats/${chatId}`,
-        method: 'DELETE',
-      }),
+    updateConversation: builder.mutation<IUpdateConversationResponse, { params: { id: string }; body: IUpdateConversationBody }>({
+      query: (req) => ({ url: `/conversations/${req.params.id}`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.messages],
     }),
 
-    deleteMessage: builder.mutation<{ success: boolean; message: string }, string>({
-      query: (messageId) => ({
-        url: `/admin/messages/messages/${messageId}`,
-        method: 'DELETE',
-      }),
+    markConversationRead: builder.mutation<IMarkConversationReadResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/conversations/${req.params.id}/read`, method: 'POST' }),
       invalidatesTags: [tagTypes.messages],
     }),
   }),
 });
 
 export const {
-  useGetChatsQuery,
-  useGetChatMessagesQuery,
+  useGetConversationsQuery,
+  useGetMessagesQuery,
+  useLazyGetMessagesQuery,
+  useCreateConversationMutation,
   useSendMessageMutation,
-  useCreateGroupMutation,
-  useDeleteChatMutation,
-  useDeleteMessageMutation,
+  useUpdateConversationMutation,
+  useMarkConversationReadMutation,
 } = messagesApi;
 
 export default messagesApi;
-

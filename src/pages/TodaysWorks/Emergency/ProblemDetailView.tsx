@@ -1,32 +1,15 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import Container from '@/Components/ui/CustomUi/Container';
 import EmergencyDetail from '@/Components/Emergency/EmergencyDetail';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
-// TODO: wire to useGetProblemByIdQuery once the endpoint exists.
-// import { useGetProblemByIdQuery } from '@/redux/features/emergency/emergencyApi';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
-import { Problem } from './EmergencyPage';
-
-// Dummy fallback for when the API isn't ready
-const DUMMY_PROBLEMS: Problem[] = [
-  { id: 1, severity: 'Emergency', description: 'Water leak — pipe burst near pump room', pool: 'Los Olivos Pool', customer: 'Residencial Los Olivos', reporter: 'Carlos Martínez', age: '22 min', status: 'Emergencies' },
-  { id: 2, severity: 'High', description: 'Pump bearing failure — will seize within weeks', pool: 'Main Pool', customer: 'Miramar Hotel', reporter: 'Carlos Martínez', age: '2 days', status: 'Open' },
-  { id: 3, severity: 'Medium', description: 'Persistent green water despite chemical treatment', pool: 'Family Pool', customer: 'Ana Torres', reporter: 'Javier Ruiz', age: '4 days', status: 'Open' },
-  { id: 4, severity: 'Medium', description: 'Heater not reaching target temperature', pool: 'Spa Pool', customer: 'Hotel Castellana', reporter: 'Elena Torres', age: '6 hours', status: 'Open' },
-  { id: 5, severity: 'Low', description: 'Cracked tile on pool edge — not urgent', pool: 'Terrace Pool', customer: 'Pedro Sánchez', reporter: 'David Navarro', age: '1 week', status: 'Open' },
-  { id: 6, severity: 'High', description: 'Chemical dosing system not working', pool: 'Community Pool', customer: 'Club Deportivo Sur', reporter: 'Javier Ruiz', age: '3 hours', status: 'Being handled' },
-  { id: 7, severity: 'Medium', description: 'Loose ladder railing on pool steps', pool: 'Garden Pool', customer: 'Carmen Ruiz', reporter: 'Carlos Martínez', age: '5 days', status: 'Sorted' },
-];
+import { useGetIncidentByIdQuery } from '@/redux/features/emergency/emergencyApi';
 
 export default function ProblemDetailView() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // const { data, isFetching } = useGetProblemByIdQuery(id as string);
-  const isFetching = false;
-  const data = null;
-
-  const problem = data || DUMMY_PROBLEMS.find((p) => p.id.toString() === id);
+  const { data, isFetching, error } = useGetIncidentByIdQuery(id as string, { skip: !id, refetchOnMountOrArgChange: true });
+  const incident = data?.data;
 
   if (isFetching) {
     return (
@@ -38,11 +21,11 @@ export default function ProblemDetailView() {
     );
   }
 
-  if (!problem) {
+  if (error || !incident) {
     return (
       <Container>
         <div className="py-10 text-center">
-          <p className="text-secondbase-color">Problem not found.</p>
+          <p className="text-secondbase-color">{error ? 'Could not load this incident.' : 'Incident not found.'}</p>
           <button onClick={() => navigate(-1)} className="mt-4 text-blue-600 hover:underline cursor-pointer">Go back</button>
         </div>
       </Container>
@@ -50,16 +33,8 @@ export default function ProblemDetailView() {
   }
 
   return (
-    <>
-      {/* Global Alert Banner */}
-      <EmergencyBanner viewHref="/admin/emergency/1" />
-
-      <Container className="py-10">
-        <EmergencyDetail
-          problem={problem}
-          onBack={() => navigate('/admin/emergency')}
-        />
-      </Container>
-    </>
+    <Container className="py-10">
+      <EmergencyDetail incident={incident} onBack={() => navigate('/admin/emergency')} />
+    </Container>
   );
 }

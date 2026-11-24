@@ -1,50 +1,41 @@
-export type StaffRole = 'Manager' | 'Back Office';
+import { IApiResponse } from './api.type';
 
+export type TStaffRole = 'ADMIN' | 'MANAGER' | 'BACK_OFFICE';
+export type TStaffAccountStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+
+/** `GET /staff` row (`auth.service.js` `listStaff`). No pagination — one short list. */
 export interface IStaffMember {
   _id: string;
   name: string;
-  initials: string;
-  role: StaffRole;
   email: string;
-  phone: string;
-  createdAt?: string;
-  updatedAt?: string;
+  phone?: string;
+  role: TStaffRole;
+  accountStatus: TStaffAccountStatus;
+  lastLoginAt?: string;
+  avatarUrl?: string;
 }
 
-export interface ICreateStaffPayload {
+export type IGetStaffListResponse = IApiResponse<IStaffMember[]>;
+
+export interface IInviteStaffPayload {
   name: string;
   email: string;
-  phone: string;
-  role: StaffRole;
-}
-
-export interface IUpdateStaffPayload {
-  id?: string;
-  name?: string;
-  email?: string;
   phone?: string;
-  role?: StaffRole;
+  role: 'BACK_OFFICE' | 'MANAGER';
 }
 
-export interface IGetStaffListResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IStaffMember[];
-    meta?: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPage: number;
-    };
-  };
+export type IInviteStaffResponse = IApiResponse<{ id: string; email: string; role: string }>;
+
+export interface IUpdateStaffBody {
+  name?: string;
+  phone?: string;
+  role?: 'BACK_OFFICE' | 'MANAGER';
+  accountStatus?: 'APPROVED' | 'SUSPENDED';
 }
 
-export interface IStaffDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IStaffMember;
-}
-
+export type IUpdateStaffResponse = IApiResponse<{
+  id: string;
+  name: string;
+  role: TStaffRole;
+  accountStatus: TStaffAccountStatus;
+}>;

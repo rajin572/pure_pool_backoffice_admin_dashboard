@@ -2,15 +2,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ISignup } from '@/types';
 import { Check, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { FormTextarea, ReuseableForm } from '@/Components/ui/CustomUi/ReuseForm/Form';
-
-// TODO: wire to useApproveSignupMutation and useTurndownSignupMutation once endpoints exist.
-// import { useApproveSignupMutation, useTurndownSignupMutation } from '@/redux/features/signups/signupsApi';
-// import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
 interface AccountCardProps {
   signup: ISignup;
+  isSubmitting?: boolean;
   onApprove: () => void;
   onTurnDown: (reason: string) => void;
 }
@@ -19,23 +15,10 @@ interface TurnDownFormValues {
   turnDownReason: string;
 }
 
-export default function AccountCard({
-  signup,
-  onApprove,
-  onTurnDown,
-}: AccountCardProps) {
-  // TODO: wire to useApproveSignupMutation & useTurndownSignupMutation once endpoints exist.
-  // const [approveMutation] = useApproveSignupMutation();
-  // const [turndownMutation] = useTurndownSignupMutation();
-
+export default function AccountCard({ signup, isSubmitting, onApprove, onTurnDown }: AccountCardProps) {
   const [isTurnDownOpen, setIsTurnDownOpen] = useState(false);
 
-  const form = useForm<TurnDownFormValues>({
-    defaultValues: {
-      turnDownReason: '',
-    },
-  });
-
+  const form = useForm<TurnDownFormValues>({ defaultValues: { turnDownReason: '' } });
   const { control, reset, watch } = form;
   const turnDownReason = watch('turnDownReason');
 
@@ -43,109 +26,98 @@ export default function AccountCard({
     if (!values.turnDownReason.trim()) return;
     onTurnDown(values.turnDownReason.trim());
     setIsTurnDownOpen(false);
-    reset({ turnDownReason: '' });
-    toast.success('Account turned down');
   };
 
-  const handleApprove = () => {
-    onApprove();
-    toast.success('Account approved successfully');
-  };
-
-
-  const isOldWaiting = signup.waitingDays.includes('3') ||
-    signup.waitingDays.includes('4') ||
-    signup.waitingDays.includes('5') ||
-    signup.waitingDays.includes('6') ||
-    signup.waitingDays.includes('14');
-
-  const isMediumWaiting = signup.waitingDays.includes('1') || signup.waitingDays.includes('2');
+  const isOldWaiting = signup.waitingDays >= 3;
+  const isMediumWaiting = signup.waitingDays >= 1 && signup.waitingDays < 3;
 
   return (
     <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-xs">
-      {/* Header */}
       <div className="px-6 py-4 border-b border-[#E8E8E4]">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9A9CA3]">
-          ACCOUNT
-        </h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9A9CA3]">ACCOUNT</h3>
       </div>
 
-      {/* Body Content */}
       <div className="p-6">
-        {signup.status === 'Approved' ? (
+        {signup.status === 'APPROVED' ? (
           <div className="py-12 flex flex-col items-center justify-center text-center">
             <div className="w-12 h-12 rounded-full bg-[#E8F8F0] flex items-center justify-center text-[#0F9F6E] mb-3.5">
               <Check size={24} strokeWidth={2.6} />
             </div>
             <h4 className="text-base font-semibold text-[#0F9F6E]">Account approved</h4>
             <p className="text-sm text-[#9A9CA3] mt-1">
-              {signup.name} has been notified and can now log in.
+              {signup.customer?.name} has been notified and can now log in.
             </p>
           </div>
-        ) : signup.status === 'Turned down' ? (
+        ) : signup.status === 'TURNED_DOWN' ? (
           <div className="py-10 flex flex-col items-center justify-center text-center">
             <div className="w-12 h-12 rounded-full bg-[#FDEDED] flex items-center justify-center text-[#D6493C] mb-3.5">
               <X size={24} strokeWidth={2.6} />
             </div>
             <h4 className="text-base font-semibold text-[#D6493C]">Account turned down</h4>
-            {signup.turnDownReason && (
+            {signup.reason && (
               <p className="text-sm text-[#6B6D75] mt-2 italic bg-[#F4F4F2] p-3 rounded-xl max-w-sm">
-                "{signup.turnDownReason}"
+                "{signup.reason}"
               </p>
             )}
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Customer Details */}
             <div>
-              <h4 className="text-lg font-semibold text-[#16171A]">{signup.name}</h4>
-              <div className="text-sm text-[#6B6D75] mt-1">{signup.email}</div>
-              <div className="text-sm text-[#6B6D75] mt-0.5">{signup.phone}</div>
+              <h4 className="text-lg font-semibold text-[#16171A]">{signup.customer?.name || '—'}</h4>
+              <div className="text-sm text-[#6B6D75] mt-1">{signup.customer?.email || '—'}</div>
+              <div className="text-sm text-[#6B6D75] mt-0.5">{signup.customer?.phone || '—'}</div>
             </div>
 
-            {/* 3 Metrics */}
             <div className="grid grid-cols-3 gap-4 pt-1">
               <div>
                 <div className="text-xs text-[#9A9CA3] font-medium mb-1">Signed up</div>
                 <div className="text-sm font-medium text-[#16171A]">
-                  {signup.signedUpDate}
+                  {new Date(signup.createdAt).toLocaleDateString()}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-[#9A9CA3] font-medium mb-1">Waiting</div>
                 <div
-                  className={`text-sm font-medium ${isOldWaiting
-                    ? 'text-[#D6493C]'
-                    : isMediumWaiting
-                      ? 'text-[#C77A0A]'
-                      : 'text-[#6B6D75]'
-                    }`}
+                  className={`text-sm font-medium ${
+                    isOldWaiting ? 'text-[#D6493C]' : isMediumWaiting ? 'text-[#C77A0A]' : 'text-[#6B6D75]'
+                  }`}
                 >
-                  {signup.waitingDays}
+                  {signup.waitingDays === 0 ? 'Today' : `${signup.waitingDays} days`}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-[#9A9CA3] font-medium mb-1">Email</div>
-                <div className="text-sm font-medium text-[#0F9F6E]">
-                  {signup.emailConfirmed ? 'Confirmed' : 'Unconfirmed'}
+                <div
+                  className={`text-sm font-medium ${
+                    signup.customer?.emailVerified ? 'text-[#0F9F6E]' : 'text-[#C77A0A]'
+                  }`}
+                >
+                  {signup.customer?.emailVerified ? 'Confirmed' : 'Unconfirmed'}
                 </div>
               </div>
             </div>
 
-            {/* Actions */}
+            {!signup.customer?.emailVerified && (
+              <p className="text-xs text-[#C77A0A] bg-[#FEF6E7] rounded-lg px-3 py-2">
+                The customer must verify their email before the account can be approved.
+              </p>
+            )}
+
             {!isTurnDownOpen ? (
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
-                  onClick={handleApprove}
-                  className="w-full py-2.5 px-4 bg-[#1668D6] hover:bg-[#1357b3] text-white font-medium text-sm rounded-xl transition-colors cursor-pointer shadow-xs"
+                  onClick={onApprove}
+                  disabled={isSubmitting || !signup.customer?.emailVerified}
+                  className="w-full py-2.5 px-4 bg-[#1668D6] hover:bg-[#1357b3] disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm rounded-xl transition-colors cursor-pointer shadow-xs"
                 >
                   Approve account
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsTurnDownOpen(true)}
-                  className="w-full py-2.5 px-4 bg-white border border-[#E8E8E4] hover:bg-[#FDEDED]/40 hover:border-[#F2D6D6] text-[#D6493C] font-medium text-sm rounded-xl transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-2.5 px-4 bg-white border border-[#E8E8E4] hover:bg-[#FDEDED]/40 hover:border-[#F2D6D6] text-[#D6493C] font-medium text-sm rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Turn down
                 </button>
@@ -172,11 +144,12 @@ export default function AccountCard({
                   </button>
                   <button
                     type="submit"
-                    disabled={!turnDownReason?.trim()}
-                    className={`w-full py-2.5 px-4 font-medium text-sm rounded-xl transition-colors ${turnDownReason?.trim()
-                      ? 'bg-[#D6493C] hover:bg-[#c23d31] text-white cursor-pointer shadow-xs'
-                      : 'bg-[#F4F4F2] text-[#9A9CA3] cursor-not-allowed'
-                      }`}
+                    disabled={!turnDownReason?.trim() || isSubmitting}
+                    className={`w-full py-2.5 px-4 font-medium text-sm rounded-xl transition-colors ${
+                      turnDownReason?.trim()
+                        ? 'bg-[#D6493C] hover:bg-[#c23d31] text-white cursor-pointer shadow-xs'
+                        : 'bg-[#F4F4F2] text-[#9A9CA3] cursor-not-allowed'
+                    }`}
                   >
                     Confirm turn down
                   </button>
@@ -189,4 +162,3 @@ export default function AccountCard({
     </div>
   );
 }
-

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { IQuote, IQuoteLineItem } from '@/types';
-import { DEFAULT_LINES } from './data';
+import { IQuote } from '@/types';
 import { PhotosSection } from './PhotosSection';
 import {
   FormDatePicker,
@@ -15,131 +14,111 @@ import { SelectItem } from '@/Components/ui/select';
 import QuoteSuccessModal from './QuoteSuccessModal';
 import { toast } from 'sonner';
 import { Minus } from 'lucide-react';
+import { usePriceQuoteMutation } from '@/redux/features/quotes/quotesApi';
+import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
+import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
-// TODO: wire to useUpdateQuoteMutation once the endpoint exists.
-// import { useUpdateQuoteMutation } from '@/redux/features/quotes/quotesApi';
-// import tryCatchWrapper from '@/utils/tryCatchWrapper';
+interface LineDraft {
+  description: string;
+  qtyStr: string;
+  priceStr: string;
+}
 
 interface QuotePricingViewProps {
   quote: IQuote;
   onBack: () => void;
-  onQuoteSent?: (quoteId: number | string, updatedData: Partial<IQuote>) => void;
 }
 
-export function QuotePricingView({
-  quote,
-  onBack,
-  onQuoteSent,
-}: QuotePricingViewProps) {
-  // TODO: wire to useUpdateQuoteMutation once the endpoint exists.
-  // const [updateQuote] = useUpdateQuoteMutation();
+const customerName = (q: IQuote) => (typeof q.customerId === 'object' ? q.customerId.name : '—');
+const poolName = (q: IQuote) => (typeof q.poolId === 'object' ? q.poolId.name : '—');
+const reporterName = (q: IQuote) => (typeof q.createdBy === 'object' ? q.createdBy.name : '—');
 
-  const [lines, setLines] = useState<IQuoteLineItem[]>(() => {
-    if (quote.lines && quote.lines.length > 0) {
-      return quote.lines.map((l) => ({ ...l }));
-    }
-    if (DEFAULT_LINES[quote.what]) {
-      return DEFAULT_LINES[quote.what].map((l) => ({ ...l }));
-    }
-    return [{ desc: '', qty: '1', price: '' }];
-  });
+export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
+  const [priceQuote, { isLoading }] = usePriceQuoteMutation();
+  const { data: plansData } = useGetPlansQuery(undefined, { skip: quote.kind !== 'INSTALLATION' });
+  const plans = (plansData?.data ?? []).filter((p) => p.active);
+
+  const [lines, setLines] = useState<LineDraft[]>(() =>
+    quote.items.length > 0
+      ? quote.items.map((l) => ({ description: l.description, qtyStr: String(l.quantity), priceStr: l.unitPrice.toFixed(2) }))
+      : [{ description: '', qtyStr: '1', priceStr: '' }]
+  );
 
   const form = useForm<{
     message: string;
-    validFor: string;
+    validForDays: string;
     startDate?: Date;
     startTime?: Date;
+    planId?: string;
   }>({
     defaultValues: {
       message:
-        quote.customerMessage ||
-        (quote.techMessage
-          ? `${quote.techMessage}\n\nWe can carry out the work at a time that suits you. The job usually takes about two hours.`
-          : 'We can carry out the work at a time that suits you. The job usually takes about two hours.'),
-      validFor: quote.validFor || '14 days',
-      startDate: (() => {
-        if (quote.canStartOn) {
-          const parts = quote.canStartOn.split('/');
-          if (parts.length === 3) {
-            return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
-          }
-        }
-        return new Date(2026, 8, 19);
-      })(),
-      startTime: (() => {
-        const d = new Date();
-        d.setHours(9, 0, 0, 0);
-        return d;
-      })(),
+        quote.message ||
+        (quote.customerNote
+          ? `${quote.customerNote}\n\nWe can carry out the work at a time that suits you.`
+          : 'We can carry out the work at a time that suits you.'),
+      validForDays: '14',
+      startDate: quote.proposedStartAt ? new Date(quote.proposedStartAt) : undefined,
+      startTime: undefined,
+      planId: typeof quote.poolId === 'object' ? undefined : undefined,
     },
   });
 
   const { control, watch } = form;
   const message = watch('message');
-  const validFor = watch('validFor');
   const startDate = watch('startDate');
+  const startTime = watch('startTime');
 
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [msgError, setMsgError] = useState(false);
 
-
   const parsedLines = lines.map((l) => {
-    const qtyStr = String(l.qty || '');
-    const priceStr = String(l.price || '');
-    const qtyNum = Math.max(1, parseInt(qtyStr, 10) || 0);
-    const priceNum = parseFloat(priceStr) || 0;
-    return {
-      ...l,
-      qtyStr,
-      priceStr,
-      qtyNum,
-      priceNum,
-      rowTotal: qtyNum * priceNum,
-    };
+    const qtyNum = Math.max(1, parseInt(l.qtyStr, 10) || 0);
+    const priceNum = parseFloat(l.priceStr) || 0;
+    return { ...l, qtyNum, priceNum, rowTotal: qtyNum * priceNum };
   });
 
-  const anyUnpriced = parsedLines.some((l) => !l.qtyStr.trim() || l.priceNum <= 0);
+  const anyUnpriced = parsedLines.some((l) => !l.description.trim() || !l.qtyStr.trim() || l.priceNum <= 0);
   const subtotal = parsedLines.reduce((s, l) => s + l.rowTotal, 0);
   const vat = subtotal * 0.21;
   const total = subtotal + vat;
 
-  const updateLine = (i: number, field: keyof IQuoteLineItem, value: string) => {
-    setLines((prev) =>
-      prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l))
-    );
+  const updateLine = (i: number, field: keyof LineDraft, value: string) => {
+    setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
   };
 
-  const handleAddLine = () => {
-    setLines((prev) => [...prev, { desc: '', qty: '1', price: '' }]);
-  };
+  const handleAddLine = () => setLines((prev) => [...prev, { description: '', qtyStr: '1', priceStr: '' }]);
 
   const handleDeleteLine = (index: number) => {
-    setLines((prev) => {
-      if (prev.length <= 1) {
-        return [{ desc: '', qty: '1', price: '' }];
-      }
-      return prev.filter((_, idx) => idx !== index);
-    });
+    setLines((prev) => (prev.length <= 1 ? [{ description: '', qtyStr: '1', priceStr: '' }] : prev.filter((_, idx) => idx !== index)));
   };
 
+  const buildItems = () => parsedLines.map((l) => ({ description: l.description, quantity: l.qtyNum, unitPrice: l.priceNum }));
+
   const handleSaveForLater = async () => {
-    // TODO: wire to useUpdateQuoteMutation once the endpoint exists.
-    /*
-    await tryCatchWrapper(
-      updateQuote,
+    if (anyUnpriced) {
+      toast.error('Please provide a description, quantity and price for every line item.');
+      return;
+    }
+    const res = await tryCatchWrapper(
+      priceQuote,
       {
-        id: quote.id,
-        data: {
-          lines: parsedLines.map((l) => ({ desc: l.desc, qty: l.qtyNum, price: l.priceNum })),
-          customerMessage: message,
-          validFor,
+        params: { id: quote._id },
+        body: {
+          items: buildItems(),
+          validForDays: Number(form.getValues('validForDays')) || 14,
+          proposedStartAt: startDate?.toISOString(),
+          preferredStartTime: startTime
+            ? `${String(startTime.getHours()).padStart(2, '0')}:${String(startTime.getMinutes()).padStart(2, '0')}`
+            : undefined,
+          message,
+          planId: form.getValues('planId') || undefined,
+          send: false,
         },
       },
       { toastSuccessMessage: 'Quote saved for later' }
     );
-    */
-    toast.success('Quote draft saved successfully');
-    onBack();
+    if (res?.success) onBack();
   };
 
   const handleSendToCustomer = () => {
@@ -155,176 +134,121 @@ export function QuotePricingView({
     setShowSuccessModal(true);
   };
 
-  const handleBackToQuotesFromModal = async () => {
-    // Format start date as dd/MM/yyyy
-    const formattedDate = startDate
-      ? `${String(startDate.getDate()).padStart(2, '0')}/${String(
-        startDate.getMonth() + 1
-      ).padStart(2, '0')}/${startDate.getFullYear()}`
-      : '19/09/2026';
-
-    const formattedAmount = `€${Math.round(total).toLocaleString()}`;
-
-    // TODO: wire to useUpdateQuoteMutation once the endpoint exists.
-    /*
-    await tryCatchWrapper(
-      updateQuote,
+  const handleConfirmSend = async () => {
+    const res = await tryCatchWrapper(
+      priceQuote,
       {
-        id: quote.id,
-        data: {
-          status: 'Sent to customer',
-          amount: formattedAmount,
-          lines: parsedLines.map((l) => ({ desc: l.desc, qty: l.qtyNum, price: l.priceNum })),
-          customerMessage: message,
-          validFor,
-          canStartOn: formattedDate,
+        params: { id: quote._id },
+        body: {
+          items: buildItems(),
+          validForDays: Number(form.getValues('validForDays')) || 14,
+          proposedStartAt: startDate?.toISOString(),
+          preferredStartTime: startTime
+            ? `${String(startTime.getHours()).padStart(2, '0')}:${String(startTime.getMinutes()).padStart(2, '0')}`
+            : undefined,
+          message,
+          planId: form.getValues('planId') || undefined,
+          send: true,
         },
       },
-      { toastLoadingMessage: 'Sending quote...' }
+      { toastLoadingMessage: 'Sending quote...', toastSuccessMessage: 'Quote sent to customer' }
     );
-    */
-
-    onQuoteSent?.(quote.id, {
-      status: 'Sent to customer',
-      amount: formattedAmount,
-      subtotal,
-      vat,
-      totalAmount: total,
-      lines: parsedLines.map((l) => ({
-        desc: l.desc,
-        qty: l.qtyNum,
-        price: l.priceNum,
-        total: l.rowTotal,
-      })),
-      customerMessage: message,
-      validFor,
-      canStartOn: formattedDate,
-      sentDate: 'Today',
-      expiresDate: 'In 14 days',
-      viewedByCustomer: 'Not yet',
-    });
-
     setShowSuccessModal(false);
-    onBack();
+    if (res?.success) onBack();
   };
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-2.5 text-sm">
-        <button
-          onClick={onBack}
-          className="text-[#1668D6] font-medium hover:underline cursor-pointer"
-        >
+        <button onClick={onBack} className="text-[#1668D6] font-medium hover:underline cursor-pointer">
           ← Quotes
         </button>
         <span className="text-[#D6D6D0]">/</span>
-        <span className="text-[#9A9CA3]">{quote.what}</span>
+        <span className="text-[#9A9CA3]">{quote.title || quote.kind}</span>
       </div>
 
-      {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_440px] gap-6 items-start">
-        {/* Left Column: Job & Technical Details */}
         <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
-          {/* Header */}
           <div className="px-6 py-5 border-b border-[#E8E8E4]">
-            <h2 className="text-lg font-semibold text-[#16171A]">{quote.what}</h2>
+            <h2 className="text-lg font-semibold text-[#16171A]">{quote.title || quote.kind}</h2>
             <div className="text-sm text-[#9A9CA3] mt-1">
-              {quote.customer} · {quote.pool}
+              {customerName(quote)} · {poolName(quote)}
             </div>
             <div className="text-sm text-[#9A9CA3] mt-0.5">
-              Reported by {quote.reporter}
-              {quote.waiting ? `, ${quote.waiting} ago` : ''}
+              Reported by {reporterName(quote)}, {quote.waitingDays} day{quote.waitingDays === 1 ? '' : 's'} ago
             </div>
           </div>
 
-          {/* Body Content */}
           <div className="px-6 py-5 space-y-6">
-            {/* 4-Item Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
-                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">
-                  PART NEEDED
-                </div>
-                <div className="text-[#16171A] font-medium">
-                  {quote.partNeeded || 'AstralPool Victoria Plus pump'}
-                </div>
+                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">PART NEEDED</div>
+                <div className="text-[#16171A] font-medium">{quote.replacementPart || quote.affectedEquipment || '—'}</div>
               </div>
               <div>
-                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">
-                  HOW MANY
-                </div>
-                <div className="text-[#16171A] font-medium">{quote.howMany ?? 1}</div>
+                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">QUANTITY</div>
+                <div className="text-[#16171A] font-medium">{quote.partQuantity ?? '—'}</div>
               </div>
               <div>
-                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">
-                  TIME NEEDED
-                </div>
-                <div className="text-[#16171A] font-medium">{quote.timeNeeded || '2 hours'}</div>
+                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">LABOUR HOURS</div>
+                <div className="text-[#16171A] font-medium">{quote.labourHours ?? '—'}</div>
               </div>
               <div>
-                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">
-                  HOW URGENT
-                </div>
-                <div className="text-[#16171A] font-medium">
-                  {quote.howUrgent || 'Should be done soon'}
-                </div>
+                <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">HOW URGENT</div>
+                <div className="text-[#16171A] font-medium">{quote.urgency || '—'}</div>
               </div>
             </div>
 
-            {/* Photos Section */}
-            <PhotosSection quoteId={quote.id} photos={quote.photos} />
+            <PhotosSection photos={quote.photos} />
 
-            {/* Note to Office */}
-            {quote.techNote && (
+            {quote.officeNote && (
               <div>
-                <div className="font-medium mb-1.5 text-[#9A9CA3] text-xs uppercase tracking-wider">
-                  NOTE TO THE OFFICE
-                </div>
-                <div className="text-sm p-3.5 rounded-xl bg-[#F4F4F2] text-[#3A3B40] leading-relaxed">
-                  "{quote.techNote}"
-                </div>
+                <div className="font-medium mb-1.5 text-[#9A9CA3] text-xs uppercase tracking-wider">NOTE TO THE OFFICE</div>
+                <div className="text-sm p-3.5 rounded-xl bg-[#F4F4F2] text-[#3A3B40] leading-relaxed">"{quote.officeNote}"</div>
               </div>
             )}
 
-            {/* Technician Message */}
-            {quote.techMessage && (
+            {quote.customerNote && (
               <div>
                 <div className="font-medium mb-1.5 text-[#9A9CA3] text-xs uppercase tracking-wider">
                   WHAT THE TECHNICIAN TOLD THE CUSTOMER
                 </div>
-                <div className="text-sm p-3.5 rounded-xl bg-[#F4F4F2] text-[#3A3B40] leading-relaxed">
-                  "{quote.techMessage}"
-                </div>
+                <div className="text-sm p-3.5 rounded-xl bg-[#F4F4F2] text-[#3A3B40] leading-relaxed">"{quote.customerNote}"</div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right Column: Pricing Breakdown & Quote Form */}
         <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
           <div className="px-6 py-5 border-b border-[#E8E8E4]">
             <h2 className="text-lg font-semibold text-[#16171A]">What are we charging?</h2>
           </div>
 
           <ReuseableForm form={form} onSubmit={handleSendToCustomer} id="quote-pricing-form" className="px-4 sm:px-6 py-5 space-y-5">
-            {/* Line Items Table */}
+            {quote.kind === 'INSTALLATION' && (
+              <FormSelect
+                control={control}
+                name="planId"
+                label={<span className="text-xs font-medium text-[#6B6D75]">Maintenance plan</span>}
+                placeholder="Select a plan"
+                triggerClassName="w-full h-10 bg-[#F4F4F2] border border-[#E8E8E4] rounded-lg text-sm text-[#16171A] shadow-none"
+              >
+                {plans.map((p) => (
+                  <SelectItem key={p._id} value={p._id}>
+                    {p.name} — €{p.annualPrice.toLocaleString()}/year
+                  </SelectItem>
+                ))}
+              </FormSelect>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full border-collapse min-w-[340px]">
                 <thead>
                   <tr className="border-b border-[#E8E8E4]">
-                    <th className="text-left text-xs font-medium pb-2 text-[#9A9CA3]">
-                      Description
-                    </th>
-                    <th className="text-center text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[54px]">
-                      Qty
-                    </th>
-                    <th className="text-left text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[105px]">
-                      Price
-                    </th>
-                    <th className="text-right text-xs font-medium pb-2 text-[#9A9CA3] w-[85px]">
-                      Total
-                    </th>
+                    <th className="text-left text-xs font-medium pb-2 text-[#9A9CA3]">Description</th>
+                    <th className="text-center text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[54px]">Qty</th>
+                    <th className="text-left text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[105px]">Price</th>
+                    <th className="text-right text-xs font-medium pb-2 text-[#9A9CA3] w-[85px]">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -333,8 +257,8 @@ export function QuotePricingView({
                       <td className="py-2.5 pr-2">
                         <Input
                           type="text"
-                          value={line.desc}
-                          onChange={(e) => updateLine(i, 'desc', e.target.value)}
+                          value={line.description}
+                          onChange={(e) => updateLine(i, 'description', e.target.value)}
                           placeholder="Item description"
                           className="w-full px-2.5 h-8 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] outline-none focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors"
                         />
@@ -343,27 +267,21 @@ export function QuotePricingView({
                         <Input
                           type="text"
                           value={line.qtyStr}
-                          onChange={(e) =>
-                            updateLine(i, 'qty', e.target.value.replace(/[^0-9]/g, ''))
-                          }
+                          onChange={(e) => updateLine(i, 'qtyStr', e.target.value.replace(/[^0-9]/g, ''))}
                           className="w-full px-1 h-8 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] text-center tabular-nums outline-none focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors"
                         />
                       </td>
                       <td className="py-2.5 px-1 w-[105px]">
                         <div className="flex items-center h-8 rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] overflow-hidden focus-within:border-[#1668D6] transition-colors">
-                          <span className="pl-2.5 pr-1 text-sm text-[#9A9CA3] select-none">
-                            €
-                          </span>
+                          <span className="pl-2.5 pr-1 text-sm text-[#9A9CA3] select-none">€</span>
                           <Input
                             type="text"
                             value={line.priceStr}
                             placeholder="0.00"
-                            onChange={(e) =>
-                              updateLine(i, 'price', e.target.value.replace(/[^0-9.]/g, ''))
-                            }
+                            onChange={(e) => updateLine(i, 'priceStr', e.target.value.replace(/[^0-9.]/g, ''))}
                             onBlur={(e) => {
                               const n = parseFloat(e.target.value);
-                              if (!isNaN(n)) updateLine(i, 'price', n.toFixed(2));
+                              if (!isNaN(n)) updateLine(i, 'priceStr', n.toFixed(2));
                             }}
                             className="w-full h-full border-none pr-2 text-sm text-[#16171A] tabular-nums outline-none bg-transparent shadow-none focus-visible:ring-0"
                           />
@@ -392,18 +310,12 @@ export function QuotePricingView({
               </table>
             </div>
 
-            {/* Add Line Item Button */}
             <div>
-              <button
-                type="button"
-                onClick={handleAddLine}
-                className="text-xs font-medium text-[#1668D6] hover:underline cursor-pointer"
-              >
+              <button type="button" onClick={handleAddLine} className="text-xs font-medium text-[#1668D6] hover:underline cursor-pointer">
                 + Add line item
               </button>
             </div>
 
-            {/* Subtotal & Totals */}
             <div className="space-y-1.5 pt-3 border-t border-[#E8E8E4]">
               <div className="flex justify-between text-sm">
                 <span className="text-[#6B6D75]">Subtotal</span>
@@ -419,19 +331,18 @@ export function QuotePricingView({
               </div>
             </div>
 
-            {/* Date & Validity Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <FormSelect
                 control={control}
-                name="validFor"
+                name="validForDays"
                 label={<span className="text-xs font-medium text-[#6B6D75]">Quote valid for</span>}
                 placeholder="Select duration"
                 triggerClassName="w-full px-3 h-10 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] outline-none cursor-pointer focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none py-2!"
               >
-                <SelectItem value="7 days">7 days</SelectItem>
-                <SelectItem value="14 days">14 days</SelectItem>
-                <SelectItem value="30 days">30 days</SelectItem>
-                <SelectItem value="60 days">60 days</SelectItem>
+                <SelectItem value="7">7 days</SelectItem>
+                <SelectItem value="14">14 days</SelectItem>
+                <SelectItem value="30">30 days</SelectItem>
+                <SelectItem value="60">60 days</SelectItem>
               </FormSelect>
 
               <FormDatePicker
@@ -444,7 +355,6 @@ export function QuotePricingView({
               />
             </div>
 
-            {/* Optional Time Picker */}
             <div>
               <FormTimePicker
                 control={control}
@@ -457,7 +367,6 @@ export function QuotePricingView({
               />
             </div>
 
-            {/* Message to Customer */}
             <div>
               <FormTextarea
                 control={control}
@@ -468,32 +377,27 @@ export function QuotePricingView({
                 inputClassName={`w-full p-3 text-sm rounded-xl bg-[#F4F4F2] border ${msgError ? 'border-[#D6493C]' : 'border-[#E8E8E4]'} text-[#16171A] outline-none min-h-[100px] resize-y focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors leading-relaxed`}
               />
               {msgError ? (
-                <div className="text-xs mt-1 text-[#D6493C]">
-                  Please write a short message for the customer.
-                </div>
+                <div className="text-xs mt-1 text-[#D6493C]">Please write a short message for the customer.</div>
               ) : (
-                <div className="text-xs mt-1.5 text-[#9A9CA3]">
-                  This is what the customer sees with the price.
-                </div>
+                <div className="text-xs mt-1.5 text-[#9A9CA3]">This is what the customer sees with the price.</div>
               )}
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
                 onClick={handleSaveForLater}
+                disabled={isLoading}
                 className="flex-1 h-10 text-sm font-medium rounded-lg bg-[#F4F4F2] text-[#3A3B40] border border-[#E8E8E4] hover:bg-[#EAEAE8] transition-colors cursor-pointer"
               >
                 Save for later
               </button>
               <button
                 type="submit"
-                disabled={anyUnpriced}
-                className={`flex-1 h-10 text-sm font-medium rounded-lg text-white transition-colors ${anyUnpriced
-                  ? 'bg-[#1668D6]/50 cursor-not-allowed'
-                  : 'bg-[#1668D6] hover:bg-[#1357b3] cursor-pointer'
-                  }`}
+                disabled={anyUnpriced || isLoading}
+                className={`flex-1 h-10 text-sm font-medium rounded-lg text-white transition-colors ${
+                  anyUnpriced ? 'bg-[#1668D6]/50 cursor-not-allowed' : 'bg-[#1668D6] hover:bg-[#1357b3] cursor-pointer'
+                }`}
               >
                 Send to customer
               </button>
@@ -502,12 +406,7 @@ export function QuotePricingView({
         </div>
       </div>
 
-      {/* Quote Sent Confirmation Modal */}
-      <QuoteSuccessModal
-        open={showSuccessModal}
-        customerName={quote.customer}
-        onBackToQuotes={handleBackToQuotesFromModal}
-      />
+      <QuoteSuccessModal open={showSuccessModal} customerName={customerName(quote)} onBackToQuotes={handleConfirmSend} />
     </div>
   );
 }

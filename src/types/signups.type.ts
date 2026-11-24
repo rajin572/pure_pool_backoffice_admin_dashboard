@@ -1,77 +1,62 @@
-export type ISignupStatus = 'Waiting' | 'Approved' | 'Turned down';
+import { IApiResponse, IApiListResponse } from './api.type';
 
-export type IPoolShape =
-  | 'Rectangular'
-  | 'Square'
-  | 'Oval'
-  | 'L-shaped'
-  | 'Kidney'
-  | 'Freeform';
+export type ISignupStatus = 'WAITING' | 'APPROVED' | 'TURNED_DOWN';
 
-export interface IPoolDetails {
-  address: string;
-  type: string;
-  size?: string;
-  dimensions?: string;
+/** `Pool` fields relevant to sign-up review, plus `missingFields` computed by the backend. */
+export interface ISignupPool {
+  _id: string;
+  name: string;
+  poolType?: string;
+  length?: number;
+  width?: number;
+  depth?: number;
+  volumeM3?: number;
   waterType?: string;
-  surface?: string;
-  shape?: IPoolShape | string;
-  access?: string;
+  surfaceType?: string;
+  shape?: string;
+  accessInstructions?: string;
+  photos?: string[];
+  propertyId?: { _id: string; address: string; city?: string; postalCode?: string } | null;
+  missingFields: string[];
 }
+
+export type ISignupProgress =
+  | 'EMAIL_NOT_VERIFIED'
+  | 'POOL_DETAILS_MISSING'
+  | 'READY_FOR_REVIEW'
+  | 'IN_PROGRESS';
 
 export interface ISignup {
-  id: number | string;
-  name: string;
-  email: string;
-  phone: string;
-  signedUpDate: string;
-  waitingDays: string;
-  emailConfirmed: boolean;
+  _id: string;
+  customerId: string;
+  customer: {
+    _id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    emailVerified: boolean;
+    accountStatus: string;
+    createdAt: string;
+    preferredLocale?: string;
+  } | null;
+  pools: ISignupPool[];
   status: ISignupStatus;
-  turnDownReason?: string;
-  pool: IPoolDetails;
+  reason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  submittedAt?: string;
+  createdAt: string;
+  waitingDays: number;
+  missingFieldCount: number;
+  progress: ISignupProgress;
+  installationQuoteIds?: string[];
 }
 
-export interface IGetSignupsResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: ISignup[];
-    meta: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPage: number;
-    };
-  };
+export interface IGetSignupsParams {
+  page?: number;
+  limit?: number;
+  status?: ISignupStatus;
 }
 
-export interface ISignupDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: ISignup;
-}
-
-export interface IApproveSignupPayload {
-  id: number | string;
-}
-
-export interface ITurnDownSignupPayload {
-  id: number | string;
-  reason: string;
-}
-
-export interface IUpdatePoolDetailsPayload {
-  id: number | string;
-  pool: Partial<IPoolDetails>;
-}
-
-export interface IUpdateAccountPayload {
-  id: number | string;
-  name?: string;
-  email?: string;
-  phone?: string;
-}
-
+export type IGetSignupsResponse = IApiListResponse<ISignup>;
+export type ISignupDetailResponse = IApiResponse<ISignup>;

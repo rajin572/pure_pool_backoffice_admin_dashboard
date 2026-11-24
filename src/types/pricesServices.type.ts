@@ -1,4 +1,5 @@
 import { IApiResponse, IApiListResponse } from './api.type';
+import { IAllPolicies } from './administration.type';
 
 // Postman folder "Catalog": GET/POST /plans, PATCH /plans/:id, GET/POST/PATCH/DELETE /catalog,
 // PUT /catalog/order, GET /water-ranges. Labour rate is settled through the Administration
@@ -136,7 +137,7 @@ export type ICatalogItemResponse = IApiResponse<ICatalogItem>;
 export type IReorderCatalogResponse = IApiResponse<ICatalogItem[]>;
 export type IDeleteCatalogItemResponse = IApiResponse<{ deleted: boolean }>;
 export type IGetWaterRangesResponse = IApiResponse<IWaterRanges>;
-export type IGetSettingsPoliciesResponse = IApiResponse<{ labourRate: ILabourRatePolicy }>;
+export type IGetSettingsPoliciesResponse = IApiResponse<IAllPolicies>;
 export type IUpdateLabourRateResponse = IApiResponse<{
   key: string;
   value: ILabourRatePolicy;

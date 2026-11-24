@@ -2,71 +2,62 @@ import { baseApi } from '../../api/baseApi';
 import { tagTypes } from '../../tagTypes';
 import {
   IGetCustomersResponse,
+  IGetCustomersParams,
   ICustomerDetailResponse,
-  ICreateCustomerPayload,
-  IUpdateCustomerPayload,
-  ISetupSchedulePayload,
-  ICreateCustomerNotePayload,
+  ICustomerNotesResponse,
+  ICreateCustomerNoteResponse,
+  IGlobalSearchResponse,
 } from '@/types';
+import type { TCustomerAccountStatus } from '@/types';
 
 export const customersApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getCustomers: builder.query<
-      IGetCustomersResponse,
-      { page?: number; limit?: number; searchTerm?: string; isBlocked?: boolean } | void
-    >({
+    getCustomers: builder.query<IGetCustomersResponse, IGetCustomersParams | void>({
       query: (params) => ({
-        url: '/admin/customers',
+        url: '/customers',
         method: 'GET',
         params: params || undefined,
       }),
       providesTags: [tagTypes.customers],
     }),
-    getCustomerById: builder.query<ICustomerDetailResponse, string | number>({
+    getCustomerById: builder.query<ICustomerDetailResponse, string>({
       query: (id) => ({
-        url: `/admin/customers/${id}`,
+        url: `/customers/${id}`,
         method: 'GET',
       }),
       providesTags: [tagTypes.customers],
     }),
-    createCustomer: builder.mutation<ICustomerDetailResponse, ICreateCustomerPayload>({
-      query: (body) => ({
-        url: '/admin/customers',
+    setCustomerStatus: builder.mutation<
+      ICustomerDetailResponse,
+      { params: { id: string }; body: { accountStatus: TCustomerAccountStatus; reason?: string } }
+    >({
+      query: (req) => ({ url: `/customers/${req.params.id}/status`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.customers],
+    }),
+    getCustomerNotes: builder.query<ICustomerNotesResponse, string>({
+      query: (customerId) => ({
+        url: `/customers/${customerId}/notes`,
+        method: 'GET',
+      }),
+      providesTags: [tagTypes.customers],
+    }),
+    createCustomerNote: builder.mutation<
+      ICreateCustomerNoteResponse,
+      { params: { customerId: string }; body: { text: string } }
+    >({
+      query: (req) => ({
+        url: `/customers/${req.params.customerId}/notes`,
         method: 'POST',
-        body,
+        body: req.body,
       }),
       invalidatesTags: [tagTypes.customers],
     }),
-    updateCustomer: builder.mutation<ICustomerDetailResponse, IUpdateCustomerPayload>({
-      query: ({ id, ...body }) => ({
-        url: `/admin/customers/${id}`,
-        method: 'PATCH',
-        body,
+    globalSearch: builder.query<IGlobalSearchResponse, string>({
+      query: (q) => ({
+        url: '/search',
+        method: 'GET',
+        params: { q },
       }),
-      invalidatesTags: [tagTypes.customers],
-    }),
-    deleteCustomer: builder.mutation<{ success: boolean; message: string }, string | number>({
-      query: (id) => ({
-        url: `/admin/customers/${id}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: [tagTypes.customers],
-    }),
-    setupCustomerSchedule: builder.mutation<ICustomerDetailResponse, ISetupSchedulePayload>({
-      query: ({ customerId, ...body }) => ({
-        url: `/admin/customers/${customerId}/schedule`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.customers],
-    }),
-    createCustomerNote: builder.mutation<ICustomerDetailResponse, ICreateCustomerNotePayload>({
-      query: ({ customerId, ...body }) => ({
-        url: `/admin/customers/${customerId}/notes`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: [tagTypes.customers],
     }),
   }),
 });
@@ -74,12 +65,11 @@ export const customersApi = baseApi.injectEndpoints({
 export const {
   useGetCustomersQuery,
   useGetCustomerByIdQuery,
-  useCreateCustomerMutation,
-  useUpdateCustomerMutation,
-  useDeleteCustomerMutation,
-  useSetupCustomerScheduleMutation,
+  useSetCustomerStatusMutation,
+  useGetCustomerNotesQuery,
   useCreateCustomerNoteMutation,
+  useGlobalSearchQuery,
+  useLazyGlobalSearchQuery,
 } = customersApi;
 
 export default customersApi;
-

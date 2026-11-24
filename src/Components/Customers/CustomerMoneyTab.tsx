@@ -6,12 +6,13 @@ import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { cn } from '@/lib/utils';
 
 interface Props {
-  customer: ICustomerDetail;
+  detail: ICustomerDetail;
 }
 
 type MoneySubTab = 'Invoices' | 'Quotes';
 
-export default function CustomerMoneyTab({ customer }: Props) {
+export default function CustomerMoneyTab({ detail }: Props) {
+  const { invoices, quotes, summary } = detail;
   const [subTab, setSubTab] = useState<MoneySubTab>('Invoices');
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
@@ -19,31 +20,24 @@ export default function CustomerMoneyTab({ customer }: Props) {
   const invoiceColumns: Column<ICustomerInvoice>[] = [
     {
       header: 'Invoice',
-      accessorKey: 'invoice',
+      accessorKey: 'number',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 pl-6',
       cellClassName: 'pl-6 py-4 text-xs font-semibold text-[#1668D6]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val || '—'}</span>,
     },
     {
       header: 'Date',
-      accessorKey: 'date',
+      accessorKey: 'createdAt',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
-    },
-    {
-      header: 'For',
-      accessorKey: 'for',
-      headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
-      cellClassName: 'py-4 text-xs text-[#1A1A1E]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{new Date(val as string).toLocaleDateString()}</span>,
     },
     {
       header: 'Amount',
-      accessorKey: 'amount',
+      accessorKey: 'total',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs font-semibold text-[#1A1A1E]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>€{Number(val).toLocaleString()}</span>,
     },
     {
       header: 'Status',
@@ -51,8 +45,13 @@ export default function CustomerMoneyTab({ customer }: Props) {
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 pr-6',
       cellClassName: 'py-4 pr-6 text-xs',
       render: (val) => (
-        <Tag className="bg-[#E8F8F0] text-[#0F9F6E] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
-          {val}
+        <Tag
+          className={cn(
+            'font-medium text-xs rounded-full px-2.5 py-0.5 border-0',
+            val === 'ISSUED' ? 'bg-[#FFF4E5] text-[#B54708]' : 'bg-[#E8F8F0] text-[#0F9F6E]'
+          )}
+        >
+          {String(val)}
         </Tag>
       ),
     },
@@ -61,31 +60,24 @@ export default function CustomerMoneyTab({ customer }: Props) {
   const quoteColumns: Column<ICustomerQuote>[] = [
     {
       header: 'Quote',
-      accessorKey: 'quoteNumber',
+      accessorKey: 'number',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 pl-6',
       cellClassName: 'pl-6 py-4 text-xs font-semibold text-[#1668D6]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val || '—'}</span>,
     },
     {
       header: 'Date',
-      accessorKey: 'date',
+      accessorKey: 'createdAt',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{new Date(val as string).toLocaleDateString()}</span>,
     },
     {
       header: 'For',
-      accessorKey: 'for',
+      accessorKey: 'title',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#1A1A1E]',
-      render: (val) => <span>{val}</span>,
-    },
-    {
-      header: 'Amount',
-      accessorKey: 'amount',
-      headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
-      cellClassName: 'py-4 text-xs font-semibold text-[#1A1A1E]',
-      render: (val) => <span>{val}</span>,
+      render: (val) => <span>{val || '—'}</span>,
     },
     {
       header: 'Status',
@@ -93,7 +85,7 @@ export default function CustomerMoneyTab({ customer }: Props) {
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 pr-6',
       cellClassName: 'py-4 pr-6 text-xs',
       render: (val) => {
-        const isAccepted = val === 'Accepted';
+        const isAccepted = val === 'ACCEPTED';
         return (
           <Tag
             className={cn(
@@ -101,7 +93,7 @@ export default function CustomerMoneyTab({ customer }: Props) {
               isAccepted ? 'bg-[#E8F8F0] text-[#0F9F6E]' : 'bg-[#FFF4E5] text-[#B54708]'
             )}
           >
-            {val}
+            {String(val)}
           </Tag>
         );
       },
@@ -110,16 +102,18 @@ export default function CustomerMoneyTab({ customer }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Plan Summary Card */}
       <div className="bg-white rounded-xl border border-[#E2E4E9] p-5 shadow-xs">
-        <div className="text-lg font-bold text-[#1A1A1E] mb-1">{customer.billing.plan}</div>
-        <div className="text-xs text-[#6B6D75] mb-0.5">
-          {customer.invoices[0]?.amount || '€2,640'} per year
-        </div>
-        <div className="text-xs text-[#8C8E96]">Renews 1 January 2027</div>
+        <div className="text-lg font-bold text-[#1A1A1E] mb-1">{summary.plan?.name || 'No active plan'}</div>
+        {summary.plan && (
+          <div className="text-xs text-[#6B6D75] mb-0.5">€{summary.plan.annualPrice.toLocaleString()} per year</div>
+        )}
+        {summary.plan?.renewsAt && (
+          <div className="text-xs text-[#8C8E96]">
+            Renews {new Date(summary.plan.renewsAt).toLocaleDateString()}
+          </div>
+        )}
       </div>
 
-      {/* Tables Card with Subtabs */}
       <div className="bg-white rounded-xl border border-[#E2E4E9] overflow-hidden shadow-xs">
         <DraggableTabsWrap className="border-b border-[#E2E4E9] px-4 sm:px-6 pt-4 gap-6 bg-white">
           {(['Invoices', 'Quotes'] as MoneySubTab[]).map((tab) => {
@@ -143,28 +137,33 @@ export default function CustomerMoneyTab({ customer }: Props) {
         </DraggableTabsWrap>
 
         {subTab === 'Invoices' ? (
-          <ReusableTable
-            data={customer.invoices}
-            columns={invoiceColumns}
-            pagination={customer.invoices.length > limit}
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-            limit={limit}
-            total={customer.invoices.length}
-          />
+          invoices.length === 0 ? (
+            <div className="py-16 text-center text-sm text-[#6B6D75]">No invoices yet.</div>
+          ) : (
+            <ReusableTable
+              data={invoices}
+              columns={invoiceColumns}
+              pagination={invoices.length > limit}
+              currentPage={currentPage}
+              setCurrentPage={setCurrentPage}
+              limit={limit}
+              total={invoices.length}
+            />
+          )
+        ) : quotes.length === 0 ? (
+          <div className="py-16 text-center text-sm text-[#6B6D75]">No quotes yet.</div>
         ) : (
           <ReusableTable
-            data={customer.quotes}
+            data={quotes}
             columns={quoteColumns}
-            pagination={customer.quotes.length > limit}
+            pagination={quotes.length > limit}
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             limit={limit}
-            total={customer.quotes.length}
+            total={quotes.length}
           />
         )}
       </div>
     </div>
   );
 }
-

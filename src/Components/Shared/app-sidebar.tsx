@@ -10,10 +10,14 @@ import { NavUser } from "./nav-user";
 import { adminRoutes } from "@/Routes/admin.route";
 import { AllImages } from "@/assets/AllImages";
 import useUserData from "@/hooks/useUserData";
+import { useGetNavigationCountsQuery } from "@/redux/features/overview/overviewApi";
+import { withLiveBadges } from "./liveBadges";
 
 export function AppSidebar() {
   // Signed-in staff member (set by login and GET /auth/me).
   const userData = useUserData();
+  const { data: countsRes } = useGetNavigationCountsQuery(undefined, { pollingInterval: 30000 });
+  const routesWithBadges = withLiveBadges(adminRoutes, countsRes?.data);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar" className="border-r border-[#E8E8E4] bg-white">
@@ -24,7 +28,7 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="gap-0 py-1 overflow-x-hidden">
-        {adminRoutes?.map((props, index) => (
+        {routesWithBadges?.map((props, index) => (
           <NavGroup key={props.title ? props.title : `nav-group-${index}`} {...props} />
         ))}
       </SidebarContent>

@@ -34,6 +34,9 @@ const authApi = baseApi.injectEndpoints({
     resetPassword: build.mutation<TMessage, { body: { resetToken: string; newPassword: string } }>({
       query: (req) => ({ url: `${auth_url}/reset-password`, method: "POST", body: req.body }),
     }),
+    acceptStaffInvite: build.mutation<TMessage, { body: { token: string; password: string } }>({
+      query: (req) => ({ url: "/staff/accept-invite", method: "POST", body: req.body }),
+    }),
   }),
 });
 
@@ -44,6 +47,7 @@ export const {
   useForgotPasswordMutation,
   useVerifyResetCodeMutation,
   useResetPasswordMutation,
+  useAcceptStaffInviteMutation,
 } = authApi;
 
 export default authApi;

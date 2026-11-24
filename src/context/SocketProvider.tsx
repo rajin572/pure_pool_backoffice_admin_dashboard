@@ -2,13 +2,30 @@ import { ReactNode, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
+import { useDispatch } from "react-redux";
 import { SocketContext } from "./socket-context";
 import { decodedToken } from "../utils/jwt";
 import { getSocketUrl } from "../helpers/config/socket-config";
+import { messagesApi } from "../redux/features/messages/messagesApi";
+import { tagTypes } from "../redux/tagTypes";
+
+interface OfficeAlertPayload {
+  kind: string;
+  title: string;
+  body: string;
+  resourceType: string;
+  resourceId: string;
+}
+
+interface NotificationPayload {
+  title: string;
+  body: string;
+}
 
 export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [token, setToken] = useState<string | undefined>();
+  const dispatch = useDispatch();
 
   // Track token change — this picks up token after login
   useEffect(() => {
@@ -59,6 +76,26 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
       socketInstance.disconnect();
     };
   }, [token]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const invalidateMessages = () => dispatch(messagesApi.util.invalidateTags([tagTypes.messages]));
+    const onOfficeAlert = (payload: OfficeAlertPayload) => toast.info(payload.title, { description: payload.body });
+    const onNotification = (payload: NotificationPayload) => toast.info(payload.title, { description: payload.body });
+
+    socket.on("message:new", invalidateMessages);
+    socket.on("conversation:read", invalidateMessages);
+    socket.on("office:alert", onOfficeAlert);
+    socket.on("notification:new", onNotification);
+
+    return () => {
+      socket.off("message:new", invalidateMessages);
+      socket.off("conversation:read", invalidateMessages);
+      socket.off("office:alert", onOfficeAlert);
+      socket.off("notification:new", onNotification);
+    };
+  }, [socket, dispatch]);
 
   return (
     <SocketContext.Provider value={{ socket }}>

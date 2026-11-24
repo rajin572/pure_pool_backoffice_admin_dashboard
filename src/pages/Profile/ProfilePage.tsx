@@ -1,6 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import ProfileDetailsTab from '@/Components/Profile/ProfileDetailsTab';
 import ProfilePasswordTab from '@/Components/Profile/ProfilePasswordTab';
 
@@ -34,8 +33,6 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-[#F9FAFB]">
-      {/* Operational Emergency Alert Banner */}
-      <EmergencyBanner />
 
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         {/* Back Navigation Link */}

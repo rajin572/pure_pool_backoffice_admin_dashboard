@@ -1,86 +1,116 @@
-import { useState } from 'react';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import PageWraper from '@/Components/ui/CustomUi/PageWraper';
-import AssignModal from '@/Components/Overview/AssignModal';
 import StatCards from '@/Components/Overview/StatCards';
 import AttentionList from '@/Components/Overview/AttentionList';
 import TeamList from '@/Components/Overview/TeamList';
-import { IOverviewData } from '@/types';
+import {
+  IAttentionItem,
+  IStatCard,
+  ITeamMember,
+  INeedsAttentionItem,
+  ITodaysTeamMember,
+  TAttentionAction,
+  TAttentionResourceType,
+  TAttentionSeverity,
+  UrgencyType,
+} from '@/types';
+import { useGetOverviewStatsQuery } from '@/redux/features/overview/overviewApi';
 
-const DUMMY_OVERVIEW_DATA: IOverviewData = {
-  statCards: [
-    { label: 'Customers', value: '45', sub: null, url: 'customers' },
-    { label: 'Visits today', value: '22', sub: 'of 41 done', url: 'schedule' },
-    { label: 'Open problems', value: '4', sub: null, url: 'problems' },
-    { label: 'Quotes to price', value: '5', sub: null, url: 'quotes' },
-    { label: 'New sign-ups', value: '6', sub: null, url: 'signups' },
-    { label: 'Unpaid invoices', value: '€18,400', sub: null, url: 'invoices' },
-  ],
-  attentionItems: [
-    {
-      _id: "1",
-      urgency: 'red',
-      text: 'Emergency — water leak at Los Olivos Pool',
-      age: '22 min ago',
-      action: 'View',
-      url: 'problems',
-    },
-    {
-      _id: "2",
-      urgency: 'amber',
-      text: 'Quote needs pricing — pump for Miramar Hotel',
-      age: '2 days ago',
-      action: 'Price it',
-      url: 'quotes',
-    },
-    {
-      _id: "3",
-      urgency: 'amber',
-      text: 'Sign-up waiting — Elena Marín',
-      age: '3 days ago',
-      action: 'Review',
-      url: 'signups',
-    },
-    {
-      _id: "4",
-      urgency: 'yellow',
-      text: 'Request unassigned — green water, Ana Torres',
-      age: '4 hours ago',
-      action: 'Assign',
-      url: 'requests',
-      assignJob: { title: 'Green water — Ana Torres', address: 'Family Pool, Calle Robles 15' },
-    },
-    {
-      _id: "5",
-      urgency: 'yellow',
-      text: 'Pool details to check — Villa Sol',
-      age: '19 days ago',
-      action: 'Check',
-      url: 'pool-details',
-    },
-  ],
-  teamMembers: [
-    { _id: "1", initials: 'CM', name: 'Carlos Martínez', area: 'Madrid Norte', done: 5, total: 8, location: 'En route to Miramar Hotel', stale: false },
-    { _id: "2", initials: 'JR', name: 'Javier Ruiz', area: 'Madrid Sur', done: 4, total: 7, location: 'At Villa Blanca Pool', stale: false },
-    { _id: "3", initials: 'ET', name: 'Elena Torres', area: 'Madrid Oeste', done: 3, total: 5, location: 'Garden Pool, Majadahonda', stale: false },
-    { _id: "4", initials: 'SR', name: 'Sofía Ramos', area: 'Madrid Norte', done: 4, total: 9, location: 'Last update 3 hours ago', stale: true },
-    { _id: "5", initials: 'MS', name: 'Miguel Santos', area: 'Madrid Este', done: 4, total: 7, location: 'At Residencial Las Acacias', stale: false },
-    { _id: "6", initials: 'DN', name: 'David Navarro', area: 'Madrid Centro', done: 2, total: 5, location: 'Community Pool, Lavapiés', stale: false },
-  ],
+const money = (n: number) => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(n);
+
+function timeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diffMs / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 5) return `${weeks} week${weeks === 1 ? '' : 's'} ago`;
+  const months = Math.floor(days / 30);
+  return `${months} month${months === 1 ? '' : 's'} ago`;
+}
+
+const URGENCY_BY_SEVERITY: Record<TAttentionSeverity, UrgencyType> = {
+  CRITICAL: 'red',
+  HIGH: 'red',
+  MEDIUM: 'amber',
+  LOW: 'yellow',
 };
 
-export default function OverviewPage() {
-  // const { data, isFetching } = useGetOverviewStatsQuery();
-  // const overviewData = data?.data ?? DUMMY_OVERVIEW_DATA;
-  const isFetching = false;
-  const overviewData = DUMMY_OVERVIEW_DATA; // TODO: replace with real API data once the endpoint exists.
+const ACTION_LABEL: Record<TAttentionAction, string> = {
+  VIEW: 'View',
+  PRICE: 'Price it',
+  REVIEW: 'Review',
+  ASSIGN: 'Assign',
+  CHECK: 'Check',
+};
 
-  const [assignModal, setAssignModal] = useState<{ open: boolean; jobTitle?: string; jobAddress?: string }>({ open: false });
+const RESOURCE_PATH: Record<TAttentionResourceType, (id: string) => string> = {
+  Incident: (id) => `emergency/${id}`,
+  Quote: (id) => `quotes/${id}`,
+  Signup: (id) => `signups/${id}`,
+  ServiceRequest: (id) => `requests/${id}`,
+  PoolCorrection: () => 'pool-corrections',
+};
 
-  const openAssign = (jobTitle: string, jobAddress: string) => {
-    setAssignModal({ open: true, jobTitle, jobAddress });
+function toAttentionItem(item: INeedsAttentionItem, i: number): IAttentionItem {
+  return {
+    _id: `${item.resourceType}-${item.resourceId}-${i}`,
+    urgency: URGENCY_BY_SEVERITY[item.severity] ?? 'yellow',
+    text: item.title,
+    age: timeAgo(item.at),
+    action: ACTION_LABEL[item.action] ?? item.action,
+    url: RESOURCE_PATH[item.resourceType]?.(item.resourceId) ?? '',
   };
-  const closeAssign = () => setAssignModal({ open: false });
+}
+
+function initialsOf(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
+}
+
+function toTeamMember(member: ITodaysTeamMember): ITeamMember {
+  const staleAfterMs = 90 * 60000;
+  const isStale = !!member.status && !!member.lastUpdateAt && Date.now() - new Date(member.lastUpdateAt).getTime() > staleAfterMs;
+  const location = member.status
+    ? member.status
+    : member.lastUpdateAt
+      ? `Last update ${timeAgo(member.lastUpdateAt)}`
+      : member.working
+        ? 'Not started yet'
+        : 'Not working today';
+
+  return {
+    _id: member.technicianId,
+    initials: initialsOf(member.name),
+    name: member.name,
+    area: member.area || '—',
+    done: member.done,
+    total: member.total,
+    location,
+    stale: isStale,
+  };
+}
+
+export default function OverviewPage() {
+  const { data, isFetching } = useGetOverviewStatsQuery(undefined, { pollingInterval: 60000 });
+  const stats = data?.data;
+
+  const statCards: IStatCard[] = stats
+    ? [
+      { label: 'Customers', value: String(stats.customers), sub: null, url: 'customers' },
+      { label: 'Visits today', value: String(stats.visitsToday), sub: `${stats.visitsDone} of ${stats.visitsToday} done`, url: 'schedule' },
+      { label: 'Open problems', value: String(stats.openProblems), sub: null, url: 'emergency' },
+      { label: 'Quotes to price', value: String(stats.quotesToPrice), sub: null, url: 'quotes' },
+      { label: 'New sign-ups', value: String(stats.newSignups), sub: null, url: 'signups' },
+      { label: 'Unpaid invoices', value: money(stats.unpaidAmount), sub: null, url: 'invoices' },
+    ]
+    : [];
+
+  const attentionItems = stats?.needsAttention.map(toAttentionItem) ?? [];
+  const teamMembers = stats?.todaysTeam.map(toTeamMember) ?? [];
 
   const today = new Date();
   const dayName = today.toLocaleDateString('en-GB', { weekday: 'long' });
@@ -94,32 +124,17 @@ export default function OverviewPage() {
       preTitle={preTitle}
       description="What needs your attention today"
     >
-      {isFetching ? (
+      {isFetching && !stats ? (
         <div className="py-20 flex justify-center"><SpinLoader /></div>
       ) : (
         <div className="space-y-8">
-          <StatCards statCards={overviewData.statCards} />
+          <StatCards statCards={statCards} />
 
-          {/* Two-column section */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
-            <AttentionList
-              attentionItems={overviewData.attentionItems}
-              onAssign={openAssign}
-            />
-            <TeamList
-              teamMembers={overviewData.teamMembers}
-            />
+            <AttentionList attentionItems={attentionItems} />
+            <TeamList teamMembers={teamMembers} />
           </div>
         </div>
-      )}
-
-      {assignModal.open && (
-        <AssignModal
-          open={assignModal.open}
-          jobTitle={assignModal.jobTitle || ''}
-          jobAddress={assignModal.jobAddress || ''}
-          onClose={closeAssign}
-        />
       )}
     </PageWraper>
   );

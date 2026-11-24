@@ -1,42 +1,20 @@
-import {
-  IGetOverviewResponse,
-  IGetTechniciansResponse,
-  IAssignJobPayload,
-  IAssignJobResponse,
-} from "@/types";
+import { IGetOverviewResponse, IGetNavigationCountsResponse } from "@/types";
 import { baseApi } from "../../api/baseApi";
 import { tagTypes } from "../../tagTypes";
 
 const overviewApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getOverviewStats: builder.query<IGetOverviewResponse, void>({
-      query: () => ({
-        url: "/admin/overview",
-        method: "GET",
-      }),
+      query: () => ({ url: "/dashboard/overview", method: "GET" }),
       providesTags: [tagTypes.overview],
     }),
-    getAvailableTechnicians: builder.query<IGetTechniciansResponse, void>({
-      query: () => ({
-        url: "/admin/technicians/available",
-        method: "GET",
-      }),
-      providesTags: [tagTypes.adminTeam], // Assuming adminTeam relates to technicians
-    }),
-    assignJob: builder.mutation<IAssignJobResponse, IAssignJobPayload>({
-      query: (payload) => ({
-        url: "/admin/jobs/assign",
-        method: "POST",
-        body: payload,
-      }),
-      invalidatesTags: [tagTypes.overview, tagTypes.adminTeam],
+
+    getNavigationCounts: builder.query<IGetNavigationCountsResponse, void>({
+      query: () => ({ url: "/dashboard/navigation-counts", method: "GET" }),
+      providesTags: [tagTypes.overview],
     }),
   }),
 });
 
-export const {
-  useGetOverviewStatsQuery,
-  useGetAvailableTechniciansQuery,
-  useAssignJobMutation,
-} = overviewApi;
+export const { useGetOverviewStatsQuery, useGetNavigationCountsQuery } = overviewApi;
 export default overviewApi;

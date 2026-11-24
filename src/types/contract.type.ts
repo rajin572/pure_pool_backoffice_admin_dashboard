@@ -1,82 +1,90 @@
-export type ContractStatus = 'Active' | 'Ending soon' | 'Expired';
+import { IApiResponse } from './api.type';
 
-export interface IContractSignature {
-  status: 'Signed' | 'Pending' | 'Declined';
-  signedBy: string;
-  signedDate: string;
-}
+export type TContractKind = 'INSTALLATION' | 'RENEWAL' | 'OTHER';
+export type TContractRecordStatus = 'DRAFT' | 'AWAITING_SIGNATURE' | 'SIGNED' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+export type TContractDisplayStatus = TContractRecordStatus | 'ENDING_SOON';
 
-export interface IContractKeyDate {
-  label: string;
-  date: string;
-  status: 'completed' | 'pending';
-}
-
-export interface IContractItem {
-  id: string;
-  customer: string;
-  customerId?: string | number;
-  poolName: string;
-  plan: 'Elite' | 'Pro' | 'Essential' | string;
-  value: string;
-  start: string;
-  end: string;
-  daysLeft: string;
-  status: ContractStatus;
-  visitsPerYear: number;
-  includedItems: string[];
-  signature: IContractSignature;
-  keyDates: IContractKeyDate[];
-  remainingDaysText: string;
+export interface IContract {
+  _id: string;
+  number?: string;
+  customerId: { _id: string; name: string; email?: string; phone?: string } | string;
+  poolId: { _id: string; name: string } | string;
+  quoteId?: string;
+  planId: { _id: string; name: string; annualPrice: number; visitsPerYear: number; inclusions?: string[] } | string | null;
+  kind: TContractKind;
+  status: TContractRecordStatus;
+  displayStatus: TContractDisplayStatus;
+  lockedPrice: number;
+  currency: string;
+  signedBy?: string;
+  expectedSignerName?: string;
+  signerName?: string;
+  signerTitle?: string;
   notes?: string;
-  documentUrl?: string;
+  signedAt?: string;
+  startsAt?: string;
+  endsAt?: string;
+  installationCompletedAt?: string;
+  visitsIncluded?: number;
+  invoiceId?: { _id: string; number?: string; status: string; total: number; dueAt?: string } | string | null;
+  billingCycle: 'ONE_TIME' | 'ANNUAL';
+  daysLeft: number | null;
+  createdAt: string;
 }
 
-export interface IContractStats {
-  activeCount: number;
-  endingSoonCount: number;
-  expiredCount: number;
+export interface IGetContractsParams {
+  status?: TContractRecordStatus;
+  tab?: 'active' | 'ending-soon' | 'expired';
+  customerId?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface IContractsMeta {
+  counts: { active: number; endingSoon: number; expired: number };
 }
 
 export interface IGetContractsResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IContractItem[];
-    stats?: IContractStats;
-    meta: {
-      page: number;
-      limit: number;
-      total: number;
-    };
-  };
+  success: true;
+  data: IContract[];
+  meta: IContractsMeta;
 }
 
-export interface IContractDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IContractItem;
-}
+export type IContractDetailResponse = IApiResponse<IContract>;
 
 export interface ICreateContractPayload {
-  customer: string;
-  customerId?: string | number;
-  poolName: string;
-  plan: string;
-  value: string;
-  start: string;
-  end: string;
-  visitsPerYear: number;
-  status?: ContractStatus;
-  includedItems?: string[];
+  customerId: string;
+  poolId: string;
+  planId: string;
+  kind?: TContractKind;
+  annualValue?: number;
+  visitsIncluded?: number;
+  startsAt?: string;
+  endsAt?: string;
   signerName?: string;
-  signerRole?: string;
+  signerTitle?: string;
   notes?: string;
 }
 
-export interface IUpdateContractPayload extends Partial<ICreateContractPayload> {
-  id: string;
+export type ICreateContractResponse = IApiResponse<IContract>;
+
+export interface IUpdateContractBody {
+  startsAt?: string;
+  endsAt?: string;
+  notes?: string;
+  signerTitle?: string;
+  expectedSignerName?: string;
+  visitsIncluded?: number;
 }
 
+export type IUpdateContractResponse = IApiResponse<IContract>;
+
+export interface ICreateRenewalPayload {
+  previousContractId: string;
+  planId?: string;
+  total: number;
+  visitsIncluded?: number;
+  terms?: string;
+}
+
+export type ICreateRenewalResponse = IApiResponse<IContract>;

@@ -1,210 +1,187 @@
-export type ICustomerType = 'Business' | 'Residential';
-export type ICustomerContractStatus = 'Active' | 'Ending soon' | 'Expired';
-export type ICustomerPaymentStatus = 'Up to date' | 'Overdue';
+import { IApiResponse, IApiListResponse } from './api.type';
 
-export interface ICustomerItem {
-  id: string | number;
+export type TCustomerAccountStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED';
+
+export type TContractStatus = 'ACTIVE' | 'ENDING_SOON' | 'NONE' | string;
+export type TPaymentStatus = 'UP_TO_DATE' | 'OVERDUE';
+
+/** One row of `GET /customers` (`customers.service.js` `customerSummaries`). */
+export interface ICustomerListItem {
+  _id: string;
   name: string;
-  initials: string;
-  type: ICustomerType;
-  poolsCount: number;
-  area: string;
-  billingPlan: string;
-  contractStatus: ICustomerContractStatus;
-  paymentStatus: ICustomerPaymentStatus;
-  lastVisit: string;
-  isBlocked?: boolean;
+  email: string;
+  phone?: string;
+  accountStatus: TCustomerAccountStatus;
+  createdAt: string;
+  customerType: 'BUSINESS' | 'RESIDENTIAL';
+  poolCount: number;
+  area: string | null;
+  billing: { label: string; until?: string } | null;
+  contractStatus: TContractStatus;
+  paymentStatus: TPaymentStatus;
+  overdueAmount: number;
+  lastVisitAt: string | null;
 }
 
-export interface IPoolEquipment {
-  id?: string;
-  item: string;
-  model: string;
-  installed: string;
-  condition: 'Good' | 'Ageing' | 'Needs replacement' | string;
+export interface IGetCustomersParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: TCustomerAccountStatus;
+  blocked?: boolean;
+  sort?: string;
 }
 
-export interface IPoolReading {
-  id?: string;
-  parameter: string;
-  lastReading: string;
-  normalRange: string;
-  status: 'OK' | 'Warning' | 'Critical' | string;
-}
-
-export interface IPoolVisit {
-  id?: string;
-  date: string;
-  technician: string;
-  description: string;
-}
-
-export interface ICustomerPool {
-  id: string;
-  name: string;
-  status: string;
-  dimensions: string;
-  waterType: string;
-  address: string;
-  shape: string;
-  size: string;
-  lastVisit: string;
-  equipmentSummary: string[];
-  equipment: IPoolEquipment[];
-  readings: IPoolReading[];
-  visitsHistory: IPoolVisit[];
-}
-
-export interface ICustomerVisit {
-  id: string;
-  date: string;
-  pool: string;
-  technician: string;
-  duration: string;
-  pH: string;
-  chlorine: string;
-  status: 'Checked' | 'To check' | 'In progress' | string;
-}
-
-export interface ICustomerInvoice {
-  id: string;
-  invoice: string;
-  date: string;
-  for: string;
-  amount: string;
-  status: 'Paid' | 'Pending' | 'Overdue' | string;
-}
-
-export interface ICustomerQuote {
-  id: string;
-  quoteNumber: string;
-  date: string;
-  for: string;
-  amount: string;
-  status: 'Accepted' | 'Pending' | 'Declined' | string;
-}
-
-export interface ICustomerContract {
-  id: string;
-  reference: string;
-  type: string;
-  started: string;
-  expires: string;
-  status: 'Active' | 'Expired' | 'Pending' | string;
-}
+export type IGetCustomersResponse = IApiListResponse<ICustomerListItem>;
 
 export interface ICustomerNote {
-  id: string;
-  content: string;
-  author: string;
+  _id: string;
+  customerId: string;
+  authorId: { _id: string; name: string; role: string } | string;
+  text: string;
   createdAt: string;
 }
 
-export interface ICustomerContact {
-  phone: string;
-  email: string;
-  address: string;
-  language: string;
-}
-
-export interface ICustomerBilling {
-  plan: string;
-  annualPrice: string;
-  renews: string;
-}
-
-export interface ICustomerAtAGlance {
+export interface ICustomerSummary {
+  customerType: 'BUSINESS' | 'RESIDENTIAL';
+  area: string | null;
+  billing: { label: string; until?: string } | null;
+  contractStatus: TContractStatus;
+  paymentStatus: TPaymentStatus;
+  overdueAmount: number;
   pools: number;
-  lastVisit: string;
+  lastVisitAt: string | null;
   openItems: number;
-  contract: string;
+  plan: { name: string; annualPrice: number; renewsAt?: string } | null;
 }
 
-export interface ICustomerSchedule {
-  id?: string;
+export interface ICustomerProperty {
+  _id: string;
+  customerId: string;
+  name: string;
+  address: string;
+  city?: string;
+  postalCode?: string;
+  location?: { lat: number; lng: number };
+}
+
+export interface ICustomerPool {
+  _id: string;
+  customerId: string;
+  propertyId: string;
+  name: string;
+  status: string;
+  onboardingStatus?: string;
+  poolType?: string;
+  length?: number;
+  width?: number;
+  depth?: number;
+  maxDepth?: number;
+  volumeM3?: number;
+  waterType?: string;
+  surfaceType?: string;
+  shape?: string;
+  photos?: string[];
+  equipmentNotes?: string;
+  maintenanceEndAt?: string;
+}
+
+export interface ICustomerContract {
+  _id: string;
+  number?: string;
+  kind: 'INSTALLATION' | 'MAINTENANCE' | string;
+  status: string;
+  startsAt?: string;
+  endsAt?: string;
+  lockedPrice?: number;
+  planId?: { _id: string; name: string; code: string } | null;
+  createdAt: string;
+}
+
+export interface ICustomerInvoice {
+  _id: string;
+  number?: string;
+  status: string;
+  total: number;
+  dueAt?: string;
+  createdAt: string;
+}
+
+export interface ICustomerQuote {
+  _id: string;
+  number?: string;
+  kind: string;
+  category?: string;
+  title?: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface ICustomerScheduleEntry {
+  _id: string;
   poolId: string;
-  poolName: string;
-  frequency: 'Every week' | 'Every two weeks' | string;
-  dayOfWeek: 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | string;
-  time: string;
-  technicianId: string;
-  technicianName: string;
+  frequency?: string;
+  weekDay?: number;
+  startTime?: string;
+  technicianId?: { _id: string; name: string } | null;
+  active: boolean;
+}
+
+export interface ICustomerVisitReport {
+  _id: string;
+  status: string;
+  durationMinutes?: number;
+  ph?: number;
+  chlorine?: number;
+  flags?: string[];
+}
+
+export interface ICustomerVisit {
+  _id: string;
+  poolId: { _id: string; name: string } | string;
+  technicianId?: { _id: string; name: string } | null;
+  scheduledAt: string;
+  status: string;
+  report: ICustomerVisitReport | null;
 }
 
 export interface ICustomerDetail {
-  id: string | number;
-  name: string;
-  initials: string;
-  type: ICustomerType;
-  area: string;
-  isBlocked?: boolean;
-  contact: ICustomerContact;
-  billing: ICustomerBilling;
-  atAGlance: ICustomerAtAGlance;
-  notes: ICustomerNote[];
-  schedule?: ICustomerSchedule | null;
+  customer: {
+    _id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    accountStatus: TCustomerAccountStatus;
+    emailVerified: boolean;
+    createdAt: string;
+    preferredLocale?: string;
+  };
+  summary: ICustomerSummary;
+  properties: ICustomerProperty[];
   pools: ICustomerPool[];
-  visits: ICustomerVisit[];
+  contracts: ICustomerContract[];
   invoices: ICustomerInvoice[];
   quotes: ICustomerQuote[];
-  contracts: ICustomerContract[];
+  schedules: ICustomerScheduleEntry[];
+  visits: ICustomerVisit[];
+  notes: ICustomerNote[];
 }
 
-export interface IGetCustomersResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: ICustomerItem[];
-    meta: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPage: number;
-    };
-  };
+export type ICustomerDetailResponse = IApiResponse<ICustomerDetail>;
+
+export type ICustomerNotesResponse = IApiListResponse<ICustomerNote>;
+
+export type ICreateCustomerNoteResponse = IApiResponse<ICustomerNote>;
+
+export interface IGlobalSearchResult {
+  customers: Array<{ _id: string; name: string; email: string; phone?: string; accountStatus: string }>;
+  pools: Array<{ _id: string; name: string; customerId: { _id: string; name: string } | null; status: string }>;
+  technicians: Array<{ _id: string; name: string; email: string; phone?: string }>;
+  equipment: Array<{ _id: string; poolId: string; type: string; brand?: string; model?: string; serialNumber?: string }>;
 }
 
-export interface ICustomerDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: ICustomerDetail;
-}
-
-export interface ICreateCustomerPayload {
-  name: string;
-  type: ICustomerType;
-  area: string;
-  phone: string;
-  email: string;
-  address: string;
-  language?: string;
-  billingPlan: string;
-  annualPrice?: string;
-}
-
-export interface IUpdateCustomerPayload {
-  id: string | number;
-  name?: string;
-  type?: ICustomerType;
-  area?: string;
-  isBlocked?: boolean;
-  contact?: Partial<ICustomerContact>;
-  billing?: Partial<ICustomerBilling>;
-}
-
-export interface ISetupSchedulePayload {
-  customerId: string | number;
-  poolId: string;
-  frequency: string;
-  dayOfWeek: string;
-  time: string;
-  technicianId: string;
-}
-
-export interface ICreateCustomerNotePayload {
-  customerId: string | number;
-  content: string;
-}
-
+export type IGlobalSearchResponse = IApiResponse<IGlobalSearchResult>;

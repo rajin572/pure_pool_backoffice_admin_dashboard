@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import PageWraper from '@/Components/ui/CustomUi/PageWraper';
-import EmergencyBanner from '@/Components/ui/CustomUi/EmergencyBanner';
 import PlansTab from '@/Components/PricesServices/PlansTab';
 import LabourPartsTab from '@/Components/PricesServices/LabourPartsTab';
 import EquipmentTab from '@/Components/PricesServices/EquipmentTab';
@@ -40,7 +39,6 @@ export default function PricesServicesPage() {
   return (
     <div>
       {/* Operational alert banner */}
-      <EmergencyBanner />
 
       <PageWraper
         title="Prices and services"
