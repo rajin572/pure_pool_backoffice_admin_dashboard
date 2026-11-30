@@ -7,6 +7,7 @@ import { SocketContext } from "./socket-context";
 import { decodedToken } from "../utils/jwt";
 import { getSocketUrl } from "../helpers/config/socket-config";
 import { messagesApi } from "../redux/features/messages/messagesApi";
+import { notificationsApi } from "../redux/features/notifications/notificationsApi";
 import { tagTypes } from "../redux/tagTypes";
 
 interface OfficeAlertPayload {
@@ -82,7 +83,10 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
 
     const invalidateMessages = () => dispatch(messagesApi.util.invalidateTags([tagTypes.messages]));
     const onOfficeAlert = (payload: OfficeAlertPayload) => toast.info(payload.title, { description: payload.body });
-    const onNotification = (payload: NotificationPayload) => toast.info(payload.title, { description: payload.body });
+    const onNotification = (payload: NotificationPayload) => {
+      toast.info(payload.title, { description: payload.body });
+      dispatch(notificationsApi.util.invalidateTags([tagTypes.notifications]));
+    };
 
     socket.on("message:new", invalidateMessages);
     socket.on("conversation:read", invalidateMessages);

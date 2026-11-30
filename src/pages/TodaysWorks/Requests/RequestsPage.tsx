@@ -4,7 +4,9 @@ import PageWraper from '@/Components/ui/CustomUi/PageWraper';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
 import AssignJobModal from '@/Components/Requests/AssignJobModal';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
-import { Eye } from 'lucide-react';
+import NewRequestModal from '@/Components/Requests/NewRequestModal';
+import { Button } from '@/Components/ui/button';
+import { Eye, Plus } from 'lucide-react';
 import { IServiceRequest, REQUEST_KIND_LABEL, TRequestStatus } from '@/types';
 import { useGetRequestsQuery } from '@/redux/features/requests/requestsApi';
 import { formatDateTime } from '@/utils/dateFormet';
@@ -35,6 +37,7 @@ export default function RequestsPage() {
   const counts = data?.meta?.counts ?? {};
 
   const [assignJob, setAssignJob] = useState<IServiceRequest | null>(null);
+  const [newRequestOpen, setNewRequestOpen] = useState(false);
 
   const baseColumns: Column<IServiceRequest>[] = [
     {
@@ -146,7 +149,15 @@ export default function RequestsPage() {
 
   return (
     <>
-      <PageWraper title="Requests" description="Things customers have asked for">
+      <PageWraper
+        title="Requests"
+        description="Things customers have asked for"
+        actions={
+          <Button onClick={() => setNewRequestOpen(true)}>
+            <Plus className="size-4" /> New request
+          </Button>
+        }
+      >
         <div className="flex flex-col gap-6">
           <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
             {TABS.map((t) => {
@@ -195,6 +206,8 @@ export default function RequestsPage() {
           </div>
         </div>
       </PageWraper>
+
+      {newRequestOpen && <NewRequestModal onClose={() => setNewRequestOpen(false)} />}
 
       {assignJob && (
         <AssignJobModal

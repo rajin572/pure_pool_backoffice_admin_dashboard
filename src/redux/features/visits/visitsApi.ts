@@ -21,6 +21,7 @@ import {
   IGenerateScheduleBody,
   IGenerateScheduleResponse,
   IVisit,
+  IRecordExtraVisitAllowanceResponse,
 } from '@/types';
 
 export const visitsApi = baseApi.injectEndpoints({
@@ -58,6 +59,12 @@ export const visitsApi = baseApi.injectEndpoints({
     updateVisitStatus: builder.mutation<{ success: true; data: IVisit }, { params: { id: string }; body: IVisitStatusBody }>({
       query: (req) => ({ url: `/visits/${req.params.id}/status`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.visits],
+    }),
+
+    /** Office action: count a completed extra visit against the pool's free allowance (or queue a pending charge). */
+    recordExtraVisitAllowance: builder.mutation<IRecordExtraVisitAllowanceResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/visits/${req.params.id}/complimentary-entitlement`, method: 'POST' }),
+      invalidatesTags: [tagTypes.visits, tagTypes.pools, tagTypes.pendingCharges],
     }),
 
     bulkAssignVisits: builder.mutation<IBulkAssignResponse, { body: IBulkAssignBody }>({
@@ -107,6 +114,7 @@ export const {
   useRescheduleVisitMutation,
   useRestoreVisitMutation,
   useUpdateVisitStatusMutation,
+  useRecordExtraVisitAllowanceMutation,
   useBulkAssignVisitsMutation,
   useGetTechnicianSuggestionsQuery,
   useGetScheduleBoardQuery,

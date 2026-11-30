@@ -5,14 +5,21 @@ import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import { cn } from '@/lib/utils';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
-import { useGetPoolEquipmentQuery, useGetPoolWaterQuery, useGetPoolExtraVisitEntitlementsQuery } from '@/redux/features/pools/poolsApi';
+import {
+  useGetPoolEquipmentQuery,
+  useGetPoolWaterQuery,
+  useGetPoolExtraVisitEntitlementsQuery,
+  useGetPoolDocumentsQuery,
+} from '@/redux/features/pools/poolsApi';
+import { resolveImageUrl } from '@/helpers/config/envConfig';
 import EquipmentFormModal from './EquipmentFormModal';
+import AddDocumentModal, { DOCUMENT_KIND_LABEL } from './AddDocumentModal';
 
 interface Props {
   detail: ICustomerDetail;
 }
 
-type PoolSubTab = 'Overview' | 'Equipment' | 'Readings' | 'Extra visits' | 'Visit history';
+type PoolSubTab = 'Overview' | 'Equipment' | 'Readings' | 'Documents' | 'Extra visits' | 'Visit history';
 
 const dims = (pool: ICustomerPool) =>
   pool.length && pool.width
@@ -69,6 +76,11 @@ function PoolCard({
   const { data: equipmentData, isFetching: isEquipmentFetching } = useGetPoolEquipmentQuery(pool._id, {
     skip: !isExpanded,
   });
+  const [documentModalOpen, setDocumentModalOpen] = useState(false);
+  const { data: documentsData, isFetching: isDocumentsFetching } = useGetPoolDocumentsQuery(pool._id, {
+    skip: !isExpanded,
+  });
+  const documents = documentsData?.data ?? [];
   const { data: waterData, isFetching: isWaterFetching } = useGetPoolWaterQuery(pool._id, { skip: !isExpanded });
   const { data: entitlementsData, isFetching: isEntitlementsFetching } = useGetPoolExtraVisitEntitlementsQuery(pool._id, {
     skip: !isExpanded,
@@ -147,7 +159,7 @@ function PoolCard({
           </div>
 
           <DraggableTabsWrap className="border-b border-[#E2E4E9] gap-6">
-            {(['Overview', 'Equipment', 'Readings', 'Extra visits', 'Visit history'] as PoolSubTab[]).map((st) => {
+            {(['Overview', 'Equipment', 'Readings', 'Documents', 'Extra visits', 'Visit history'] as PoolSubTab[]).map((st) => {
               const isActive = subTab === st;
               return (
                 <button
@@ -314,6 +326,61 @@ function PoolCard({
             </div>
           )}
 
+          {subTab === 'Documents' && (
+            <div className="space-y-3">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setDocumentModalOpen(true)}
+                  className="flex items-center gap-1.5 text-xs font-medium text-[#1668D6] hover:bg-[#F0F5FD] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3.5" /> Add document
+                </button>
+              </div>
+              {isDocumentsFetching ? (
+                <div className="py-10 flex justify-center">
+                  <SpinLoader />
+                </div>
+              ) : documents.length === 0 ? (
+                <p className="text-xs text-[#8C8E96] italic py-3">No documents recorded for this pool yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs min-w-[480px]">
+                    <thead>
+                      <tr className="border-b border-[#E2E4E9] text-[#8C8E96]">
+                        <th className="pb-3 font-medium uppercase tracking-wider">Title</th>
+                        <th className="pb-3 font-medium uppercase tracking-wider">Kind</th>
+                        <th className="pb-3 font-medium uppercase tracking-wider">Visible to</th>
+                        <th className="pb-3 font-medium uppercase tracking-wider">Added</th>
+                        <th className="pb-3 font-medium uppercase tracking-wider"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F0F1F3]">
+                      {documents.map((d) => (
+                        <tr key={d._id} className="hover:bg-gray-50/50">
+                          <td className="py-3.5 font-semibold text-[#1A1A1E]">{d.title}</td>
+                          <td className="py-3.5 text-[#6B6D75]">{DOCUMENT_KIND_LABEL[d.kind] ?? d.kind}</td>
+                          <td className="py-3.5 text-[#6B6D75]">{d.visibility === 'CUSTOMER' ? 'Customer and office' : 'Office only'}</td>
+                          <td className="py-3.5 text-[#6B6D75]">{new Date(d.createdAt).toLocaleDateString()}</td>
+                          <td className="py-3.5 text-right">
+                            <a
+                              href={resolveImageUrl(d.url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-[#1668D6] hover:underline"
+                            >
+                              Open
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
           {subTab === 'Extra visits' && (
             <div className="space-y-3">
               {entitlementPolicy && (
@@ -374,6 +441,10 @@ function PoolCard({
             </div>
           )}
         </div>
+      )}
+
+      {documentModalOpen && (
+        <AddDocumentModal poolId={pool._id} equipment={equipment} onClose={() => setDocumentModalOpen(false)} />
       )}
 
       <EquipmentFormModal

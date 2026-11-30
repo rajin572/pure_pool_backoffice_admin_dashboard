@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
 import { Button } from '@/Components/ui/button';
@@ -7,6 +7,7 @@ import tryCatchWrapper from '@/utils/tryCatchWrapper';
 import { formetDateAndTime } from '@/utils/dateFormet';
 import { useUpdateLeadMutation } from '@/redux/features/leads/leadsApi';
 import { useGetStaffListQuery } from '@/redux/features/staff/staffApi';
+import { useGlobalSearchQuery } from '@/redux/features/customers/customersApi';
 import type { ILead, IUpdateLeadBody, TLeadStatus } from '@/types';
 
 export const LEAD_STATUS_LABELS: Record<TLeadStatus, string> = {
@@ -36,19 +37,36 @@ export default function LeadDetailModal({ lead, onClose }: Props) {
   const [status, setStatus] = useState<TLeadStatus>(lead.status);
   const [notes, setNotes] = useState(lead.notes ?? '');
   const [assignedTo, setAssignedTo] = useState(lead.assignedTo ?? '');
+  const [customerId, setCustomerId] = useState(lead.customerId ?? '');
+  const [customerLabel, setCustomerLabel] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerQuery, setCustomerQuery] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setCustomerQuery(customerSearch.trim()), 350);
+    return () => clearTimeout(t);
+  }, [customerSearch]);
+  // Same search the header box uses (`GET /search`); only the customers part is shown here.
+  const { data: searchData, isFetching: isSearching } = useGlobalSearchQuery(customerQuery, {
+    skip: customerQuery.length < 2,
+  });
+  const customerResults = searchData?.data?.customers ?? [];
   const [updateLead, { isLoading }] = useUpdateLeadMutation();
   // The staff list is ADMIN/MANAGER only; if it fails the assignee is simply not editable here.
   const { data: staffData, isError: staffError } = useGetStaffListQuery();
   const staff = (staffData?.data ?? []).filter((s) => s.accountStatus === 'APPROVED');
 
   const dirty =
-    status !== lead.status || notes !== (lead.notes ?? '') || assignedTo !== (lead.assignedTo ?? '');
+    status !== lead.status ||
+    notes !== (lead.notes ?? '') ||
+    assignedTo !== (lead.assignedTo ?? '') ||
+    customerId !== (lead.customerId ?? '');
 
   const handleSave = async () => {
     const body: IUpdateLeadBody = {};
     if (status !== lead.status) body.status = status;
     if (notes !== (lead.notes ?? '')) body.notes = notes;
     if (assignedTo && assignedTo !== (lead.assignedTo ?? '')) body.assignedTo = assignedTo;
+    if (customerId && customerId !== (lead.customerId ?? '')) body.customerId = customerId;
     const res = await tryCatchWrapper(
       updateLead,
       { params: { id: lead._id }, body },
@@ -86,14 +104,64 @@ export default function LeadDetailModal({ lead, onClose }: Props) {
         </div>
         <Row label="Message" value={lead.message} />
 
-        {lead.customerId && (
-          <Link
-            to={`/admin/customers/${lead.customerId}`}
-            className="text-sm font-medium text-[#1668D6] hover:underline"
-          >
-            Open the linked customer
-          </Link>
-        )}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-[#6B6D75]">Linked customer</span>
+          {customerId ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E8E8E4] px-3 py-2">
+              <Link
+                to={`/admin/customers/${customerId}`}
+                className="text-sm font-medium text-[#1668D6] hover:underline truncate"
+              >
+                {customerLabel || 'Open the linked customer'}
+              </Link>
+              {/* The API cannot unlink a customer, so Undo only exists for a choice made in this window. */}
+              {customerId !== (lead.customerId ?? '') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerId(lead.customerId ?? '');
+                    setCustomerLabel('');
+                  }}
+                  className="text-xs font-medium text-[#6B6D75] hover:text-[#16171A] cursor-pointer shrink-0"
+                >
+                  Undo
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <input
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                placeholder="Search a customer by name or email"
+                className="h-10 rounded-lg border border-[#E8E8E4] bg-white px-3 text-sm text-[#1A1A1E]"
+              />
+              {isSearching && <span className="text-xs text-[#6B6D75]">Searching…</span>}
+              {!isSearching && customerQuery.length >= 2 && customerResults.length === 0 && (
+                <span className="text-xs text-[#6B6D75]">No customers found.</span>
+              )}
+              {customerResults.length > 0 && (
+                <div className="flex flex-col rounded-lg border border-[#E8E8E4] divide-y divide-[#F0F0EE] overflow-hidden">
+                  {customerResults.map((c) => (
+                    <button
+                      key={c._id}
+                      type="button"
+                      onClick={() => {
+                        setCustomerId(c._id);
+                        setCustomerLabel(`${c.name} · ${c.email}`);
+                        setCustomerSearch('');
+                      }}
+                      className="text-left px-3 py-2 text-sm hover:bg-[#FAFAF9] cursor-pointer"
+                    >
+                      <span className="font-medium text-[#16171A]">{c.name}</span>
+                      <span className="text-[#6B6D75]"> · {c.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
 
         <div className="flex flex-col gap-2">
           <span className="text-xs font-medium text-[#6B6D75]">Status</span>

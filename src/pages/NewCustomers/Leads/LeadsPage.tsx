@@ -20,6 +20,17 @@ export default function LeadsPage() {
     { page: currentPage, limit, status: tab },
     { refetchOnMountOrArgChange: true }
   );
+  // The backend sends no per-status counts, so each tab asks for one row and reads `meta.total`.
+  const countNew = useGetLeadsQuery({ page: 1, limit: 1, status: 'NEW' });
+  const countContacted = useGetLeadsQuery({ page: 1, limit: 1, status: 'CONTACTED' });
+  const countConverted = useGetLeadsQuery({ page: 1, limit: 1, status: 'CONVERTED' });
+  const countClosed = useGetLeadsQuery({ page: 1, limit: 1, status: 'CLOSED' });
+  const tabCounts: Record<TLeadStatus, number | undefined> = {
+    NEW: countNew.data?.meta?.total,
+    CONTACTED: countContacted.data?.meta?.total,
+    CONVERTED: countConverted.data?.meta?.total,
+    CLOSED: countClosed.data?.meta?.total,
+  };
   const { data: staffData } = useGetStaffListQuery();
   const staffName = new Map((staffData?.data ?? []).map((s) => [s._id, s.name]));
   const items = data?.data ?? [];
@@ -96,7 +107,19 @@ export default function LeadsPage() {
                 tab === s ? 'text-[#16171A]' : 'text-[#6B6D75] hover:text-[#16171A]'
               )}
             >
-              {LEAD_STATUS_LABELS[s]}
+              <span className="inline-flex items-center gap-2">
+                {LEAD_STATUS_LABELS[s]}
+                {tabCounts[s] !== undefined && (
+                  <span
+                    className={cn(
+                      'text-xs px-2 py-0.5 rounded-full',
+                      tab === s ? 'bg-[#EEF4FD] text-[#1668D6] font-medium' : 'bg-[#F4F4F2] text-[#9A9CA3] font-normal'
+                    )}
+                  >
+                    {tabCounts[s]}
+                  </span>
+                )}
+              </span>
               {tab === s && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1668D6] rounded-full" />}
             </button>
           ))}

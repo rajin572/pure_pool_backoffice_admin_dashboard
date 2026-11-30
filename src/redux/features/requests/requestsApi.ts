@@ -10,6 +10,8 @@ import {
   IUnassignRequestResponse,
   IUpdateRequestStatusBody,
   IUpdateRequestStatusResponse,
+  ICreateRequestBody,
+  ICreateRequestResponse,
 } from '@/types';
 
 export const requestsApi = baseApi.injectEndpoints({
@@ -22,6 +24,12 @@ export const requestsApi = baseApi.injectEndpoints({
     getRequestById: builder.query<IGetRequestDetailResponse, string>({
       query: (id) => ({ url: `/service-requests/${id}`, method: 'GET' }),
       providesTags: [tagTypes.requests],
+    }),
+
+    // An URGENT/EMERGENCY request also opens an incident, hence the incidents tag.
+    createRequest: builder.mutation<ICreateRequestResponse, { body: ICreateRequestBody }>({
+      query: (req) => ({ url: '/service-requests', method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.requests, tagTypes.incidents, tagTypes.dashboard],
     }),
 
     assignRequest: builder.mutation<IAssignRequestResponse, { params: { id: string }; body: IAssignRequestBody }>({
@@ -44,6 +52,7 @@ export const requestsApi = baseApi.injectEndpoints({
 export const {
   useGetRequestsQuery,
   useGetRequestByIdQuery,
+  useCreateRequestMutation,
   useAssignRequestMutation,
   useUnassignRequestMutation,
   useUpdateRequestStatusMutation,

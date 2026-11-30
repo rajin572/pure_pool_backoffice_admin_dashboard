@@ -4,8 +4,9 @@ import SpinLoader from '@/Components/ui/CustomUi/SpinLoader'
 import ReusableSheet from '@/Components/ui/CustomUi/ReuseableSheet'
 import { IVisit } from '@/types'
 import { nameOf, STATUS_BADGE, STATUS_LABEL } from './visitHelpers'
-import { useGetVisitByIdQuery, useRestoreVisitMutation } from '@/redux/features/visits/visitsApi'
+import { useGetVisitByIdQuery, useRecordExtraVisitAllowanceMutation, useRestoreVisitMutation } from '@/redux/features/visits/visitsApi'
 import tryCatchWrapper from '@/utils/tryCatchWrapper'
+import { toast } from 'sonner'
 
 interface Props {
   visitId: string
@@ -18,6 +19,7 @@ interface Props {
 export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onChangeTime, onCancelVisit }: Props) {
   const { data, isFetching } = useGetVisitByIdQuery(visitId)
   const [restoreVisit, { isLoading: isRestoring }] = useRestoreVisitMutation()
+  const [recordAllowance, { isLoading: isRecording }] = useRecordExtraVisitAllowanceMutation()
   const navigate = useNavigate()
   const details = data?.data
 
@@ -28,6 +30,23 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
       { toastLoadingMessage: 'Restoring visit...', toastSuccessMessage: 'Visit restored' }
     )
     if (res?.success) onClose()
+  }
+
+  const handleApplyAllowance = async () => {
+    const res = await tryCatchWrapper(
+      recordAllowance,
+      { params: { id: visitId } },
+      { showToast: false }
+    )
+    if (!res?.success) {
+      // tryCatchWrapper stays silent here, so show the backend message (e.g. "Completed extra visit required").
+      toast.error(res?.message || 'Could not apply the free extra visit')
+      return
+    }
+    const r = res.data
+    if (r.alreadyRecorded) toast.info('This visit was already counted as the free extra visit')
+    else if (r.free) toast.success('Free extra visit applied')
+    else toast.info('The free extra visit for this year is used, a pending charge was created for review')
   }
 
   if (isFetching || !details) {
@@ -46,6 +65,7 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
   const canReassignOrReschedule = ['SCHEDULED', 'ASSIGNED'].includes(visit.status)
   const isReportable = ['SUBMITTED', 'COMPLETED'].includes(visit.status)
   const techName = nameOf(visit.technicianId)
+  const canApplyAllowance = visit.status === 'COMPLETED' && ['EXTRA', 'EMERGENCY'].includes(visit.type)
 
   const titleNode = (
     <div className="font-semibold" style={{ fontSize: 16, color: '#16171A' }}>
@@ -77,6 +97,11 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
       {canCancel && (
         <button onClick={() => { onCancelVisit(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FDEEEC', color: '#D6493C' }}>
           Cancel visit
+        </button>
+      )}
+      {canApplyAllowance && (
+        <button onClick={handleApplyAllowance} disabled={isRecording} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#EEF4FD', color: '#1668D6', border: '1px solid #D0E3F9' }}>
+          {isRecording ? 'Applying...' : 'Apply free extra visit'}
         </button>
       )}
       {visit.status === 'CANCELLED' && new Date(visit.scheduledAt) > new Date() && (

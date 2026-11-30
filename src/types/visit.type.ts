@@ -417,3 +417,16 @@ export interface IOfficeCreateReportBody {
 }
 
 export type IOfficeCreateReportResponse = IApiResponse<IVisitReport>;
+
+/**
+ * `POST /visits/:id/complimentary-entitlement` result (`applyExtraVisitAllowance`):
+ * free visit used, already recorded, or the allowance is spent and a pending charge was queued.
+ */
+export interface IExtraVisitAllowanceResult {
+  free: boolean;
+  alreadyRecorded?: boolean;
+  reason?: string;
+  record?: { freeVisitsAllowed: number; freeVisitsUsed: number; contractYear: number };
+  pendingCharge?: { _id: string; status: string };
+}
+export type IRecordExtraVisitAllowanceResponse = IApiResponse<IExtraVisitAllowanceResult>;

@@ -6,6 +6,7 @@ export * from "./visit.type";
 export * from "./quotes.type";
 export * from "./signups.type";
 export * from "./leads.type";
+export * from "./notification.type";
 export * from "./auth.type";
 export * from "./charts.type";
 export * from "./category.type";

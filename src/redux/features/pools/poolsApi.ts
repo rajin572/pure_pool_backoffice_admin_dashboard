@@ -14,6 +14,9 @@ import {
   IGetExtraVisitEntitlementsResponse,
   IGetPoolsResponse,
   IGetPoolsParams,
+  IGetPoolDocumentsResponse,
+  ICreateDocumentPayload,
+  ICreateDocumentResponse,
 } from '@/types';
 
 export const poolsApi = baseApi.injectEndpoints({
@@ -52,6 +55,14 @@ export const poolsApi = baseApi.injectEndpoints({
       query: (req) => ({ url: `/pool-corrections/${req.params.id}/review`, method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.poolCorrections, tagTypes.pools],
     }),
+    getPoolDocuments: builder.query<IGetPoolDocumentsResponse, string>({
+      query: (poolId) => ({ url: '/documents', method: 'GET', params: { poolId, limit: 100 } }),
+      providesTags: [tagTypes.pools],
+    }),
+    createDocument: builder.mutation<ICreateDocumentResponse, { body: ICreateDocumentPayload }>({
+      query: (req) => ({ url: '/documents', method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.pools],
+    }),
     getPoolExtraVisitEntitlements: builder.query<IGetExtraVisitEntitlementsResponse, string>({
       query: (poolId) => ({ url: `/pools/${poolId}/extra-visit-entitlements`, method: 'GET' }),
       providesTags: [tagTypes.pools],
@@ -67,6 +78,8 @@ export const {
   useUpdateEquipmentMutation,
   useGetPoolCorrectionsQuery,
   useReviewPoolCorrectionMutation,
+  useGetPoolDocumentsQuery,
+  useCreateDocumentMutation,
   useGetPoolExtraVisitEntitlementsQuery,
 } = poolsApi;
 

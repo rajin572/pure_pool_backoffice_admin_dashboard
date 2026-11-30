@@ -58,6 +58,41 @@ export interface IUpdateEquipmentPayload {
 
 export type IUpdateEquipmentResponse = IApiResponse<IPoolEquipmentItem>;
 
+export type TDocumentKind = 'MANUAL' | 'WARRANTY' | 'CERTIFICATE' | 'REPORT' | 'CONTRACT' | 'INVOICE' | 'OTHER';
+export type TDocumentVisibility = 'CUSTOMER' | 'INTERNAL';
+
+/** `GET /documents` row (`Document` model). */
+export interface IPoolDocument {
+  _id: string;
+  customerId?: string;
+  poolId?: string;
+  equipmentId?: string;
+  contractId?: string;
+  visitId?: string;
+  kind: TDocumentKind;
+  title: string;
+  url: string;
+  mimeType?: string;
+  visibility: TDocumentVisibility;
+  createdAt: string;
+}
+
+export type IGetPoolDocumentsResponse = IApiListResponse<IPoolDocument>;
+
+/** `POST /documents` body (`workflow-validation.js` `createDocument`). All linked ids must belong to the same pool. */
+export interface ICreateDocumentPayload {
+  poolId: string;
+  equipmentId?: string;
+  kind: TDocumentKind;
+  title: string;
+  /** URL returned by `POST /uploads`. */
+  url: string;
+  mimeType?: string;
+  visibility: TDocumentVisibility;
+}
+
+export type ICreateDocumentResponse = IApiResponse<IPoolDocument>;
+
 export interface IPoolWaterReading {
   key: string;
   name: string;

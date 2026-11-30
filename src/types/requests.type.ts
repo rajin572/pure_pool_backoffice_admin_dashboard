@@ -82,6 +82,16 @@ export interface IGetRequestsParams {
   limit?: number;
 }
 
+/** `POST /service-requests` body (`workflow-validation.js` `createRequest`). The office may call it on a customer's behalf. */
+export interface ICreateRequestBody {
+  poolId: string;
+  kind?: TRequestKind;
+  urgency?: TRequestUrgency;
+  description: string;
+  attachments?: string[];
+}
+export type ICreateRequestResponse = IApiResponse<IServiceRequest & { incidentId?: string }>;
+
 export type IGetRequestsResponse = IApiListResponse<IServiceRequest>;
 export type IGetRequestDetailResponse = IApiResponse<IServiceRequestDetail>;
 

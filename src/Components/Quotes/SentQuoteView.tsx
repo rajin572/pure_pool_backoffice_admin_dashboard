@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { IQuote } from '@/types';
 import { PhotosSection } from './PhotosSection';
+import IssueRepairBalanceModal from './IssueRepairBalanceModal';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { useRemindQuoteMutation, useCancelQuoteMutation } from '@/redux/features/quotes/quotesApi';
@@ -27,6 +28,7 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
   const [remindQuote, { isLoading: isReminding }] = useRemindQuoteMutation();
   const [cancelQuote, { isLoading: isCancelling }] = useCancelQuoteMutation();
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [balanceModalOpen, setBalanceModalOpen] = useState(false);
 
   const lines = quote.items;
   const subtotal = quote.subtotal ?? lines.reduce((acc, l) => acc + l.total, 0);
@@ -194,6 +196,23 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
                   Cancel
                 </button>
               </div>
+            ) : quote.status === 'ACCEPTED' && quote.kind === 'REPAIR' && quote.repairBillingStatus === 'DEPOSIT_INVOICED' ? (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setBalanceModalOpen(true)}
+                  className="w-full h-10 text-sm font-medium rounded-lg cursor-pointer transition-colors bg-[#EEF4FD] text-[#1668D6] border border-[#D0E3F9] hover:bg-[#DCEBFD]"
+                >
+                  Issue balance invoice
+                </button>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="w-full h-10 text-sm font-medium rounded-lg cursor-pointer transition-colors bg-[#F4F4F2] text-[#3A3B40] border border-[#E8E8E4] hover:bg-[#EAEAE8]"
+                >
+                  Back to quotes
+                </button>
+              </div>
             ) : quote.status === 'DECLINED' ? (
               <div className="space-y-2.5">
                 <button
@@ -223,6 +242,8 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
           </div>
         </div>
       </div>
+
+      {balanceModalOpen && <IssueRepairBalanceModal quote={quote} onClose={() => setBalanceModalOpen(false)} />}
 
       <ConfirmModal<IQuote>
         open={cancelModalOpen}
