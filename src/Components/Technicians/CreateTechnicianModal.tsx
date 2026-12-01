@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import { ReuseableForm, FormInput, FormDatePicker, FormTextarea } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput, FormPassword, FormDatePicker, FormTextarea } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
 import { useCreateTechnicianMutation } from '@/redux/features/technicians/techniciansApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
@@ -8,6 +8,7 @@ import tryCatchWrapper from '@/utils/tryCatchWrapper';
 export interface CreateTechnicianFormValues {
   name: string;
   email: string;
+  password: string;
   phone: string;
   speciality: string;
   employeeNumber: string;
@@ -25,18 +26,25 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
   const [createTechnician, { isLoading }] = useCreateTechnicianMutation();
 
   const form = useForm<CreateTechnicianFormValues>({
-    defaultValues: { name: '', email: '', phone: '', speciality: '', employeeNumber: '', area: '', notes: '' },
+    defaultValues: { name: '', email: '', password: '', phone: '', speciality: '', employeeNumber: '', area: '', notes: '' },
   });
 
   const { control, reset } = form;
 
   const handleSubmit = async (values: CreateTechnicianFormValues) => {
+    // Optional; when set it must meet the backend's limits for `password`.
+    const password = values.password;
+    if (password && (password.length < 12 || password.length > 72)) {
+      form.setError('password', { message: 'Use 12 to 72 characters' });
+      return;
+    }
     const res = await tryCatchWrapper(
       createTechnician,
       {
         body: {
           name: values.name.trim(),
           email: values.email.trim(),
+          password: password || undefined,
           phone: values.phone.trim() || undefined,
           specialties: values.speciality
             ? values.speciality.split(',').map((s) => s.trim()).filter(Boolean)
@@ -47,7 +55,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
           notes: values.notes?.trim() || undefined,
         },
       },
-      { toastLoadingMessage: 'Creating technician...', toastSuccessMessage: 'Technician created — an invite email was sent' }
+      { toastLoadingMessage: 'Creating technician...', toastSuccessMessage: 'Technician created' }
     );
     if (res?.success) {
       reset();
@@ -126,6 +134,14 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
             />
           </div>
 
+          <FormPassword
+            control={control}
+            name="password"
+            label="Password (Optional)"
+            placeholder="12 to 72 characters"
+            inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
+          />
+
           <FormTextarea
             control={control}
             name="notes"
@@ -135,7 +151,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
           />
 
           <p className="text-xs text-[#8C8E96]">
-            They'll receive an email to set their own password. You don't need to create one.
+            Optional. If you set a password, give it to the technician with the email. If you leave it empty, the technician gets the company's default password (set on the server), or a setup code by email when the server has none. They can change it in the app.
           </p>
 
           <div className="flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-[#F0F0F2]">

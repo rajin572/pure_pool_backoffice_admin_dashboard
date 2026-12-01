@@ -5,17 +5,18 @@ import { FieldGroup } from "@/Components/ui/field";
 import { useAcceptStaffInviteMutation } from "@/redux/features/auth/authApi";
 import tryCatchWrapper from "@/utils/tryCatchWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { MdPassword } from "react-icons/md";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import z from "zod";
 
-// Backend requires staff invite passwords to be at least 12 characters.
+// Backend rules: 12 to 72 characters.
 const acceptInviteSchema = z
   .object({
-    token: z.string().min(1, "Paste the invitation token from your email"),
-    password: z.string().min(12, "Password must be at least 12 characters").max(72),
+    token: z.string().min(1, "Enter the invitation token from your email"),
+    password: z.string().min(12, "Password must be at least 12 characters").max(72, "Password must be at most 72 characters"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })
   .refine((v) => v.password === v.confirmPassword, {
@@ -25,45 +26,59 @@ const acceptInviteSchema = z
 
 export default function AcceptInvite() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [acceptInvite, { isLoading }] = useAcceptStaffInviteMutation();
+  const [done, setDone] = useState(false);
+  // The token lives only in the URL and this page's state.
+  const tokenFromUrl = searchParams.get("token")?.trim() || "";
 
   const form = useForm({
     resolver: zodResolver(acceptInviteSchema),
-    defaultValues: {
-      token: searchParams.get("token") || "",
-      password: "",
-      confirmPassword: "",
-    },
+    defaultValues: { token: tokenFromUrl, password: "", confirmPassword: "" },
   });
 
   const onFinish = async (data: z.infer<typeof acceptInviteSchema>) => {
     const res = await tryCatchWrapper(
       acceptInvite,
       { body: { token: data.token.trim(), password: data.password } },
-      {
-        toastLoadingMessage: "Setting up your account...",
-        toastSuccessMessage: "Invitation accepted. Sign in with your new password.",
-      }
+      { toastLoadingMessage: "Setting up your account..." }
     );
-    if (res?.success) navigate("/sign-in", { replace: true });
+    if (res?.success) {
+      form.reset();
+      setDone(true);
+    }
   };
+
+  if (done) {
+    return (
+      <AuthLayout
+        subtitle="Invitation accepted"
+        cardTitle="Your password is set"
+        cardDescription="Your account is ready. Sign in with your email and the password you just chose."
+      >
+        <Button asChild variant="secondary" className="w-full">
+          <Link to="/sign-in" replace>Go to sign in</Link>
+        </Button>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout
       subtitle="Accept your invitation"
       cardTitle="Set your password"
-      cardDescription="The invitation email has a 48-hour token (not a link yet) — paste it below along with your new password."
+      cardDescription="Choose a password of at least 12 characters to activate your staff account. Invitations expire after 48 hours."
     >
       <form onSubmit={form.handleSubmit(onFinish)}>
         <FieldGroup>
-          <FormInput
-            control={form.control}
-            name="token"
-            label="Invitation token"
-            placeholder="Paste the token from your invitation email"
-            inputClassName="bg-primary-color! border-base-color/30!"
-          />
+          {!tokenFromUrl && (
+            <FormInput
+              control={form.control}
+              name="token"
+              label="Invitation token"
+              placeholder="Paste the token from your invitation email"
+              inputClassName="bg-primary-color! border-base-color/30!"
+            />
+          )}
           <FormPassword
             prefix={<MdPassword size={18} />}
             control={form.control}
@@ -77,7 +92,7 @@ export default function AcceptInvite() {
             control={form.control}
             name="confirmPassword"
             label="Confirm New Password"
-            placeholder="Enter your password"
+            placeholder="Re-enter your password"
             inputClassName="bg-primary-color! border-base-color/30!"
           />
           <Button variant="secondary" className="w-full" type="submit" disabled={isLoading}>

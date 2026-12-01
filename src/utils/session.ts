@@ -1,7 +1,7 @@
 import Cookies from "js-cookie";
 import type { IJwtPayload, ISessionUser, TUserRole } from "@/types";
 
-/** Roles allowed into the Back Office (project-docs Q-09, proposed default). */
+/** Roles allowed into the Back Office: staff accounts (owner decision 2026-12-01; managers/back office accept an emailed invitation). */
 export const STAFF_ROLES: TUserRole[] = ["ADMIN", "MANAGER", "BACK_OFFICE"];
 
 export const isStaffRole = (role?: string | null) => !!role && STAFF_ROLES.includes(role as TUserRole);

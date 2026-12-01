@@ -108,6 +108,8 @@ export type IGetTechnicianDetailsResponse = IApiResponse<ITechnicianDetail>;
 export interface ICreateTechnicianPayload {
   name: string;
   email: string;
+  /** 12 to 72 characters; without it the backend emails a setup code instead */
+  password?: string;
   phone?: string;
   jobTitle?: string;
   specialties?: string[];

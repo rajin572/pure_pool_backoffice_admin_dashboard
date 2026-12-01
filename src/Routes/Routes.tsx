@@ -260,7 +260,7 @@ const router: RouteObject[] = [
     element: <UpdatePassword />,
   },
   {
-    path: "staff/accept-invite",
+    path: "accept-invite",
     element: <AcceptInvite />,
   },
   // {

@@ -24,7 +24,7 @@ function EndSession({ message }: { message?: string }) {
 
 /**
  * Back Office guard. A token cookie alone isn't trusted: GET /auth/me confirms the
- * session and the role (only ADMIN / MANAGER / BACK_OFFICE). A 401 is handled by the
+ * session and the role (staff roles, see `utils/session.ts`). A 401 is handled by the
  * base query (silent refresh, or redirect to sign-in when the session is over).
  */
 function ProtectedRoute({ children }: { children: React.ReactNode }) {

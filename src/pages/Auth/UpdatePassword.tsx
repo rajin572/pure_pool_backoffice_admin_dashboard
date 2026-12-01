@@ -13,12 +13,12 @@ import { MdPassword } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
 import z from "zod";
 
-// Backend rule for new passwords: 10–72 characters.
+// Backend rule for new passwords: 12–72 characters.
 const changePassSchema = z
     .object({
         password: z
             .string()
-            .min(10, "Password must be at least 10 characters")
+            .min(12, "Password must be at least 12 characters")
             .max(72, "Password must be at most 72 characters"),
         confirmPassword: z.string().min(1, "Please confirm your password"),
     })
@@ -65,7 +65,7 @@ const UpdatePassword = () => {
         <AuthLayout
             subtitle="Reset your password"
             cardTitle="Reset password"
-            cardDescription="Choose a strong password (at least 10 characters) to protect your account."
+            cardDescription="Choose a strong password (at least 12 characters) to protect your account."
         >
             <form onSubmit={form.handleSubmit(onFinish)}>
                 <FieldGroup>

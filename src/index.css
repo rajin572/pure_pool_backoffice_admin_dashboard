@@ -124,7 +124,7 @@ input[type="number"]::-webkit-outer-spin-button {
   --popover-foreground: #170c28; /* Updated */
 
   /* Primary and Secondary Colors */
-  --primary: #170c28; /* Updated */
+  --primary: #1668d6; /* brand blue */
   --primary-foreground: #ffffff; /* Updated */
   --secondary: #170c28; /* Updated */
   --secondary-foreground: #ffffff; /* Updated */
@@ -147,7 +147,7 @@ input[type="number"]::-webkit-outer-spin-button {
   --input: #efefef; /* Updated */
 
   /* Ring Colors */
-  --ring: #170c28; /* Updated */
+  --ring: #1668d6; /* brand blue */
 
   /* Chart Colors */
   --chart-1: #170c28; /* Updated */

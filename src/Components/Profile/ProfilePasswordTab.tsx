@@ -13,7 +13,7 @@ import { clearAuthTokens } from '@/utils/authStorage';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
 // The backend's rule for passwords on register / reset / change.
-const PASSWORD_MIN = 10;
+const PASSWORD_MIN = 12;
 const PASSWORD_MAX = 72;
 
 const passwordSchema = z
