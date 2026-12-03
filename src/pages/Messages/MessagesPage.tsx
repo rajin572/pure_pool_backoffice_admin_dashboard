@@ -14,6 +14,7 @@ import NewDirectMessageModal from '@/Components/Messages/NewDirectMessageModal';
 import { usePeopleOptions } from '@/Components/Messages/usePeople';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/utils/dateFormet';
+import { resolveImageUrl } from '@/helpers/config/envConfig';
 import useUserData from '@/hooks/useUserData';
 import { useSocket } from '@/context/socket-context';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
@@ -49,6 +50,9 @@ function senderNameOf(msg: IMessage, conversation?: IConversation, myId?: string
   const participant = conversation?.participants.find((p) => p._id === id);
   return participant?.name || 'Unknown';
 }
+
+const isImageUrl = (url: string) => /\.(png|jpe?g|webp|gif|avif)(\?|#|$)/i.test(url) || url.includes('/image/upload/');
+const isAutoPhotoText = (msg: IMessage) => msg.attachments?.length > 0 && msg.text.trim().toLowerCase() === 'photo';
 
 export default function MessagesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -371,7 +375,25 @@ export default function MessagesPage() {
                                 {msg.source === 'AI' ? 'App assistant' : senderNameOf(msg, activeConversation, me?.userId)}
                               </p>
                             )}
-                            <p className={cn('text-sm leading-relaxed', isOutgoing ? 'text-white' : 'text-[#1A1A1E]')}>{msg.text}</p>
+                            {msg.attachments?.length > 0 && (
+                              <div className={cn('grid gap-2', msg.attachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1', msg.text && !isAutoPhotoText(msg) && 'mb-2')}>
+                                {msg.attachments.map((url, i) =>
+                                  isImageUrl(url) ? (
+                                    <a key={i} href={resolveImageUrl(url)} target="_blank" rel="noreferrer">
+                                      <img src={resolveImageUrl(url)} alt="Attachment" className="max-h-64 w-full object-cover rounded-xl border border-black/10" />
+                                    </a>
+                                  ) : (
+                                    <a key={i} href={resolveImageUrl(url)} target="_blank" rel="noreferrer" className={cn('text-sm underline break-all', isOutgoing ? 'text-white' : 'text-[#1668D6]')}>
+                                      Open attachment
+                                    </a>
+                                  ),
+                                )}
+                              </div>
+                            )}
+                            {/* the apps send the word "Photo" as the text of an image-only message; the image itself is enough */}
+                            {!isAutoPhotoText(msg) && (
+                              <p className={cn('text-sm leading-relaxed', isOutgoing ? 'text-white' : 'text-[#1A1A1E]')}>{msg.text}</p>
+                            )}
                             <span className={cn('text-[11px] mt-2 block text-left', isOutgoing ? 'text-white/80' : 'text-[#9A9CA3]')}>
                               {formatDateTime(msg.createdAt)}
                             </span>

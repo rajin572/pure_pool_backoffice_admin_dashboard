@@ -12,11 +12,14 @@ import Container from '@/Components/ui/CustomUi/Container';
 import { resolveImageUrl } from '@/helpers/config/envConfig';
 import { useGetVisitReportByIdQuery, useReviewVisitReportMutation } from '@/redux/features/visitReports/visitReportsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { downloadPdf } from '@/utils/apiFiles';
+import { toast } from 'sonner';
 
 export default function VisitReportDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const { data, isFetching, isError, error } = useGetVisitReportByIdQuery(id as string, { skip: !id, refetchOnMountOrArgChange: true });
   const [reviewReport, { isLoading: isReviewing }] = useReviewVisitReportMutation();
@@ -51,8 +54,23 @@ export default function VisitReportDetailView() {
   const warnings = report.flags || [];
   const hasWarnings = warnings.length > 0;
   const technicianName = nameOf(report.visit?.technicianId ?? report.technicianId);
-  const customerName = nameOf(report.visit?.customerId);
-  const poolName = nameOf(report.visit?.poolId);
+  const poolRef = report.visit?.poolId;
+  // the report endpoint sends `visit.customerId` as a bare id; the customer's name is on the populated pool
+  const customerRef = typeof report.visit?.customerId === 'object' ? report.visit.customerId : typeof poolRef === 'object' ? poolRef?.customerId : null;
+  const customerName = customerRef && typeof customerRef === 'object' ? customerRef.name : '—';
+  const poolName = nameOf(poolRef);
+
+  // `GET /visit-reports/:id/pdf` (the office may download any report; the customer only an approved one).
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await downloadPdf(`/visit-reports/${report._id}/pdf`, { fileName: `service-report-${report._id}.pdf` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not download the PDF');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handleApprove = async () => {
     const res = await tryCatchWrapper(
@@ -108,7 +126,15 @@ export default function VisitReportDetailView() {
               )}
             </div>
 
-            <div>
+            <div className="flex flex-col items-end gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={downloading}
+                className="text-sm font-medium px-3 h-9 rounded-lg bg-[#F4F4F2] text-[#3A3B40] cursor-pointer disabled:opacity-60"
+              >
+                {downloading ? 'Preparing PDF…' : 'Download PDF'}
+              </button>
               {isToCheck && <Tag className="bg-[#FEF6E7] text-[#C77A0A] font-semibold text-xs rounded-full px-3 py-1">Needs checking</Tag>}
               {isApproved && <Tag className="bg-[#ECFAF4] text-[#0F9F6E] font-semibold text-xs rounded-full px-3 py-1">Approved</Tag>}
               {isSentBack && <Tag className="bg-[#FEF6E7] text-[#C77A0A] font-semibold text-xs rounded-full px-3 py-1">Sent back</Tag>}
@@ -256,6 +282,8 @@ export default function VisitReportDetailView() {
           <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
             <div className="text-xs font-semibold uppercase tracking-wider text-[#9A9CA3] mb-3">What the customer sees</div>
             <p className="text-sm text-[#16171A] leading-relaxed">{report.customerNotes || 'No note for customer.'}</p>
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#9A9CA3] mt-5 mb-2">Recommendation</div>
+            <p className="text-sm text-[#16171A] leading-relaxed">{report.recommendation || 'No recommendation.'}</p>
           </div>
 
           <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">

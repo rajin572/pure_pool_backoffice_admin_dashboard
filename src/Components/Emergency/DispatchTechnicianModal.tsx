@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
@@ -28,8 +28,11 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // One fixed "now" per time the modal opens. A fresh `new Date()` on every render changed the query
+  // argument each time, so RTK Query refetched in a loop and `isFetching` never turned false (endless spinner).
+  const scheduledAt = useMemo(() => new Date().toISOString(), [open]);
   const { data, isFetching } = useGetTechnicianSuggestionsQuery(
-    { poolId, scheduledAt: new Date().toISOString(), durationMinutes: 60 },
+    { poolId, scheduledAt, durationMinutes: 60 },
     { skip: !open || !poolId },
   );
   const [dispatchIncident, { isLoading }] = useDispatchIncidentMutation();

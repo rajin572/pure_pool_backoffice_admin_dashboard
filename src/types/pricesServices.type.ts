@@ -100,6 +100,11 @@ export interface IUpdateCatalogItemPayload {
   unit?: string;
   unitPrice?: number;
   defaultQuantity?: number;
+  /** Water ranges (kind WATER_RANGE): lowest <= goodFrom <= goodTo <= highest. */
+  minValue?: number;
+  goodFrom?: number;
+  goodTo?: number;
+  maxValue?: number;
   sortOrder?: number;
   active?: boolean;
 }
@@ -115,7 +120,7 @@ export interface IWaterRangeEntry {
   goodFrom: number;
   goodTo: number;
   max: number;
-  /** Only present on some entries in the example response — see qa.md Q-36. */
+  /** Present when the range comes from a WATER_RANGE catalog item (the seed creates all four); edit via PATCH /catalog/:id (qa.md Q-36). */
   catalogItemId?: string;
 }
 

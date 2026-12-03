@@ -74,7 +74,7 @@ export const pricesServicesApi = baseApi.injectEndpoints({
       invalidatesTags: [tagTypes.pricesAndServices],
     }),
 
-    // Water ranges — read-only until qa.md Q-36 is answered (no confirmed write endpoint for all four readings)
+    // Water ranges: read here, edited per range with updateCatalogItem (PATCH /catalog/:id, qa.md Q-36)
     getWaterRanges: builder.query<IGetWaterRangesResponse, void>({
       query: () => ({ url: '/water-ranges', method: 'GET' }),
       providesTags: [tagTypes.pricesAndServices],

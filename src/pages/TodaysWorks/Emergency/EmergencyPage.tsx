@@ -40,7 +40,8 @@ export default function EmergencyPage() {
       cellClassName: 'font-medium',
       render: (val: string) => {
         if (val === 'CRITICAL') return <span className="text-red-500">Critical</span>;
-        if (val === 'HIGH') return <span className="text-amber-500">High</span>;
+        // Q-31: stored HIGH is the technician's "Caution".
+        if (val === 'HIGH') return <span className="text-amber-500">Caution</span>;
         if (val === 'MEDIUM') return <span className="text-gray-500">Medium</span>;
         return <span className="text-gray-500">Low</span>;
       },

@@ -42,7 +42,8 @@ export default function EmergencyDetail({ incident, onBack }: { incident: IIncid
             <div className="px-6 py-5 border-b border-[#E8E8E4]">
               <div className="flex items-center gap-3 mb-3">
                 {incident.severity === 'CRITICAL' && <Tag theme="error">Critical</Tag>}
-                {incident.severity === 'HIGH' && <Tag theme="warning">High</Tag>}
+                {/* Q-31: the backend stores the technician's "Caution" as HIGH; keep HIGH in the data, show "Caution" here. */}
+                {incident.severity === 'HIGH' && <Tag theme="warning">Caution</Tag>}
                 {incident.severity === 'MEDIUM' && <Tag theme="blue">Medium</Tag>}
                 {incident.severity === 'LOW' && <Tag theme="blue">Low</Tag>}
               </div>

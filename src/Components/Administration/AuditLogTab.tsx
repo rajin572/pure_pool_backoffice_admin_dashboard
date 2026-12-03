@@ -55,7 +55,8 @@ export default function AuditLogTab() {
       accessorKey: 'action',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-sm font-medium text-[#1A1A1E]',
-      render: (val) => <span>{String(val)}</span>,
+      // Actions are free codes from the backend (CATALOG_UPDATE, ...): show them readable, keep the raw code on hover.
+      render: (val) => <span title={String(val)}>{String(val).replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</span>,
     },
     {
       header: 'Entity',

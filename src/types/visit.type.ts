@@ -29,6 +29,8 @@ export type TCancelReasonCode = 'CUSTOMER_REQUESTED' | 'NO_LONGER_NEEDED' | 'RES
 export interface IVisitPoolRef {
   _id: string;
   name: string;
+  /** `GET /visit-reports/:id` populates the pool's customer here while `visit.customerId` stays a plain id. */
+  customerId?: { _id: string; name: string } | string | null;
   photos?: string[];
   propertyId?: { _id: string; name?: string; address?: string; city?: string; postalCode?: string; location?: { lat: number; lng: number } } | null;
 }
@@ -337,6 +339,8 @@ export interface IVisitReport {
   chemicals: IVisitReportChemical[];
   parts: IVisitReportPart[];
   customerNotes?: string;
+  /** Technician's advice to the customer (max 2000); the customer sees it once the report is approved. */
+  recommendation?: string;
   internalNotes?: string;
   flags: IVisitReportFlag[];
   durationMinutes?: number;

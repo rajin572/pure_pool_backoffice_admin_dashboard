@@ -18,6 +18,13 @@ import { usePriceQuoteMutation } from '@/redux/features/quotes/quotesApi';
 import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
+// Quote urgency is its own value set (Q-24); unknown codes fall back to the raw value.
+const QUOTE_URGENCY_LABEL: Record<string, string> = {
+  CAN_WAIT: 'Can wait',
+  DO_SOON: 'Do soon',
+  DOING_NOW: 'Doing now',
+};
+
 interface LineDraft {
   description: string;
   qtyStr: string;
@@ -195,7 +202,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
               </div>
               <div>
                 <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">HOW URGENT</div>
-                <div className="text-[#16171A] font-medium">{quote.urgency || '—'}</div>
+                <div className="text-[#16171A] font-medium">{quote.urgency ? (QUOTE_URGENCY_LABEL[quote.urgency] ?? quote.urgency) : '—'}</div>
               </div>
             </div>
 

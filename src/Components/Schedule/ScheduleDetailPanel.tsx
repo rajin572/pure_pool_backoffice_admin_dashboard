@@ -65,7 +65,8 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
   const canReassignOrReschedule = ['SCHEDULED', 'ASSIGNED'].includes(visit.status)
   const isReportable = ['SUBMITTED', 'COMPLETED'].includes(visit.status)
   const techName = nameOf(visit.technicianId)
-  const canApplyAllowance = visit.status === 'COMPLETED' && ['EXTRA', 'EMERGENCY'].includes(visit.type)
+  // Q-22: the free visit applies to EXTRA only (default policy visitTypes ['EXTRA']); EMERGENCY would be refused.
+  const canApplyAllowance = visit.status === 'COMPLETED' && visit.type === 'EXTRA'
 
   const titleNode = (
     <div className="font-semibold" style={{ fontSize: 16, color: '#16171A' }}>
