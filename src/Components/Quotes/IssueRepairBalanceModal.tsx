@@ -14,7 +14,7 @@ interface Props {
   onClose: () => void;
 }
 
-const poolIdOf = (q: IQuote) => (typeof q.poolId === 'object' ? q.poolId._id : q.poolId);
+const poolIdOf = (q: IQuote) => (q.poolId && typeof q.poolId === 'object' ? q.poolId._id : q.poolId);
 
 /**
  * `POST /quotes/:id/repair-balance` needs a COMPLETED repair visit linked to this quote

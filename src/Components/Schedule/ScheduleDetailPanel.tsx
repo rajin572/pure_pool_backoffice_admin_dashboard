@@ -189,7 +189,7 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#9A9CA3', letterSpacing: '0.07em' }}>Customer</div>
               <div className="text-sm font-medium" style={{ color: '#16171A' }}>{nameOf(visit.customerId)}</div>
-              {typeof visit.customerId === 'object' && visit.customerId.phone && (
+              {visit.customerId && typeof visit.customerId === 'object' && visit.customerId.phone && (
                 <div className="text-sm mt-0.5" style={{ color: '#6B6D75' }}>{visit.customerId.phone}</div>
               )}
             </div>

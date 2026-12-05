@@ -7,6 +7,7 @@ import {
   ICustomerNotesResponse,
   ICreateCustomerNoteResponse,
   IGlobalSearchResponse,
+  IApiResponse,
 } from '@/types';
 import type { TCustomerAccountStatus } from '@/types';
 
@@ -32,6 +33,11 @@ export const customersApi = baseApi.injectEndpoints({
       { params: { id: string }; body: { accountStatus: TCustomerAccountStatus; reason?: string } }
     >({
       query: (req) => ({ url: `/customers/${req.params.id}/status`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.customers],
+    }),
+    // Confirms the customer's deletion request: the account is anonymized (billing history stays).
+    deleteCustomer: builder.mutation<IApiResponse<{ id: string; deletedAt: string }>, { params: { id: string } }>({
+      query: (req) => ({ url: `/customers/${req.params.id}`, method: 'DELETE' }),
       invalidatesTags: [tagTypes.customers],
     }),
     getCustomerNotes: builder.query<ICustomerNotesResponse, string>({
@@ -66,6 +72,7 @@ export const {
   useGetCustomersQuery,
   useGetCustomerByIdQuery,
   useSetCustomerStatusMutation,
+  useDeleteCustomerMutation,
   useGetCustomerNotesQuery,
   useCreateCustomerNoteMutation,
   useGlobalSearchQuery,

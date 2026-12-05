@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import Container from '@/Components/ui/CustomUi/Container';
@@ -49,7 +49,7 @@ export default function ContractDetailView() {
     );
   }
 
-  const plan = typeof contract.planId === 'object' ? contract.planId : null;
+  const plan = contract.planId && typeof contract.planId === 'object' ? contract.planId : null;
 
   const handleDownloadPdf = async () => {
     try {
@@ -96,6 +96,10 @@ export default function ContractDetailView() {
                     <Tag className="bg-[#FDECEC] text-[#D6493C] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">{contract.status}</Tag>
                   ) : contract.status === 'ACTIVE' ? (
                     <Tag className="bg-[#EDFDF5] text-[#027A48] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">Active</Tag>
+                  ) : contract.status === 'AWAITING_SIGNATURE' || contract.status === 'SIGNED' ? (
+                    <Tag className="bg-[#FEF6EE] text-[#B54708] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
+                      {contract.status === 'SIGNED' ? 'Awaiting payment' : 'Awaiting signature'}
+                    </Tag>
                   ) : (
                     <Tag className="bg-[#F2F4F7] text-[#344054] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">{contract.status}</Tag>
                   )}
@@ -185,6 +189,44 @@ export default function ContractDetailView() {
                   </>
                 ) : (
                   <p className="text-sm text-[#B54708] font-medium">Awaiting signature{contract.expectedSignerName ? ` from ${contract.expectedSignerName}` : ''}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
+              <h3 className="text-base font-semibold text-[#1A1A1E]">Payment</h3>
+
+              <div className="mt-4">
+                {contract.invoiceId && typeof contract.invoiceId === 'object' ? (
+                  <>
+                    <div
+                      className={`flex items-center gap-2 font-semibold text-sm ${
+                        contract.invoiceId.status === 'PAID' ? 'text-[#027A48]' : 'text-[#B54708]'
+                      }`}
+                    >
+                      {contract.invoiceId.status === 'PAID' && <Check className="size-4 text-[#027A48]" />}
+                      <span>
+                        {contract.invoiceId.status === 'PAID'
+                          ? 'Paid'
+                          : contract.invoiceId.status === 'VOID'
+                            ? 'Invoice voided'
+                            : 'Not paid yet'}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#1A1A1E] mt-3 font-normal">
+                      {contract.invoiceId.number ?? 'Invoice'} · €{contract.invoiceId.total.toFixed(2)}
+                    </p>
+                    {contract.invoiceId.dueAt && contract.invoiceId.status !== 'PAID' && (
+                      <p className="text-xs text-[#6B6D75] mt-1">Due {new Date(contract.invoiceId.dueAt).toLocaleDateString()}</p>
+                    )}
+                    <Link to={`/admin/invoices/${contract.invoiceId._id}`} className="inline-block mt-2 text-sm text-[#1668D6] hover:underline">
+                      Open invoice
+                    </Link>
+                  </>
+                ) : (
+                  <p className="text-sm text-[#6B6D75] font-normal">
+                    {contract.signedAt ? 'No invoice for this contract.' : 'The invoice is issued after the customer signs.'}
+                  </p>
                 )}
               </div>
             </div>

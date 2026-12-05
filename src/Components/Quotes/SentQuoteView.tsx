@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { IQuote } from '@/types';
 import { PhotosSection } from './PhotosSection';
+import QuoteProgress from './QuoteProgress';
 import IssueRepairBalanceModal from './IssueRepairBalanceModal';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
@@ -13,8 +14,8 @@ interface SentQuoteViewProps {
   onChangeAndResend?: () => void;
 }
 
-const customerName = (q: IQuote) => (typeof q.customerId === 'object' ? q.customerId.name : '—');
-const reporterName = (q: IQuote) => (typeof q.createdBy === 'object' ? q.createdBy.name : '—');
+const customerName = (q: IQuote) => (q.customerId && typeof q.customerId === 'object' ? q.customerId.name : '—');
+const reporterName = (q: IQuote) => (q.createdBy && typeof q.createdBy === 'object' ? q.createdBy.name : '—');
 
 const DECLINE_REASON_LABEL: Record<string, string> = {
   TOO_EXPENSIVE: 'Too expensive',
@@ -104,7 +105,7 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
               </div>
               <div className="rounded-xl p-4 bg-[#F4F4F2]">
                 <div className="text-xs text-[#9A9CA3] mb-0.5">Viewed by customer</div>
-                <div className="text-sm font-medium text-[#16171A]">{quote.viewedAt ? new Date(quote.viewedAt).toLocaleDateString() : 'Not yet'}</div>
+                <div className="text-sm font-medium text-[#16171A]">{quote.viewedAt ? new Date(quote.viewedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Not yet'}</div>
               </div>
             </div>
 
@@ -116,6 +117,8 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
                 "{quote.message || '—'}"
               </div>
             </div>
+
+            {quote.status === 'ACCEPTED' && quote.kind === 'INSTALLATION' && quote.contractId && <QuoteProgress quote={quote} />}
 
             {quote.status === 'DECLINED' && quote.declineReason && (
               <div>
@@ -213,14 +216,14 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
                   Back to quotes
                 </button>
               </div>
-            ) : quote.status === 'DECLINED' ? (
+            ) : quote.status === 'DECLINED' || quote.status === 'CANCELLED' ? (
               <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={onChangeAndResend}
                   className="w-full h-10 text-sm font-medium rounded-lg cursor-pointer transition-colors bg-[#F4F4F2] text-[#3A3B40] border border-[#E8E8E4] hover:bg-[#EAEAE8]"
                 >
-                  Change and resend
+                  {quote.status === 'CANCELLED' ? 'Reopen and resend' : 'Change and resend'}
                 </button>
                 <button
                   type="button"

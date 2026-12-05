@@ -257,7 +257,7 @@ export default function CustomerOverviewTab({ detail }: Props) {
               <div key={note._id} className="space-y-1">
                 <p className="text-sm text-[#1A1A1E] leading-relaxed">{note.text}</p>
                 <p className="text-xs text-[#8C8E96]">
-                  {typeof note.authorId === 'object' ? note.authorId.name : ''} ·{' '}
+                  {note.authorId && typeof note.authorId === 'object' ? note.authorId.name : ''} ·{' '}
                   {new Date(note.createdAt).toLocaleString()}
                 </p>
               </div>

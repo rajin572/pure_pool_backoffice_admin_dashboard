@@ -51,8 +51,8 @@ export default function PendingChargesPage() {
       cellClassName: 'pl-6 py-4',
       render: (_, row) => (
         <div>
-          <span className="font-semibold text-xs text-[#1A1A1E] block">{typeof row.poolId === 'object' ? row.poolId.name : '—'}</span>
-          <span className="text-[11px] text-[#8C8E96]">{typeof row.poolId === 'object' ? row.poolId.customerId?.name : ''}</span>
+          <span className="font-semibold text-xs text-[#1A1A1E] block">{row.poolId && typeof row.poolId === 'object' ? row.poolId.name : '—'}</span>
+          <span className="text-[11px] text-[#8C8E96]">{row.poolId && typeof row.poolId === 'object' ? row.poolId.customerId?.name : ''}</span>
         </div>
       ),
     },

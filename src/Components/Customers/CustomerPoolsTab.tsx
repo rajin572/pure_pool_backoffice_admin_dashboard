@@ -45,7 +45,7 @@ export default function CustomerPoolsTab({ detail }: Props) {
           key={pool._id}
           pool={pool}
           property={propertyOf(pool.propertyId)}
-          visits={visits.filter((v) => (typeof v.poolId === 'object' ? v.poolId._id : v.poolId) === pool._id)}
+          visits={visits.filter((v) => (v.poolId && typeof v.poolId === 'object' ? v.poolId._id : v.poolId) === pool._id)}
           isExpanded={expandedPoolId === pool._id}
           onToggle={() => setExpandedPoolId((prev) => (prev === pool._id ? null : pool._id))}
         />

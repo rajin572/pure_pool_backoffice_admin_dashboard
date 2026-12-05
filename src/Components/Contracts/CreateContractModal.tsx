@@ -7,6 +7,7 @@ import { useGetCustomersQuery, useGetCustomerByIdQuery } from '@/redux/features/
 import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import { useCreateContractMutation } from '@/redux/features/contracts/contractsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { toDateOnly } from '@/utils/dateOnly';
 
 export interface CreateContractFormValues {
   customerId: string;
@@ -55,7 +56,7 @@ export default function CreateContractModal({ open, onClose }: CreateContractMod
           customerId: values.customerId,
           poolId: values.poolId,
           planId: values.planId,
-          startsAt: values.startDate?.toISOString(),
+          startsAt: values.startDate ? toDateOnly(values.startDate) : undefined,
           signerName: values.signerName || undefined,
           signerTitle: values.signerTitle || undefined,
           notes: values.notes || undefined,

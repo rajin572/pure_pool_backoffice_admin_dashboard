@@ -40,10 +40,10 @@ export default function PoolCorrectionsPage() {
       render: (_, row) => (
         <div>
           <span className="font-semibold text-xs text-[#1A1A1E] block">
-            {typeof row.poolId === 'object' ? row.poolId.name : '—'}
+            {row.poolId && typeof row.poolId === 'object' ? row.poolId.name : 'Pool removed'}
           </span>
           <span className="text-[11px] text-[#8C8E96]">
-            {typeof row.poolId === 'object' ? row.poolId.customerId?.name : ''}
+            {row.poolId && typeof row.poolId === 'object' ? row.poolId.customerId?.name : ''}
           </span>
         </div>
       ),

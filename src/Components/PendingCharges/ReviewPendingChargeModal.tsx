@@ -16,8 +16,8 @@ interface FormValues {
   notes: string;
 }
 
-const poolName = (p: IPendingCharge['poolId']) => (typeof p === 'object' ? p.name : '');
-const customerName = (p: IPendingCharge['poolId']) => (typeof p === 'object' ? p.customerId?.name : undefined);
+const poolName = (p: IPendingCharge['poolId']) => (p && typeof p === 'object' ? p.name : '');
+const customerName = (p: IPendingCharge['poolId']) => (p && typeof p === 'object' ? p.customerId?.name : undefined);
 
 export default function ReviewPendingChargeModal({ charge, onClose }: Props) {
   const [reviewCharge, { isLoading }] = useReviewPendingChargeMutation();

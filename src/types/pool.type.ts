@@ -123,7 +123,8 @@ export interface IPoolCorrectionChange {
 
 export interface IPoolCorrection {
   _id: string;
-  poolId: { _id: string; name: string; customerId: { _id: string; name: string } | null } | string;
+  /** null when the pool no longer exists */
+  poolId: { _id: string; name: string; customerId: { _id: string; name: string } | null } | string | null;
   visitId?: string;
   technicianId?: { _id: string; name: string } | null;
   requestedBy?: { _id: string; name: string; role: string } | null;

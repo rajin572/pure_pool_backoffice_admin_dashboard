@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Button } from '@/Components/ui/button';
-import { MessageSquare, ArrowLeft, Lock, Unlock } from 'lucide-react';
+import { MessageSquare, ArrowLeft, Lock, Unlock, Trash2 } from 'lucide-react';
 import CustomerOverviewTab from '@/Components/Customers/CustomerOverviewTab';
 import CustomerPoolsTab from '@/Components/Customers/CustomerPoolsTab';
 import CustomerVisitsTab from '@/Components/Customers/CustomerVisitsTab';
@@ -14,7 +14,10 @@ import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import {
   useGetCustomerByIdQuery,
   useSetCustomerStatusMutation,
+  useDeleteCustomerMutation,
 } from '@/redux/features/customers/customersApi';
+import { useGetMeQuery } from '@/redux/features/auth/authApi';
+import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { useCreateConversationMutation } from '@/redux/features/messages/messagesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
@@ -32,12 +35,17 @@ export default function CustomerDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('Overview');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const { data: meRes } = useGetMeQuery();
+  // Only ADMIN and MANAGER may delete an account (the API enforces it too).
+  const canDelete = meRes?.data.role === 'ADMIN' || meRes?.data.role === 'MANAGER';
 
   const { data, isFetching, isError, error } = useGetCustomerByIdQuery(id as string, {
     skip: !id,
     refetchOnMountOrArgChange: true,
   });
   const [setCustomerStatus, { isLoading: isUpdatingStatus }] = useSetCustomerStatusMutation();
+  const [deleteCustomer, { isLoading: isDeleting }] = useDeleteCustomerMutation();
   const [createConversation] = useCreateConversationMutation();
   const detail = data?.data;
 
@@ -96,6 +104,21 @@ export default function CustomerDetailView() {
     );
   };
 
+  const handleDelete = async () => {
+    const res = await tryCatchWrapper(
+      deleteCustomer,
+      { params: { id: customer._id } },
+      {
+        toastLoadingMessage: 'Deleting account...',
+        toastSuccessMessage: 'Account deleted',
+      }
+    );
+    if (res?.success) {
+      setConfirmDeleteOpen(false);
+      navigate('/admin/customers');
+    }
+  };
+
   return (
     <div className="space-y-6">
 
@@ -110,6 +133,25 @@ export default function CustomerDetailView() {
           <span>/</span>
           <span className="text-[#1A1A1E] font-medium">{customer.name}</span>
         </div>
+
+        {customer.deletionRequestedAt && !customer.deletedAt && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#F5C2C0] bg-[#FDECEC]/60 px-4 py-3">
+            <p className="text-xs text-[#D6493C]">
+              <span className="font-semibold">Deletion requested</span> on{' '}
+              {new Date(customer.deletionRequestedAt).toLocaleDateString()}. The customer asked to delete this
+              account.
+            </p>
+            {canDelete && (
+              <Button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="bg-destructive hover:bg-destructive/90 text-white text-xs font-medium rounded-lg px-4 py-2 h-auto cursor-pointer"
+              >
+                Delete account
+              </Button>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -156,6 +198,17 @@ export default function CustomerDetailView() {
               <MessageSquare className="size-4 text-[#6B6D75]" />
               Message
             </Button>
+            {canDelete && !customer.deletionRequestedAt && !customer.deletedAt && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="flex items-center gap-2 border-[#FDECEC] text-[#D6493C] hover:bg-[#FDECEC]/40 text-xs font-medium rounded-lg px-4 py-2 h-auto cursor-pointer"
+              >
+                <Trash2 className="size-4" />
+                Delete account
+              </Button>
+            )}
           </div>
         </div>
 
@@ -188,6 +241,19 @@ export default function CustomerDetailView() {
           {activeTab === 'Contracts' && <CustomerContractsTab detail={detail} />}
         </div>
       </Container>
+
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        currentRecord={customer}
+        onConfirm={handleDelete}
+        loading={isDeleting}
+        iconPreset="delete"
+        title="Delete this customer account?"
+        description="The customer is signed out for good and their name, email, phone and photo are erased. Contracts, invoices and visit reports stay for billing history under Deleted customer. This cannot be undone."
+        warningText="Refused while the customer has an open contract or an unpaid invoice. End or settle those first."
+        confirmText="Delete account"
+      />
     </div>
   );
 }

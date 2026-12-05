@@ -80,7 +80,7 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
     <ReusableModal open={open} onOpenChange={(v) => !v && handleClose()} title="Send technician" maxWidth="sm:max-w-[550px]" footer={footer}>
       <div className="mb-5">
         <p className="font-medium text-[#16171A]">{incident.title || incident.description}</p>
-        <p className="text-sm text-[#6B6D75]">{typeof incident.poolId === 'object' ? incident.poolId.name : incident.poolId}</p>
+        <p className="text-sm text-[#6B6D75]">{incident.poolId && typeof incident.poolId === 'object' ? incident.poolId.name : incident.poolId}</p>
       </div>
 
       <div className="space-y-2 mb-4">

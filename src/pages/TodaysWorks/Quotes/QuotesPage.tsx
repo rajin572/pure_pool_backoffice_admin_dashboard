@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { useGetQuotesQuery } from '@/redux/features/quotes/quotesApi';
 
-const TAB_KEYS: TQuoteStatus[] = ['TO_PRICE', 'SENT', 'ACCEPTED', 'DECLINED'];
+const TAB_KEYS: TQuoteStatus[] = ['TO_PRICE', 'DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED'];
 const TAB_LABELS: Record<TQuoteStatus, string> = {
   TO_PRICE: 'To price',
-  DRAFT: 'Draft',
+  DRAFT: 'Saved drafts',
   SENT: 'Sent to customer',
   ACCEPTED: 'Accepted',
   DECLINED: 'Turned down',

@@ -43,6 +43,7 @@ export default function InvoiceDetailView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [voidOpen, setVoidOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'send' | 'paid' | null>(null);
   const [downloading, setDownloading] = useState(false);
 
   const { data, isFetching, isError, error } = useGetInvoiceByIdQuery(id as string, {
@@ -80,6 +81,7 @@ export default function InvoiceDetailView() {
   }
 
   const handleIssue = async () => {
+    setConfirmAction(null);
     await tryCatchWrapper(
       issueInvoice,
       { params: { id: invoice._id } },
@@ -88,6 +90,7 @@ export default function InvoiceDetailView() {
   };
 
   const handleMarkAsPaid = async () => {
+    setConfirmAction(null);
     await tryCatchWrapper(
       recordManualPayment,
       { params: { id: invoice._id } },
@@ -256,7 +259,7 @@ export default function InvoiceDetailView() {
               {canIssue && (
                 <Button
                   type="button"
-                  onClick={handleIssue}
+                  onClick={() => setConfirmAction('send')}
                   disabled={isIssuing}
                   className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white text-sm font-medium py-2.5 rounded-xl shadow-xs cursor-pointer"
                 >
@@ -268,7 +271,7 @@ export default function InvoiceDetailView() {
                 <>
                   <Button
                     type="button"
-                    onClick={handleMarkAsPaid}
+                    onClick={() => setConfirmAction('paid')}
                     disabled={isMarkingPaid}
                     className="w-full bg-[#1668D6] hover:bg-[#1255B0] text-white text-sm font-medium py-2.5 rounded-xl shadow-xs cursor-pointer"
                   >
@@ -311,6 +314,23 @@ export default function InvoiceDetailView() {
           </div>
         </div>
       </Container>
+
+      <ConfirmModal<IInvoice>
+        open={confirmAction !== null}
+        onCancel={() => setConfirmAction(null)}
+        currentRecord={invoice}
+        onConfirm={() => (confirmAction === 'paid' ? handleMarkAsPaid() : handleIssue())}
+        title={confirmAction === 'paid' ? 'Mark this invoice as paid?' : 'Send this invoice to the customer?'}
+        description={
+          confirmAction === 'paid'
+            ? `Confirm that ${invoice.number ?? 'this invoice'} (€${invoice.total.toFixed(2)}) has been paid. This records the payment and cannot be undone.`
+            : `The customer gets ${invoice.number ?? 'this invoice'} (€${invoice.total.toFixed(2)}) by email and in their app.`
+        }
+        confirmText={confirmAction === 'paid' ? (isMarkingPaid ? 'Recording...' : 'Yes, mark as paid') : isIssuing ? 'Sending...' : 'Send invoice'}
+        cancelText="Cancel"
+        variant="info"
+        loading={isMarkingPaid || isIssuing}
+      />
 
       <ConfirmModal<IInvoice>
         open={voidOpen}

@@ -17,6 +17,7 @@ import { Minus } from 'lucide-react';
 import { usePriceQuoteMutation } from '@/redux/features/quotes/quotesApi';
 import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { toDateOnly } from '@/utils/dateOnly';
 
 // Quote urgency is its own value set (Q-24); unknown codes fall back to the raw value.
 const QUOTE_URGENCY_LABEL: Record<string, string> = {
@@ -36,9 +37,9 @@ interface QuotePricingViewProps {
   onBack: () => void;
 }
 
-const customerName = (q: IQuote) => (typeof q.customerId === 'object' ? q.customerId.name : '—');
-const poolName = (q: IQuote) => (typeof q.poolId === 'object' ? q.poolId.name : '—');
-const reporterName = (q: IQuote) => (typeof q.createdBy === 'object' ? q.createdBy.name : '—');
+const customerName = (q: IQuote) => (q.customerId && typeof q.customerId === 'object' ? q.customerId.name : '—');
+const poolName = (q: IQuote) => (q.poolId && typeof q.poolId === 'object' ? q.poolId.name : '—');
+const reporterName = (q: IQuote) => (q.createdBy && typeof q.createdBy === 'object' ? q.createdBy.name : '—');
 
 export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const [priceQuote, { isLoading }] = usePriceQuoteMutation();
@@ -67,7 +68,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
       validForDays: '14',
       startDate: quote.proposedStartAt ? new Date(quote.proposedStartAt) : undefined,
       startTime: undefined,
-      planId: typeof quote.poolId === 'object' ? undefined : undefined,
+      planId: quote.poolId && typeof quote.poolId === 'object' ? undefined : undefined,
     },
   });
 
@@ -80,7 +81,9 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const [msgError, setMsgError] = useState(false);
 
   const parsedLines = lines.map((l) => {
-    const qtyNum = Math.max(1, parseInt(l.qtyStr, 10) || 0);
+    // Quantities may be fractional (a technician's "Labour (1.5 hours)" line is qty 1.5).
+    const qtyParsed = parseFloat(l.qtyStr);
+    const qtyNum = qtyParsed > 0 ? Math.round(qtyParsed * 100) / 100 : 1;
     const priceNum = parseFloat(l.priceStr) || 0;
     return { ...l, qtyNum, priceNum, rowTotal: qtyNum * priceNum };
   });
@@ -114,7 +117,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
         body: {
           items: buildItems(),
           validForDays: Number(form.getValues('validForDays')) || 14,
-          proposedStartAt: startDate?.toISOString(),
+          proposedStartAt: startDate ? toDateOnly(startDate) : undefined,
           preferredStartTime: startTime
             ? `${String(startTime.getHours()).padStart(2, '0')}:${String(startTime.getMinutes()).padStart(2, '0')}`
             : undefined,
@@ -128,7 +131,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
     if (res?.success) onBack();
   };
 
-  const handleSendToCustomer = () => {
+  const handleSendToCustomer = async () => {
     if (!message.trim()) {
       setMsgError(true);
       return;
@@ -138,10 +141,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
       return;
     }
     setMsgError(false);
-    setShowSuccessModal(true);
-  };
-
-  const handleConfirmSend = async () => {
+    // The request goes out as soon as the button is pressed; the confirmation modal shows only after it succeeds.
     const res = await tryCatchWrapper(
       priceQuote,
       {
@@ -149,7 +149,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
         body: {
           items: buildItems(),
           validForDays: Number(form.getValues('validForDays')) || 14,
-          proposedStartAt: startDate?.toISOString(),
+          proposedStartAt: startDate ? toDateOnly(startDate) : undefined,
           preferredStartTime: startTime
             ? `${String(startTime.getHours()).padStart(2, '0')}:${String(startTime.getMinutes()).padStart(2, '0')}`
             : undefined,
@@ -160,8 +160,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
       },
       { toastLoadingMessage: 'Sending quote...', toastSuccessMessage: 'Quote sent to customer' }
     );
-    setShowSuccessModal(false);
-    if (res?.success) onBack();
+    if (res?.success) setShowSuccessModal(true);
   };
 
   return (
@@ -274,7 +273,9 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
                         <Input
                           type="text"
                           value={line.qtyStr}
-                          onChange={(e) => updateLine(i, 'qtyStr', e.target.value.replace(/[^0-9]/g, ''))}
+                          onChange={(e) =>
+                            updateLine(i, 'qtyStr', e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))
+                          }
                           className="w-full px-1 h-8 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] text-center tabular-nums outline-none focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors"
                         />
                       </td>
@@ -413,7 +414,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
         </div>
       </div>
 
-      <QuoteSuccessModal open={showSuccessModal} customerName={customerName(quote)} onBackToQuotes={handleConfirmSend} />
+      <QuoteSuccessModal open={showSuccessModal} customerName={customerName(quote)} onBackToQuotes={onBack} />
     </div>
   );
 }

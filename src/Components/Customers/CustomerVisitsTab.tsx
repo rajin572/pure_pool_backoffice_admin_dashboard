@@ -16,7 +16,7 @@ export default function CustomerVisitsTab({ detail }: Props) {
   const limit = 10;
 
   const poolName = (v: ICustomerVisit) =>
-    (typeof v.poolId === 'object' ? v.poolId.name : pools.find((p) => p._id === v.poolId)?.name) || '—';
+    (v.poolId && typeof v.poolId === 'object' ? v.poolId.name : pools.find((p) => p._id === v.poolId)?.name) || '—';
 
   const poolNames = ['All pools', ...Array.from(new Set(pools.map((p) => p.name)))];
 

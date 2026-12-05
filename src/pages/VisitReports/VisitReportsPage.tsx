@@ -36,7 +36,24 @@ export default function VisitReportsPage() {
       accessorKey: 'date',
       headerClassName: '!text-xs !font-semibold !uppercase !tracking-wider !text-[#9A9CA3] !bg-white py-3.5 pl-6',
       cellClassName: 'py-4 pl-6 text-sm text-[#6B6D75]',
-      render: (val) => <span>{val ? new Date(val as string).toLocaleDateString() : '—'}</span>,
+      // Planned day of the visit; when the work was done on another day, that day is shown under it.
+      render: (val, row) => {
+        const planned = val ? new Date(val as string).toLocaleDateString() : '—';
+        const done = row.submittedAt ? new Date(row.submittedAt).toLocaleDateString() : null;
+        return (
+          <div className="flex flex-col">
+            <span>{planned}</span>
+            {done && done !== planned && <span className="text-xs text-[#C77A0A]">done {done}</span>}
+          </div>
+        );
+      },
+    },
+    {
+      header: 'TYPE',
+      accessorKey: 'visitType',
+      headerClassName: '!text-xs !font-semibold !uppercase !tracking-wider !text-[#9A9CA3] !bg-white py-3.5',
+      cellClassName: 'py-4 text-sm text-[#16171A]',
+      render: (val) => <span>{val ? String(val).charAt(0) + String(val).slice(1).toLowerCase().replace(/_/g, ' ') : '—'}</span>,
     },
     {
       header: 'TECHNICIAN',

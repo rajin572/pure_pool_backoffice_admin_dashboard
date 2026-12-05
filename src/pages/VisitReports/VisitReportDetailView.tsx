@@ -56,7 +56,7 @@ export default function VisitReportDetailView() {
   const technicianName = nameOf(report.visit?.technicianId ?? report.technicianId);
   const poolRef = report.visit?.poolId;
   // the report endpoint sends `visit.customerId` as a bare id; the customer's name is on the populated pool
-  const customerRef = typeof report.visit?.customerId === 'object' ? report.visit.customerId : typeof poolRef === 'object' ? poolRef?.customerId : null;
+  const customerRef = report.visit?.customerId && typeof report.visit?.customerId === 'object' ? report.visit.customerId : poolRef && typeof poolRef === 'object' ? poolRef?.customerId : null;
   const customerName = customerRef && typeof customerRef === 'object' ? customerRef.name : '—';
   const poolName = nameOf(poolRef);
 

@@ -26,9 +26,9 @@ export default function ReviewCorrectionModal({ correction, onClose }: Props) {
   });
 
   if (!correction) return null;
-  const poolName = typeof correction.poolId === 'object' ? correction.poolId.name : '';
+  const poolName = correction.poolId && typeof correction.poolId === 'object' ? correction.poolId.name : '';
   const customerName =
-    typeof correction.poolId === 'object' ? correction.poolId.customerId?.name : undefined;
+    correction.poolId && typeof correction.poolId === 'object' ? correction.poolId.customerId?.name : undefined;
 
   const handleApprove = async (values: FormValues) => {
     const amount = Number(values.priceAdjustmentAmount);

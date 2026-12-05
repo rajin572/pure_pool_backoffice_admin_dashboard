@@ -16,6 +16,8 @@ export interface ICustomerListItem {
   email: string;
   phone?: string;
   accountStatus: TCustomerAccountStatus;
+  /** Set when the customer asked to delete the account and the office has not acted yet. */
+  deletionRequestedAt?: string;
   createdAt: string;
   customerType: 'BUSINESS' | 'RESIDENTIAL';
   poolCount: number;
@@ -33,6 +35,7 @@ export interface IGetCustomersParams {
   search?: string;
   status?: TCustomerAccountStatus;
   blocked?: boolean;
+  deletionRequested?: boolean;
   sort?: string;
 }
 
@@ -156,6 +159,8 @@ export interface ICustomerDetail {
     email: string;
     phone?: string;
     accountStatus: TCustomerAccountStatus;
+    deletionRequestedAt?: string;
+    deletedAt?: string;
     emailVerified: boolean;
     createdAt: string;
     preferredLocale?: string;

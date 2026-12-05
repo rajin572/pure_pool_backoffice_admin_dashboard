@@ -6,6 +6,7 @@ import { Button } from '@/Components/ui/button';
 import { IContract } from '@/types';
 import { useUpdateContractMutation } from '@/redux/features/contracts/contractsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { toDateOnly } from '@/utils/dateOnly';
 
 export interface EditContractFormValues {
   startDate?: Date;
@@ -49,7 +50,7 @@ export default function EditContractModal({ open, onClose, contract }: EditContr
       {
         params: { id: contract._id },
         body: {
-          startsAt: canMoveStart && values.startDate ? values.startDate.toISOString() : undefined,
+          startsAt: canMoveStart && values.startDate ? toDateOnly(values.startDate) : undefined,
           expectedSignerName: values.expectedSignerName || undefined,
           signerTitle: values.signerTitle || undefined,
           visitsIncluded: values.visitsIncluded ? Number(values.visitsIncluded) : undefined,

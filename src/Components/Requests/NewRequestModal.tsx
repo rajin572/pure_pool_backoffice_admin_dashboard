@@ -17,7 +17,7 @@ const URGENCY_LABEL: Record<TRequestUrgency, string> = {
   EMERGENCY: 'Emergency',
 };
 
-const customerName = (p: IPoolListItem) => (typeof p.customerId === 'object' ? p.customerId.name : '');
+const customerName = (p: IPoolListItem) => (p.customerId && typeof p.customerId === 'object' ? p.customerId.name : '');
 const addressOf = (p: IPoolListItem) =>
   p.propertyId && typeof p.propertyId === 'object' ? [p.propertyId.address, p.propertyId.city].filter(Boolean).join(', ') : '';
 

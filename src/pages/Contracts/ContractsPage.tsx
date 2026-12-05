@@ -11,8 +11,15 @@ import CreateContractModal from '@/Components/Contracts/CreateContractModal';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { useGetContractsQuery } from '@/redux/features/contracts/contractsApi';
 
-type TabFilter = 'active' | 'ending-soon' | 'expired';
-const TAB_LABEL: Record<TabFilter, string> = { active: 'Active', 'ending-soon': 'Ending soon', expired: 'Expired' };
+type TermTab = 'active' | 'ending-soon' | 'expired';
+type TabFilter = 'awaiting-signature' | 'awaiting-payment' | TermTab;
+const TAB_LABEL: Record<TabFilter, string> = {
+  'awaiting-signature': 'Awaiting signature',
+  'awaiting-payment': 'Awaiting payment',
+  active: 'Active',
+  'ending-soon': 'Ending soon',
+  expired: 'Expired',
+};
 
 const nameOf = (v: { name: string } | string | null | undefined) => (v && typeof v === 'object' ? v.name : '—');
 
@@ -21,11 +28,22 @@ export default function ContractsPage() {
   const [activeTab, setActiveTab] = useState<TabFilter>('active');
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  const { data, isFetching, isError, error } = useGetContractsQuery({ tab: activeTab }, { refetchOnMountOrArgChange: true });
-  const items = data?.data ?? [];
-  const counts = data?.meta?.counts ?? { active: 0, endingSoon: 0, expired: 0 };
+  // The backend `tab` filter covers only ACTIVE/EXPIRED contracts, so the two pre-activation
+  // stages are listed by status: AWAITING_SIGNATURE, and SIGNED (signed, invoice not paid yet).
+  const awaitingSignature = useGetContractsQuery({ status: 'AWAITING_SIGNATURE' }, { refetchOnMountOrArgChange: true });
+  const awaitingPayment = useGetContractsQuery({ status: 'SIGNED' }, { refetchOnMountOrArgChange: true });
+  const isStageTab = activeTab === 'awaiting-signature' || activeTab === 'awaiting-payment';
+  const term = useGetContractsQuery({ tab: (isStageTab ? 'active' : activeTab) as TermTab }, { refetchOnMountOrArgChange: true });
+
+  const current =
+    activeTab === 'awaiting-signature' ? awaitingSignature : activeTab === 'awaiting-payment' ? awaitingPayment : term;
+  const { isFetching, isError, error } = current;
+  const items = current.data?.data ?? [];
+  const counts = term.data?.meta?.counts ?? { active: 0, endingSoon: 0, expired: 0 };
 
   const tabs: { key: TabFilter; count: number }[] = [
+    { key: 'awaiting-signature', count: awaitingSignature.data?.data?.length ?? 0 },
+    { key: 'awaiting-payment', count: awaitingPayment.data?.data?.length ?? 0 },
     { key: 'active', count: counts.active },
     { key: 'ending-soon', count: counts.endingSoon },
     { key: 'expired', count: counts.expired },
@@ -88,6 +106,13 @@ export default function ContractsPage() {
         }
         if (val === 'ACTIVE') {
           return <Tag className="bg-[#EDFDF5] text-[#027A48] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">Active</Tag>;
+        }
+        if (val === 'AWAITING_SIGNATURE' || val === 'SIGNED') {
+          return (
+            <Tag className="bg-[#FEF6EE] text-[#B54708] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">
+              {val === 'SIGNED' ? 'Awaiting payment' : 'Awaiting signature'}
+            </Tag>
+          );
         }
         return <Tag className="bg-[#F2F4F7] text-[#344054] font-medium text-xs rounded-full px-2.5 py-0.5 border-0">{String(val)}</Tag>;
       },

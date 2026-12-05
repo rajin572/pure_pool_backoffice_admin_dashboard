@@ -7,6 +7,7 @@ import { InvoiceKind } from '@/types';
 import { useGetCustomersQuery, useGetCustomerByIdQuery } from '@/redux/features/customers/customersApi';
 import { useGetNextInvoiceNumberQuery, useCreateInvoiceMutation } from '@/redux/features/invoices/invoicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { toDateOnly } from '@/utils/dateOnly';
 
 const KINDS: { value: InvoiceKind; label: string }[] = [
   { value: 'MANUAL', label: 'Manual / other' },
@@ -78,7 +79,7 @@ export default function CreateInvoiceModal({ open, onClose }: CreateInvoiceModal
           poolId: values.poolId || undefined,
           kind: values.kind,
           status: values.status,
-          dueAt: values.dueDate?.toISOString(),
+          dueAt: values.dueDate ? toDateOnly(values.dueDate) : undefined,
           items: [{ description: values.description, quantity, unitPrice }],
           notes: values.notes || undefined,
         },

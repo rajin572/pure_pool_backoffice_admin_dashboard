@@ -21,6 +21,7 @@ export default function CustomersPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [showBlockedOnly, setShowBlockedOnly] = useState(false);
+  const [deletionOnly, setDeletionOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
 
@@ -30,6 +31,7 @@ export default function CustomersPage() {
       limit,
       search: search.length > 0 ? search : undefined,
       blocked: showBlockedOnly ? true : undefined,
+      deletionRequested: deletionOnly ? true : undefined,
     },
     { refetchOnMountOrArgChange: true }
   );
@@ -48,7 +50,14 @@ export default function CustomersPage() {
             {initialsOf(row.name)}
           </div>
           <div>
-            <span className="font-semibold text-xs text-[#1A1A1E] block">{row.name}</span>
+            <span className="font-semibold text-xs text-[#1A1A1E] block">
+              {row.name}
+              {row.deletionRequestedAt && (
+                <Tag className="ml-2 bg-[#FDECEC] text-[#D6493C] font-medium text-[10px] rounded-full px-2 py-0.5 border-0">
+                  Deletion requested
+                </Tag>
+              )}
+            </span>
             <span className="text-[11px] text-[#8C8E96]">{row.email}</span>
           </div>
         </div>
@@ -148,18 +157,32 @@ export default function CustomersPage() {
       <PageWraper title="Customers" description="Your customers and their pools">
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#6B6D75]">
-              <input
-                type="checkbox"
-                checked={showBlockedOnly}
-                onChange={(e) => {
-                  setShowBlockedOnly(e.target.checked);
-                  setCurrentPage(1);
-                }}
-                className="rounded border-[#E2E4E9] text-[#1668D6] focus:ring-[#1668D6] size-4"
-              />
-              Show blocked only
-            </label>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#6B6D75]">
+                <input
+                  type="checkbox"
+                  checked={showBlockedOnly}
+                  onChange={(e) => {
+                    setShowBlockedOnly(e.target.checked);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded border-[#E2E4E9] text-[#1668D6] focus:ring-[#1668D6] size-4"
+                />
+                Show blocked only
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#6B6D75]">
+                <input
+                  type="checkbox"
+                  checked={deletionOnly}
+                  onChange={(e) => {
+                    setDeletionOnly(e.target.checked);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded border-[#E2E4E9] text-[#1668D6] focus:ring-[#1668D6] size-4"
+                />
+                Deletion requests only
+              </label>
+            </div>
 
             <ReuseSearchInput
               className="w-full sm:w-64"
