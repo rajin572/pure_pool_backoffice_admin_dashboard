@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
+import { FormDatePicker, FormTimePicker, ReuseableForm } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { cn } from '@/lib/utils';
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Button } from '@/Components/ui/button';
@@ -28,12 +31,53 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // "As soon as possible" lets the backend book now + 5 min (it only works inside a technician's shift).
+  // "Pick a time" sends scheduledAt, so an emergency reported outside working hours can be booked for the next shift.
+  const [when, setWhen] = useState<'NOW' | 'LATER'>('NOW');
+  const form = useForm<{ selectedDate: Date; selectedTimeDate: Date }>({
+    defaultValues: {
+      selectedDate: (() => {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        return d;
+      })(),
+      selectedTimeDate: (() => {
+        const d = new Date();
+        d.setHours(9, 0, 0, 0);
+        return d;
+      })(),
+    },
+  });
+  const selectedDate = form.watch('selectedDate');
+  const selectedTimeDate = form.watch('selectedTimeDate');
+  // Clicking the already selected day in the calendar clears the value while the field still shows the
+  // old date: put the last valid value back so what is shown is what gets sent.
+  const lastValid = useRef({ date: selectedDate, time: selectedTimeDate });
+  useEffect(() => {
+    if (selectedDate && !Number.isNaN(new Date(selectedDate).getTime())) lastValid.current.date = selectedDate;
+    else form.setValue('selectedDate', lastValid.current.date);
+  }, [selectedDate, form]);
+  useEffect(() => {
+    if (selectedTimeDate && !Number.isNaN(new Date(selectedTimeDate).getTime())) lastValid.current.time = selectedTimeDate;
+    else form.setValue('selectedTimeDate', lastValid.current.time);
+  }, [selectedTimeDate, form]);
+  // The pickers can hand back an empty or invalid value (e.g. clicking the selected day again clears it).
+  const laterAt = useMemo(() => {
+    if (!selectedDate || !selectedTimeDate) return null;
+    const d = new Date(selectedDate);
+    const t = new Date(selectedTimeDate);
+    if (Number.isNaN(d.getTime()) || Number.isNaN(t.getTime())) return null;
+    d.setHours(t.getHours(), t.getMinutes(), 0, 0);
+    return d.toISOString();
+  }, [selectedDate, selectedTimeDate]);
+
   // One fixed "now" per time the modal opens. A fresh `new Date()` on every render changed the query
   // argument each time, so RTK Query refetched in a loop and `isFetching` never turned false (endless spinner).
-  const scheduledAt = useMemo(() => new Date().toISOString(), [open]);
+  const nowAt = useMemo(() => new Date().toISOString(), [open]);
+  const scheduledAt = when === 'NOW' ? nowAt : laterAt;
   const { data, isFetching } = useGetTechnicianSuggestionsQuery(
-    { poolId, scheduledAt, durationMinutes: 60 },
-    { skip: !open || !poolId },
+    { poolId, scheduledAt: scheduledAt ?? '', durationMinutes: 60 },
+    { skip: !open || !poolId || !scheduledAt },
   );
   const [dispatchIncident, { isLoading }] = useDispatchIncidentMutation();
 
@@ -49,14 +93,18 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
   const handleClose = () => {
     setSearch('');
     setSelectedId(null);
+    setWhen('NOW');
     onClose();
   };
 
   const handleSubmit = async () => {
-    if (!selectedId) return;
+    if (!selectedId || !scheduledAt) return;
     const res = await tryCatchWrapper(
       dispatchIncident,
-      { params: { id: incident._id }, body: { technicianId: selectedId } },
+      {
+        params: { id: incident._id },
+        body: when === 'LATER' && laterAt ? { technicianId: selectedId, scheduledAt: laterAt } : { technicianId: selectedId },
+      },
       { toastLoadingMessage: 'Dispatching technician...', toastSuccessMessage: 'Technician dispatched — they have been notified' },
     );
     if (res?.success) handleClose();
@@ -68,8 +116,8 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
       <Button
         type="button"
         onClick={handleSubmit}
-        disabled={!selectedId || isLoading}
-        className={selectedId ? 'bg-[#1668D6] text-white hover:bg-blue-700 shadow-none' : 'bg-[#DBEAFF] text-[#1668D6] hover:bg-[#DBEAFF] shadow-none opacity-50'}
+        disabled={!selectedId || !scheduledAt || isLoading}
+        className={selectedId && scheduledAt ? 'bg-[#1668D6] text-white hover:bg-blue-700 shadow-none' : 'bg-[#DBEAFF] text-[#1668D6] hover:bg-[#DBEAFF] shadow-none opacity-50'}
       >
         {isLoading ? 'Dispatching...' : 'Dispatch'}
       </Button>
@@ -82,6 +130,50 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
         <p className="font-medium text-[#16171A]">{incident.title || incident.description}</p>
         <p className="text-sm text-[#6B6D75]">{incident.poolId && typeof incident.poolId === 'object' ? incident.poolId.name : incident.poolId}</p>
       </div>
+
+      <ReuseableForm form={form} onSubmit={() => undefined} className="space-y-2 mb-5">
+        <label className="text-sm text-[#6B6D75]">When?</label>
+        <div className="flex gap-2">
+          {([
+            ['NOW', 'As soon as possible'],
+            ['LATER', 'Pick a time'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setWhen(key);
+                setSelectedId(null);
+              }}
+              className={cn(
+                'flex-1 h-10 text-sm font-medium rounded-lg border cursor-pointer transition-colors',
+                when === key ? 'border-[#1668D6] bg-[#EEF4FD] text-[#1668D6]' : 'border-[#E8E8E4] bg-white text-[#3A3B40]',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {when === 'LATER' && (
+          <div className="flex gap-2 items-center">
+            <FormDatePicker
+              control={form.control}
+              name="selectedDate"
+              triggerClassName="h-10 px-3 rounded-lg border-[#E8E8E4] bg-white text-sm text-[#3A3B40] shadow-none hover:bg-gray-50 cursor-pointer"
+            />
+            <div className="flex-1">
+              <FormTimePicker
+                control={form.control}
+                name="selectedTimeDate"
+                formatString="HH:mm"
+                timeFormat="24-hour"
+                triggerClassName="w-full h-10 rounded-lg border-[#E8E8E4] bg-white text-sm text-[#3A3B40] font-normal justify-between px-3 hover:bg-gray-50 shadow-none cursor-pointer"
+              />
+            </div>
+          </div>
+        )}
+        {when === 'LATER' && !laterAt && <p className="text-xs text-[#D6493C]">Pick a date and a time.</p>}
+      </ReuseableForm>
 
       <div className="space-y-2 mb-4">
         <label className="text-sm text-[#6B6D75]">Who should go?</label>

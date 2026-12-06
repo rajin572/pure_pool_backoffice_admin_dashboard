@@ -18,6 +18,7 @@ import { resolveImageUrl } from '@/helpers/config/envConfig';
 import useUserData from '@/hooks/useUserData';
 import { useSocket } from '@/context/socket-context';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
+import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import {
   useGetConversationsQuery,
   useGetMessagesQuery,
@@ -43,12 +44,16 @@ function senderIdOf(senderId: IMessage['senderId']): string | undefined {
   return typeof senderId === 'object' ? senderId._id : senderId;
 }
 
+const roleLabel = (role?: string) =>
+  role ? role.charAt(0) + role.slice(1).toLowerCase().replace(/_/g, ' ') : '';
+
 function senderNameOf(msg: IMessage, conversation?: IConversation, myId?: string): string {
   const id = senderIdOf(msg.senderId);
   if (id === myId) return 'You';
-  if (typeof msg.senderId === 'object' && msg.senderId) return msg.senderId.name;
   const participant = conversation?.participants.find((p) => p._id === id);
-  return participant?.name || 'Unknown';
+  const name = (typeof msg.senderId === 'object' && msg.senderId ? msg.senderId.name : participant?.name) || 'Unknown';
+  // "Din Islam Razin · Customer", so a chat between a customer and a technician reads clearly
+  return participant?.role ? `${name} · ${roleLabel(participant.role)}` : name;
 }
 
 const isImageUrl = (url: string) => /\.(png|jpe?g|webp|gif|avif)(\?|#|$)/i.test(url) || url.includes('/image/upload/');
@@ -72,6 +77,7 @@ export default function MessagesPage() {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [addMemberSearch, setAddMemberSearch] = useState('');
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
 
   const { data: conversationsRes, isFetching: isFetchingConversations } = useGetConversationsQuery(
     undefined,
@@ -89,8 +95,13 @@ export default function MessagesPage() {
   const [updateConversation] = useUpdateConversationMutation();
   const people = usePeopleOptions();
 
-  const activeConversation =
-    messagesRes?.meta.conversation || conversations.find((c) => c._id === activeConversationId) || null;
+  // `meta.conversation` from the messages call is the raw record: it has no `title`, `section` or
+  // `unreadCount`. Those come from the list row, so the list row wins and the raw record only fills gaps
+  // (e.g. a chat just opened from a customer page before the list has reloaded).
+  const listConversation = conversations.find((c) => c._id === activeConversationId);
+  const activeConversation = listConversation
+    ? { ...(messagesRes?.meta.conversation ?? {}), ...listConversation }
+    : messagesRes?.meta.conversation || null;
 
   useEffect(() => {
     setOlderMessages([]);
@@ -170,6 +181,20 @@ export default function MessagesPage() {
     setEditingName(false);
   };
 
+  // A closed chat takes no new messages (the backend answers 404 "Conversation unavailable").
+  const handleToggleClosed = async () => {
+    if (!activeConversationId || !activeConversation) return;
+    const closing = activeConversation.status !== 'CLOSED';
+    const res = await tryCatchWrapper(
+      updateConversation,
+      { params: { id: activeConversationId }, body: { status: closing ? 'CLOSED' : 'OPEN' } },
+      closing
+        ? { toastLoadingMessage: 'Closing group...', toastSuccessMessage: 'Group closed' }
+        : { toastLoadingMessage: 'Reopening group...', toastSuccessMessage: 'Group reopened' },
+    );
+    if (res?.success) setCloseConfirmOpen(false);
+  };
+
   const handleRemoveMember = async (userId: string) => {
     if (!activeConversationId) return;
     await tryCatchWrapper(
@@ -233,6 +258,9 @@ export default function MessagesPage() {
   };
 
   const otherParticipant = activeConversation?.participants.find((p) => p._id !== me?.userId) || null;
+  // The office can open chats it is not part of (customer <-> technician); then every bubble needs its sender.
+  const iAmParticipant = !!activeConversation?.participants.some((p) => p._id === me?.userId);
+  const showEverySender = !!activeConversation && (!iAmParticipant || activeConversation.participants.length > 2);
 
   return (
     <>
@@ -324,7 +352,9 @@ export default function MessagesPage() {
                           ? activeConversation.handledBy === 'AI' ? 'Handled by AI assistant' : 'Handed over to the office'
                           : activeConversation.kind === 'CUSTOMER_SUPPORT'
                             ? 'Customer support'
-                            : otherParticipant?.role || ''}
+                            : !iAmParticipant
+                              ? `${activeConversation.participants.map((p) => `${p.name} (${roleLabel(p.role)})`).join(' and ')} · you are viewing`
+                              : roleLabel(otherParticipant?.role)}
                     </p>
                   </div>
                 </div>
@@ -370,7 +400,7 @@ export default function MessagesPage() {
                               isOutgoing ? 'bg-[#1668D6] text-white' : 'bg-white border border-[#E8E8E4]',
                             )}
                           >
-                            {!isOutgoing && (activeConversation.kind === 'GROUP' || msg.source === 'AI') && (
+                            {!isOutgoing && (activeConversation.kind === 'GROUP' || msg.source === 'AI' || showEverySender) && (
                               <p className="text-xs text-[#6B6D75] font-medium mb-1">
                                 {msg.source === 'AI' ? 'App assistant' : senderNameOf(msg, activeConversation, me?.userId)}
                               </p>
@@ -510,8 +540,35 @@ export default function MessagesPage() {
                 </div>
               )}
             </div>
+
+            <div className="pt-3 border-t border-[#E8E8E4]">
+              <button
+                type="button"
+                onClick={() => (activeConversation.status === 'CLOSED' ? handleToggleClosed() : setCloseConfirmOpen(true))}
+                className={cn(
+                  'w-full text-xs font-medium rounded-lg px-3 py-2 border cursor-pointer transition-colors',
+                  activeConversation.status === 'CLOSED'
+                    ? 'border-[#E8E8E4] text-[#1668D6] hover:bg-[#F3F8FF]'
+                    : 'border-[#F2D6D6] text-[#D6493C] hover:bg-[#FDEDED]/60',
+                )}
+              >
+                {activeConversation.status === 'CLOSED' ? 'Reopen group' : 'Close group'}
+              </button>
+            </div>
           </aside>
         )}
+
+        <ConfirmModal<IConversation>
+          open={closeConfirmOpen}
+          onCancel={() => setCloseConfirmOpen(false)}
+          currentRecord={(activeConversation as IConversation) ?? null}
+          onConfirm={() => handleToggleClosed()}
+          title="Close this group?"
+          description="Nobody can send new messages in a closed group. You can reopen it later."
+          confirmText="Close group"
+          cancelText="Cancel"
+          variant="danger"
+        />
 
         {activeConversation && ['CUSTOMER_SUPPORT', 'AI_SUPPORT'].includes(activeConversation.kind) && otherParticipant && (
           <aside className="w-64 shrink-0 border-l border-[#E8E8E4] bg-white p-5 space-y-5 hidden lg:block overflow-y-auto">

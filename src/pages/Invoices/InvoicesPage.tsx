@@ -12,9 +12,10 @@ import CreateInvoiceModal from '@/Components/Invoices/CreateInvoiceModal';
 import { cn } from '@/lib/utils';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
-type TabFilter = 'All' | 'Paid' | 'Waiting' | 'Overdue';
+type TabFilter = 'All' | 'Draft' | 'Paid' | 'Waiting' | 'Overdue';
 const TAB_PARAM: Record<TabFilter, 'paid' | 'waiting' | 'overdue' | undefined> = {
   All: undefined,
+  Draft: undefined,
   Paid: 'paid',
   Waiting: 'waiting',
   Overdue: 'overdue',
@@ -32,9 +33,13 @@ export default function InvoicesPage() {
   const limit = 10;
 
   const { data, isFetching, isError, error } = useGetInvoicesQuery(
-    { page: currentPage, limit, tab: TAB_PARAM[activeTab] },
+    activeTab === 'Draft'
+      ? { page: currentPage, limit, status: 'DRAFT' }
+      : { page: currentPage, limit, tab: TAB_PARAM[activeTab] },
     { refetchOnMountOrArgChange: true }
   );
+  // The list counts have no draft figure, so the Draft tab reads the total of a one-row draft query.
+  const { data: draftData } = useGetInvoicesQuery({ page: 1, limit: 1, status: 'DRAFT' }, { refetchOnMountOrArgChange: true });
   const { data: summaryData } = useGetInvoiceSummaryQuery();
   const summary = summaryData?.data;
 
@@ -44,6 +49,7 @@ export default function InvoicesPage() {
 
   const tabs: { label: TabFilter; count: number }[] = [
     { label: 'All', count: counts?.all ?? 0 },
+    { label: 'Draft', count: draftData?.meta?.total ?? 0 },
     { label: 'Paid', count: counts?.paid ?? 0 },
     { label: 'Waiting', count: counts?.waiting ?? 0 },
     { label: 'Overdue', count: counts?.overdue ?? 0 },
@@ -184,6 +190,10 @@ export default function InvoicesPage() {
               <p className="text-xs font-semibold text-[#6B6D75] uppercase tracking-wider">PAYMENT RATE</p>
               <p className="text-3xl font-bold text-[#1A1A1E] mt-2">
                 {summary?.paymentRatePercent != null ? `${summary.paymentRatePercent}%` : '—'}
+              </p>
+              {/* Share of invoices past their due date that were paid on time; empty until one falls due. */}
+              <p className="text-xs text-[#9A9CA3] mt-1">
+                {summary?.paymentRatePercent != null ? 'Paid on time, of invoices past due' : 'No invoice is past its due date yet'}
               </p>
             </div>
           </div>

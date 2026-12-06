@@ -9,14 +9,12 @@ import { useGetNextInvoiceNumberQuery, useCreateInvoiceMutation } from '@/redux/
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 import { toDateOnly } from '@/utils/dateOnly';
 
+// The backend accepts only these three kinds for a hand-made invoice (createInvoice validator);
+// deposit, balance, installation and renewal invoices are issued by their own workflows.
 const KINDS: { value: InvoiceKind; label: string }[] = [
   { value: 'MANUAL', label: 'Manual / other' },
   { value: 'EXTRA', label: 'Extra work' },
   { value: 'REPAIR', label: 'Repair' },
-  { value: 'REPAIR_DEPOSIT', label: 'Repair deposit' },
-  { value: 'REPAIR_BALANCE', label: 'Repair balance' },
-  { value: 'INSTALLATION', label: 'Installation (yearly plan)' },
-  { value: 'RENEWAL', label: 'Renewal (yearly plan)' },
 ];
 
 export interface CreateInvoiceFormValues {
