@@ -87,6 +87,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
               name="email"
               label="Email"
               type="email"
+              autoComplete="off"
               placeholder="e.g. carlos@purepool.com"
               inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
             />
@@ -139,6 +140,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
             name="password"
             label="Password (Optional)"
             placeholder="12 to 72 characters"
+            autoComplete="new-password"
             inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
           />
 

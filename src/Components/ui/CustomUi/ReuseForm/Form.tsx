@@ -137,8 +137,9 @@ export const FormInput: FormControlFunc<{
   placeholder?: string;
   disabled?: boolean;
   type?: string;
+  autoComplete?: string;
 }> = (props) => {
-  const { prefix, suffix, inputClassName, placeholder, disabled, type, ...restProps } = props;
+  const { prefix, suffix, inputClassName, placeholder, disabled, type, autoComplete, ...restProps } = props;
 
   return (
     <FormBase {...restProps}>
@@ -159,6 +160,7 @@ export const FormInput: FormControlFunc<{
             type={type}
             placeholder={placeholder}
             disabled={disabled}
+            autoComplete={autoComplete}
             {...field}
           />
           {suffix && (
@@ -214,8 +216,8 @@ export const FormTextarea: FormControlFunc<{
   );
 };
 
-export const FormPassword: FormControlFunc<{ prefix?: ReactNode; placeholder?: string; inputClassName?: string }> = (props) => {
-  const { prefix, placeholder, inputClassName, ...restProps } = props;
+export const FormPassword: FormControlFunc<{ prefix?: ReactNode; placeholder?: string; inputClassName?: string; autoComplete?: string }> = (props) => {
+  const { prefix, placeholder, inputClassName, autoComplete, ...restProps } = props;
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const togglePasswordVisibility = () => {
@@ -240,6 +242,7 @@ export const FormPassword: FormControlFunc<{ prefix?: ReactNode; placeholder?: s
             )}
             type={isPasswordVisible ? "text" : "password"}
             placeholder={placeholder}
+            autoComplete={autoComplete}
             {...field}
           />
           <button
