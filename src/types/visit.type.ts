@@ -149,6 +149,8 @@ export interface ITechnicianSuggestion {
   specialties?: string[];
   available: boolean;
   reason: string | null;
+  /** Off duty at this time. Only bookable for emergencies (`emergency: true`). */
+  outsideShift?: boolean;
   load: { assigned: number; capacity: number; hasRoom: boolean };
   distanceKm: number | null;
   suggested?: boolean;

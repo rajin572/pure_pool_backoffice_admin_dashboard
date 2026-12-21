@@ -129,6 +129,16 @@ export interface IContractDefaultsPolicy {
   endingSoonDays?: number;
 }
 
+/** Issuer block printed on every PDF. */
+export interface ICompanyProfile {
+  name?: string;
+  taxId?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  website?: string;
+}
+
 /** `GET /settings/policies` data / `GET /settings` meta.effectivePolicies — every key merged over its defaults. */
 export interface IAllPolicies {
   repairBillingPolicy: IRepairBillingPolicy;
@@ -140,6 +150,7 @@ export interface IAllPolicies {
   quoteDefaults: IQuoteDefaultsPolicy;
   invoiceDefaults: IInvoiceDefaultsPolicy;
   contractDefaults: IContractDefaultsPolicy;
+  companyProfile: ICompanyProfile;
 }
 
 export type TPolicyKey = keyof IAllPolicies;
@@ -150,6 +161,7 @@ export const COMMERCIAL_POLICY_KEYS: TPolicyKey[] = [
   'complimentaryExtraVisitPolicy',
   'chemicalAllowancePolicy',
   'commercialPoolCorrectionPolicy',
+  'companyProfile',
 ];
 
 /* ------------------------------- Settings (raw store) ------------------------------- */

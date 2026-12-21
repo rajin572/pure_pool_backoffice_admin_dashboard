@@ -77,8 +77,27 @@ export default function BusinessPoliciesTab() {
     { key: 'endingSoonDays', label: '"Ending soon" tab threshold', type: 'int', suffix: 'days' },
   ];
 
+  const companyFields: PolicyFieldConfig[] = [
+    { key: 'name', label: 'Company name', type: 'text' },
+    { key: 'taxId', label: 'Tax ID (NIF/CIF)', type: 'text' },
+    { key: 'address', label: 'Address', type: 'text' },
+    { key: 'email', label: 'Email', type: 'text' },
+    { key: 'phone', label: 'Phone', type: 'text' },
+    { key: 'website', label: 'Website', type: 'text' },
+  ];
+
   return (
     <div className="space-y-5">
+      {policies.companyProfile && (
+        <PolicyCard
+          policyKey="companyProfile"
+          title="Company details"
+          description="Printed on every quote, invoice, contract and service report PDF."
+          fields={companyFields}
+          value={policies.companyProfile}
+          canEdit={canEdit('companyProfile')}
+        />
+      )}
       <PolicyCard
         policyKey="repairBillingPolicy"
         title="Repair billing policy"

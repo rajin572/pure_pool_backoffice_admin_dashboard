@@ -15,6 +15,7 @@ const idOf = (v: { _id: string } | string | null | undefined) => (v && typeof v 
 
 function techWarning(tech: ITechnicianSuggestion): string | null {
   if (!tech.available) return tech.reason;
+  if (tech.outsideShift) return `${tech.name.split(' ')[0]} is off shift at this time. Call before you send this job.`;
   if (!tech.load.hasRoom) return `${tech.name.split(' ')[0]} is already at daily capacity.`;
   if (tech.distanceKm != null && tech.distanceKm >= 20) return `${tech.name.split(' ')[0]} is ${tech.distanceKm} km away from this job.`;
   return null;
@@ -31,8 +32,8 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // "As soon as possible" lets the backend book now + 5 min (it only works inside a technician's shift).
-  // "Pick a time" sends scheduledAt, so an emergency reported outside working hours can be booked for the next shift.
+  // "As soon as possible" lets the backend book now + 5 min; "Pick a time" sends scheduledAt.
+  // Emergencies may go to someone who is off shift (`emergency: true`); leave and overlapping jobs still block.
   const [when, setWhen] = useState<'NOW' | 'LATER'>('NOW');
   const form = useForm<{ selectedDate: Date; selectedTimeDate: Date }>({
     defaultValues: {
@@ -76,7 +77,7 @@ export default function DispatchTechnicianModal({ open, onClose, incident }: Pro
   const nowAt = useMemo(() => new Date().toISOString(), [open]);
   const scheduledAt = when === 'NOW' ? nowAt : laterAt;
   const { data, isFetching } = useGetTechnicianSuggestionsQuery(
-    { poolId, scheduledAt: scheduledAt ?? '', durationMinutes: 60 },
+    { poolId, scheduledAt: scheduledAt ?? '', durationMinutes: 60, emergency: true },
     { skip: !open || !poolId || !scheduledAt },
   );
   const [dispatchIncident, { isLoading }] = useDispatchIncidentMutation();
@@ -245,6 +246,7 @@ function TechRow({ tech, isSelected, onSelect }: { tech: ITechnicianSuggestion; 
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-[#16171A]">{tech.name}</span>
             {disabled && <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Not available</span>}
+            {!disabled && tech.outsideShift && <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Off shift</span>}
           </div>
           <div className="text-xs text-[#6B6D75]">
             {tech.area || '—'} · {tech.load.assigned} of {tech.load.capacity}

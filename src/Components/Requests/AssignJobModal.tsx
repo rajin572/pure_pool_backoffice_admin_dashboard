@@ -28,6 +28,7 @@ const idOf = (v: { _id: string } | string | null | undefined) => (v && typeof v 
 
 function techWarning(tech: ITechnicianSuggestion): string | null {
   if (!tech.available) return tech.reason;
+  if (tech.outsideShift) return `${tech.name.split(' ')[0]} is off shift at this time. Call before you send this job.`;
   if (!tech.load.hasRoom) return `${tech.name.split(' ')[0]} is already at daily capacity.`;
   if (tech.distanceKm != null && tech.distanceKm >= 20) return `${tech.name.split(' ')[0]} is ${tech.distanceKm} km away from this job.`;
   return null;
@@ -75,8 +76,10 @@ export default function AssignJobModal({ request, onClose, open }: Props) {
     return d;
   })();
 
+  // An emergency may go to someone who is off shift; every other job stays inside working hours.
+  const emergency = request.kind === 'EMERGENCY' || request.urgency === 'EMERGENCY';
   const { data, isFetching } = useGetTechnicianSuggestionsQuery(
-    { poolId, scheduledAt: scheduledAt.toISOString(), durationMinutes: 60 },
+    { poolId, scheduledAt: scheduledAt.toISOString(), durationMinutes: 60, ...(emergency ? { emergency } : {}) },
     { skip: !open || !poolId },
   );
   const [assignRequest, { isLoading }] = useAssignRequestMutation();
@@ -300,6 +303,7 @@ function TechCard({ tech, isSelected, onSelect, featured }: {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium" style={{ color: '#16171A' }}>{tech.name}</span>
             {disabled && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: '#FDF6EA', color: '#C77A0A' }}>Not available</span>}
+            {!disabled && tech.outsideShift && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: '#FDF6EA', color: '#C77A0A' }}>Off shift</span>}
           </div>
           {featured && !disabled ? (
             <div className="text-xs mt-0.5" style={{ color: '#6B6D75' }}>

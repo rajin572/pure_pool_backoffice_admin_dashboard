@@ -74,7 +74,7 @@ export const visitsApi = baseApi.injectEndpoints({
 
     getTechnicianSuggestions: builder.query<
       IGetTechnicianSuggestionsResponse,
-      { visitId: string } | { poolId: string; scheduledAt: string; durationMinutes?: number }
+      { visitId: string } | { poolId: string; scheduledAt: string; durationMinutes?: number; emergency?: boolean }
     >({
       query: (params) => ({ url: '/visits/technician-suggestions', method: 'GET', params }),
     }),

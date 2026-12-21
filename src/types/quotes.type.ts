@@ -45,6 +45,8 @@ export interface IQuote {
   reminderCount: number;
   viewedAt?: string;
   acceptedAt?: string;
+  /** What the customer agreed to. `terms` only when they ticked the terms and conditions box. */
+  acceptedSnapshot?: { terms?: { version: string; acceptedAt: string } };
   declinedAt?: string;
   declineReason?: string;
   declineNote?: string;

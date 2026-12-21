@@ -57,7 +57,7 @@ export function QuoteProgress({ quote }: { quote: IQuote }) {
         <Step
           done
           title="Quote accepted"
-          detail={quote.acceptedAt ? new Date(quote.acceptedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Accepted'}
+          detail={`${quote.acceptedAt ? new Date(quote.acceptedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Accepted'}${quote.acceptedSnapshot?.terms ? ' · terms and conditions accepted' : ''}`}
         />
         {isFetching ? (
           <div className="text-sm text-[#9A9CA3]">Checking the contract...</div>

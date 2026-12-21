@@ -7,7 +7,7 @@ import { TPolicyKey } from '@/types';
 import { useUpdateSettingMutation } from '@/redux/features/administration/administrationApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
-export type TPolicyFieldType = 'boolean' | 'number' | 'int' | 'percent' | 'multiselect' | 'static';
+export type TPolicyFieldType = 'boolean' | 'number' | 'int' | 'percent' | 'multiselect' | 'static' | 'text';
 
 export interface PolicyFieldConfig {
   key: string;
@@ -95,6 +95,18 @@ export default function PolicyCard({ policyKey, title, description, fields, valu
                 <div key={f.key} className="sm:col-span-2 flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-[#6B6D75]">{f.label}</label>
                   <FormMultiSelect control={form.control} name={f.key} options={f.options || []} />
+                </div>
+              );
+            }
+            if (f.type === 'text') {
+              return (
+                <div key={f.key} className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-[#6B6D75]">{f.label}</label>
+                  <FormInput
+                    control={form.control}
+                    name={f.key}
+                    className="h-10 text-sm bg-[#F2F4F7] border-transparent rounded-lg focus:bg-white focus:border-[#1668D6]"
+                  />
                 </div>
               );
             }
