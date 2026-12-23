@@ -4,10 +4,14 @@ import PageWraper from '@/Components/ui/CustomUi/PageWraper';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Eye } from 'lucide-react';
-import { IQuote, TQuoteStatus } from '@/types';
+import { IQuote, TQuoteStatus, QUOTE_KIND_LABEL } from '@/types';
 import { cn } from '@/lib/utils';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { useGetQuotesQuery } from '@/redux/features/quotes/quotesApi';
+import NewQuoteModal from '@/Components/Quotes/NewQuoteModal';
+import { Button } from '@/Components/ui/button';
+import { Term } from '@/lib/translatedTerm';
+import { Plus } from 'lucide-react';
 
 const TAB_KEYS: TQuoteStatus[] = ['TO_PRICE', 'DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED'];
 const TAB_LABELS: Record<TQuoteStatus, string> = {
@@ -26,6 +30,7 @@ export default function QuotesPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<TQuoteStatus>('TO_PRICE');
   const [currentPage, setCurrentPage] = useState(1);
+  const [creating, setCreating] = useState(false);
   const limit = 10;
 
   const { data, isFetching, isError, error } = useGetQuotesQuery(
@@ -58,10 +63,10 @@ export default function QuotesPage() {
       accessorKey: 'title',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 uppercase tracking-wider',
       cellClassName: 'py-4 text-sm text-[#3A3B40]',
-      render: (_, row) => <span>{row.title || row.replacementPart || row.affectedEquipment || row.kind}</span>,
+      render: (_, row) => <span>{row.title || row.replacementPart || row.affectedEquipment || QUOTE_KIND_LABEL[row.kind]}</span>,
     },
     {
-      header: 'REPORTED BY',
+      header: 'CREATED BY',
       accessorKey: 'createdBy',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5 uppercase tracking-wider',
       cellClassName: 'py-4 text-sm text-[#9A9CA3]',
@@ -112,7 +117,20 @@ export default function QuotesPage() {
   return (
     <>
 
-      <PageWraper title="Quotes" description={<span className="text-[#6B6D75]">Repairs waiting to be priced and sent</span>}>
+      <PageWraper
+        title={<Term>Quotes</Term>}
+        description={
+          <span className="text-[#6B6D75]">
+            <Term>Quotes for plans, repairs and other services</Term>
+          </span>
+        }
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={16} />
+            <Term>New quote</Term>
+          </Button>
+        }
+      >
         <div className="flex flex-col gap-6">
           <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
             {TAB_KEYS.map((t) => {
@@ -154,7 +172,9 @@ export default function QuotesPage() {
               {(error as { data?: { error?: { message?: string } } })?.data?.error?.message || 'Could not load quotes.'}
             </div>
           ) : items.length === 0 ? (
-            <div className="py-20 text-center text-sm text-[#6B6D75]">No quotes in this state.</div>
+            <div className="py-20 text-center text-sm text-[#6B6D75]">
+              <Term>No quotes in this state.</Term>
+            </div>
           ) : (
             <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
               <ReusableTable
@@ -173,6 +193,7 @@ export default function QuotesPage() {
           )}
         </div>
       </PageWraper>
+      {creating && <NewQuoteModal onClose={() => setCreating(false)} />}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { Term } from '@/lib/translatedTerm';
 import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   Collapsible,
@@ -145,7 +146,7 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon className="size-4 shrink-0" />}
-          <span className="flex-1 truncate">{item.title}</span>
+          <span className="flex-1 truncate"><Term>{item.title}</Term></span>
           {item.badge && <NavBadge isActive={isActive}>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
@@ -171,7 +172,7 @@ function SidebarMenuCollapsible({
         <CollapsibleTrigger asChild>
           <SidebarMenuButton tooltip={item.title}>
             {item.icon && <item.icon />}
-            <span>{item.title}</span>
+            <span><Term>{item.title}</Term></span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180" />
           </SidebarMenuButton>
@@ -215,7 +216,7 @@ function SidebarMenuCollapsedDropdown({
             isActive={checkIsActive(href, item)}
           >
             {item.icon && <item.icon />}
-            <span>{item.title}</span>
+            <span><Term>{item.title}</Term></span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
           </SidebarMenuButton>

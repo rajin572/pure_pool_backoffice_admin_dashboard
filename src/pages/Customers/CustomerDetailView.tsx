@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import SpinLoader from '@/Components/ui/CustomUi/SpinLoader';
 import { Button } from '@/Components/ui/button';
-import { MessageSquare, ArrowLeft, Lock, Unlock, Trash2 } from 'lucide-react';
+import { MessageSquare, ArrowLeft, Lock, Unlock, Trash2, KeyRound } from 'lucide-react';
+import SetPasswordModal from '@/Components/Customers/SetPasswordModal';
 import CustomerOverviewTab from '@/Components/Customers/CustomerOverviewTab';
 import CustomerPoolsTab from '@/Components/Customers/CustomerPoolsTab';
 import CustomerVisitsTab from '@/Components/Customers/CustomerVisitsTab';
@@ -36,6 +37,7 @@ export default function CustomerDetailView() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('Overview');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const { data: meRes } = useGetMeQuery();
   // Only ADMIN and MANAGER may delete an account (the API enforces it too).
   const canDelete = meRes?.data.role === 'ADMIN' || meRes?.data.role === 'MANAGER';
@@ -189,6 +191,18 @@ export default function CustomerDetailView() {
               {isBlocked ? <Unlock className="size-4" /> : <Lock className="size-4 text-[#D6493C]" />}
               {isBlocked ? 'Unblock' : 'Block'}
             </Button>
+            {/* ADMIN and MANAGER only (the API enforces it too). */}
+            {canDelete && !customer.deletedAt && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPasswordOpen(true)}
+                className="flex items-center gap-2 border-[#E2E4E9] text-xs font-medium text-[#1A1A1E] hover:bg-gray-50 rounded-lg px-4 py-2 h-auto cursor-pointer"
+              >
+                <KeyRound className="size-4 text-[#6B6D75]" />
+                Set new password
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -242,6 +256,7 @@ export default function CustomerDetailView() {
         </div>
       </Container>
 
+      {passwordOpen && <SetPasswordModal customer={customer} onClose={() => setPasswordOpen(false)} />}
       <ConfirmModal
         open={confirmDeleteOpen}
         onCancel={() => setConfirmDeleteOpen(false)}

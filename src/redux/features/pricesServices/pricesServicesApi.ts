@@ -16,6 +16,12 @@ import type {
   IGetSettingsPoliciesResponse,
   IUpdateLabourRateResponse,
   TCatalogItemKind,
+  IApiResponse,
+  ICostSummary,
+  IStockItem,
+  IStockMovement,
+  IStockMovementBody,
+  IApiListResponse,
 } from '@/types';
 
 export const pricesServicesApi = baseApi.injectEndpoints({
@@ -37,6 +43,38 @@ export const pricesServicesApi = baseApi.injectEndpoints({
     >({
       query: (req) => ({ url: `/plans/${req.params.id}`, method: 'PATCH', body: req.body }),
       invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+
+    // Inventory and costs
+    getStockItems: builder.query<IApiResponse<IStockItem[]>, void>({
+      query: () => ({ url: '/stock-items', method: 'GET' }),
+      providesTags: [tagTypes.pricesAndServices],
+    }),
+    createStockItem: builder.mutation<IApiResponse<IStockItem>, { body: { name: string; sku?: string } }>({
+      query: (req) => ({ url: '/stock-items', method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+    updateStockItem: builder.mutation<
+      IApiResponse<IStockItem>,
+      { params: { id: string }; body: { name?: string; sku?: string; active?: boolean } }
+    >({
+      query: (req) => ({ url: `/stock-items/${req.params.id}`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+    addStockMovement: builder.mutation<
+      IApiResponse<{ item: IStockItem; movement: IStockMovement }>,
+      { params: { id: string }; body: IStockMovementBody }
+    >({
+      query: (req) => ({ url: `/stock-items/${req.params.id}/movements`, method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.pricesAndServices],
+    }),
+    getStockMovements: builder.query<IApiListResponse<IStockMovement>, { stockItemId?: string; page?: number; limit?: number }>({
+      query: (params) => ({ url: '/stock-movements', method: 'GET', params }),
+      providesTags: [tagTypes.pricesAndServices],
+    }),
+    getCostSummary: builder.query<IApiResponse<ICostSummary>, { from?: string; to?: string }>({
+      query: (params) => ({ url: '/costs/summary', method: 'GET', params }),
+      providesTags: [tagTypes.pricesAndServices],
     }),
 
     // Catalog items (parts, chemicals, equipment types/brands, checklist tasks)
@@ -108,6 +146,12 @@ export const {
   useGetWaterRangesQuery,
   useGetSettingsPoliciesQuery,
   useUpdateLabourRateMutation,
+  useGetStockItemsQuery,
+  useCreateStockItemMutation,
+  useUpdateStockItemMutation,
+  useAddStockMovementMutation,
+  useGetStockMovementsQuery,
+  useGetCostSummaryQuery,
 } = pricesServicesApi;
 
 export default pricesServicesApi;

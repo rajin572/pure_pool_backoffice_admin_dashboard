@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { IQuote } from '@/types';
+import { IQuote, QUOTE_KIND_LABEL } from '@/types';
 import { PhotosSection } from './PhotosSection';
 import QuoteProgress from './QuoteProgress';
 import IssueRepairBalanceModal from './IssueRepairBalanceModal';
+import ShareQuoteButtons from './ShareQuoteButtons';
 import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { useRemindQuoteMutation, useCancelQuoteMutation } from '@/redux/features/quotes/quotesApi';
@@ -16,6 +17,7 @@ interface SentQuoteViewProps {
 
 const customerName = (q: IQuote) => (q.customerId && typeof q.customerId === 'object' ? q.customerId.name : '—');
 const reporterName = (q: IQuote) => (q.createdBy && typeof q.createdBy === 'object' ? q.createdBy.name : '—');
+const byTechnician = (q: IQuote) => q.createdBy && typeof q.createdBy === 'object' && q.createdBy.role === 'TECHNICIAN';
 
 const DECLINE_REASON_LABEL: Record<string, string> = {
   TOO_EXPENSIVE: 'Too expensive',
@@ -61,16 +63,18 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
           ← Quotes
         </button>
         <span className="text-[#D6D6D0]">/</span>
-        <span className="text-[#9A9CA3]">{quote.title || quote.kind}</span>
+        <span className="text-[#9A9CA3]">{quote.title || QUOTE_KIND_LABEL[quote.kind]}</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6 items-start">
         <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
           <div className="px-6 py-5 border-b border-[#E8E8E4] flex items-start justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#16171A]">{quote.title || quote.kind}</h2>
+              <h2 className="text-lg font-semibold text-[#16171A]">{quote.title || QUOTE_KIND_LABEL[quote.kind]}</h2>
               <div className="text-sm text-[#9A9CA3] mt-1">{customerName(quote)}</div>
-              <div className="text-sm text-[#9A9CA3] mt-0.5">Reported by {reporterName(quote)}</div>
+              <div className="text-sm text-[#9A9CA3] mt-0.5">
+                {byTechnician(quote) ? 'Reported by' : 'Created by'} {reporterName(quote)}
+              </div>
             </div>
 
             <div>
@@ -149,7 +153,14 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
               <tbody>
                 {lines.map((line, i) => (
                   <tr key={i} className="border-b border-[#E8E8E4]/70">
-                    <td className="py-2.5 text-sm text-[#3A3B40]">{line.description}</td>
+                    <td className="py-2.5 text-sm text-[#3A3B40]">
+                      {line.description}
+                      {!!line.discount && (
+                        <div className="text-xs text-[#0F9F6E]">
+                          {line.discountPercent}% off · −€{line.discount.toFixed(2)}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-2.5 text-sm text-right pr-2 tabular-nums text-[#6B6D75]">{line.quantity}</td>
                     <td className="py-2.5 text-sm text-right tabular-nums font-medium text-[#16171A]">€{line.total.toFixed(2)}</td>
                   </tr>
@@ -172,6 +183,11 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
               </div>
             </div>
 
+            {['SENT', 'ACCEPTED'].includes(quote.status) && (
+              <div className="mb-2.5">
+                <ShareQuoteButtons quote={quote} />
+              </div>
+            )}
             {quote.status === 'SENT' ? (
               <div className="space-y-2.5">
                 <button

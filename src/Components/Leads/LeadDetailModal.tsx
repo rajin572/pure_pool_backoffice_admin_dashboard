@@ -14,7 +14,8 @@ export const LEAD_STATUS_LABELS: Record<TLeadStatus, string> = {
   NEW: 'New',
   CONTACTED: 'Contacted',
   CONVERTED: 'Converted',
-  CLOSED: 'Closed',
+  // Stored as CLOSED; the client calls it "Rejected" (22 December 2026).
+  CLOSED: 'Rejected',
 };
 export const LEAD_STATUSES = Object.keys(LEAD_STATUS_LABELS) as TLeadStatus[];
 
@@ -80,7 +81,15 @@ export default function LeadDetailModal({ lead, onClose }: Props) {
       open
       onOpenChange={(o) => !o && onClose()}
       title={lead.name}
-      description={lead.kind === 'CONTACT' ? 'Contact message' : 'Quote request'}
+      description={
+        lead.source === 'MANUAL'
+          ? 'Added by the office'
+          : lead.source === 'IMPORT'
+            ? 'Imported'
+            : lead.kind === 'CONTACT'
+              ? 'Contact message'
+              : 'Quote request'
+      }
       maxWidth="sm:max-w-[640px]"
       footer={
         <>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Term } from '@/lib/translatedTerm';
 import { useNavigate } from 'react-router-dom';
 import PageWraper from '@/Components/ui/CustomUi/PageWraper';
 import ReusableTable, { Column } from '@/Components/ui/CustomUi/ReuseableTable';
@@ -150,7 +151,7 @@ export default function VisitReportsPage() {
     <>
 
       <PageWraper
-        title="Visit reports"
+        title={<Term>Visit reports</Term>}
         description="Completed visits waiting to be checked"
         actions={
           <Button type="button" onClick={() => setCreateModalOpen(true)} className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-[#1668D6] hover:bg-[#1255B0] text-white rounded-xl shadow-xs">

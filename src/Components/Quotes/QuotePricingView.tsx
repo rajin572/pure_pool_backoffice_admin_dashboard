@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { IQuote } from '@/types';
+import { IQuote, QUOTE_KIND_LABEL } from '@/types';
 import { PhotosSection } from './PhotosSection';
 import {
   FormDatePicker,
@@ -15,8 +15,9 @@ import QuoteSuccessModal from './QuoteSuccessModal';
 import { toast } from 'sonner';
 import { Minus } from 'lucide-react';
 import { usePriceQuoteMutation } from '@/redux/features/quotes/quotesApi';
-import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
+import { useGetCatalogItemsQuery, useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { parseAmount } from '@/utils/parseAmount';
 import { toDateOnly } from '@/utils/dateOnly';
 
 // Quote urgency is its own value set (Q-24); unknown codes fall back to the raw value.
@@ -30,7 +31,14 @@ interface LineDraft {
   description: string;
   qtyStr: string;
   priceStr: string;
+  /** Line discount in percent ("" = none), printed in the PDF "Descuento" column. */
+  discountStr: string;
+  /** Set when the line comes from the price list (Prices and services > Costs uses it). */
+  catalogItemId?: string;
 }
+
+const EMPTY_LINE: LineDraft = { description: '', qtyStr: '1', priceStr: '', discountStr: '' };
+const PRICE_LIST_KINDS = ['SERVICE', 'PART', 'CHEMICAL'];
 
 interface QuotePricingViewProps {
   quote: IQuote;
@@ -40,16 +48,29 @@ interface QuotePricingViewProps {
 const customerName = (q: IQuote) => (q.customerId && typeof q.customerId === 'object' ? q.customerId.name : '—');
 const poolName = (q: IQuote) => (q.poolId && typeof q.poolId === 'object' ? q.poolId.name : '—');
 const reporterName = (q: IQuote) => (q.createdBy && typeof q.createdBy === 'object' ? q.createdBy.name : '—');
+const byTechnician = (q: IQuote) => q.createdBy && typeof q.createdBy === 'object' && q.createdBy.role === 'TECHNICIAN';
 
 export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const [priceQuote, { isLoading }] = usePriceQuoteMutation();
   const { data: plansData } = useGetPlansQuery(undefined, { skip: quote.kind !== 'INSTALLATION' });
   const plans = (plansData?.data ?? []).filter((p) => p.active);
+  // "Add from the price list": services, parts and chemicals with a price.
+  const { data: catalogData } = useGetCatalogItemsQuery({});
+  const priceList = (catalogData?.data ?? []).filter(
+    (c) => c.active && PRICE_LIST_KINDS.includes(c.kind) && (c.unitPrice ?? 0) > 0
+  );
+  const [title, setTitle] = useState(quote.title ?? '');
 
   const [lines, setLines] = useState<LineDraft[]>(() =>
     quote.items.length > 0
-      ? quote.items.map((l) => ({ description: l.description, qtyStr: String(l.quantity), priceStr: l.unitPrice.toFixed(2) }))
-      : [{ description: '', qtyStr: '1', priceStr: '' }]
+      ? quote.items.map((l) => ({
+          description: l.description,
+          qtyStr: String(l.quantity),
+          priceStr: l.unitPrice.toFixed(2),
+          discountStr: l.discountPercent ? String(l.discountPercent) : '',
+          catalogItemId: l.catalogItemId,
+        }))
+      : [{ ...EMPTY_LINE }]
   );
 
   const form = useForm<{
@@ -68,12 +89,36 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
       validForDays: '14',
       startDate: quote.proposedStartAt ? new Date(quote.proposedStartAt) : undefined,
       startTime: undefined,
-      planId: quote.poolId && typeof quote.poolId === 'object' ? undefined : undefined,
+      planId: quote.planId && typeof quote.planId === 'object' ? quote.planId._id : (quote.planId as string | undefined),
     },
   });
 
   const { control, watch } = form;
   const message = watch('message');
+  const planId = watch('planId');
+
+  // Choosing a plan puts its yearly price on the quote (once), as "Plan · pago único". The plan the
+  // quote already had does not add a line again; switching plans replaces the previous plan's line.
+  const initialPlanId = useRef(planId);
+  useEffect(() => {
+    if (planId === initialPlanId.current) return;
+    const plan = plans.find((p) => p._id === planId);
+    if (planId && !plan) return; // plans still loading: try again when they arrive
+    const previous = plans.find((p) => p._id === initialPlanId.current);
+    initialPlanId.current = planId;
+    const previousLine = previous ? `${previous.name} · pago único` : null;
+    setLines((prev) => {
+      const kept = previousLine ? prev.filter((l) => l.description !== previousLine) : prev;
+      const base = kept.length ? kept : [{ ...EMPTY_LINE }];
+      if (!plan) return base;
+      const description = `${plan.name} · pago único`;
+      if (base.some((l) => l.description === description)) return base;
+      const line = { ...EMPTY_LINE, description, priceStr: plan.annualPrice.toFixed(2) };
+      return base.length === 1 && !base[0].description.trim() && !base[0].priceStr ? [line] : [line, ...base];
+    });
+    if (plan && (!title.trim() || (previous && title.trim() === previous.name))) setTitle(plan.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, plansData]);
   const startDate = watch('startDate');
   const startTime = watch('startTime');
 
@@ -81,14 +126,38 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const [msgError, setMsgError] = useState(false);
 
   const parsedLines = lines.map((l) => {
+    // Amounts may be typed the Spanish way ("4.400,00", "4400,00"): parseAmount reads both.
     // Quantities may be fractional (a technician's "Labour (1.5 hours)" line is qty 1.5).
-    const qtyParsed = parseFloat(l.qtyStr);
+    const qtyParsed = parseAmount(l.qtyStr);
     const qtyNum = qtyParsed > 0 ? Math.round(qtyParsed * 100) / 100 : 1;
-    const priceNum = parseFloat(l.priceStr) || 0;
-    return { ...l, qtyNum, priceNum, rowTotal: qtyNum * priceNum };
+    const priceParsed = parseAmount(l.priceStr);
+    const priceNum = Number.isFinite(priceParsed) ? priceParsed : 0;
+    const discountParsed = parseAmount(l.discountStr);
+    const discountNum = Math.min(100, Math.max(0, Number.isFinite(discountParsed) ? discountParsed : 0));
+    // Same rounding as the backend: the base after the discount is rounded first.
+    const gross = Math.round(qtyNum * priceNum * 100) / 100;
+    const rowTotal = discountNum ? Math.round(((gross * (100 - discountNum)) / 100) * 100) / 100 : gross;
+    return { ...l, qtyNum, priceNum, discountNum, rowTotal };
   });
 
-  const anyUnpriced = parsedLines.some((l) => !l.description.trim() || !l.qtyStr.trim() || l.priceNum <= 0);
+  // Why "Send to customer" is off, said on screen (client, 23 Dec 2026: "it won't let me send").
+  const lineProblem = (l: (typeof parsedLines)[number]) =>
+    !l.description.trim()
+      ? 'write a description'
+      : !l.qtyStr.trim() || !(Math.round(parseAmount(l.qtyStr) * 100) / 100 > 0)
+        ? 'enter a quantity (at least 0.01)'
+        : l.priceStr.trim() && !Number.isFinite(parseAmount(l.priceStr))
+          ? `"${l.priceStr}" is not a price`
+          : l.priceNum <= 0
+            ? 'enter a price above 0'
+            : l.discountStr.trim() && !Number.isFinite(parseAmount(l.discountStr))
+              ? `"${l.discountStr}" is not a discount`
+              : null;
+  const firstProblem = parsedLines.map((l, i) => ({ i, p: lineProblem(l) })).find((x) => x.p);
+  const sendBlockedReason = firstProblem
+    ? `Line ${firstProblem.i + 1}: ${firstProblem.p}.`
+    : null;
+  const anyUnpriced = !!firstProblem;
   const subtotal = parsedLines.reduce((s, l) => s + l.rowTotal, 0);
   const vat = subtotal * 0.21;
   const total = subtotal + vat;
@@ -97,17 +166,39 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
   };
 
-  const handleAddLine = () => setLines((prev) => [...prev, { description: '', qtyStr: '1', priceStr: '' }]);
+  const handleAddLine = () => setLines((prev) => [...prev, { ...EMPTY_LINE }]);
 
-  const handleDeleteLine = (index: number) => {
-    setLines((prev) => (prev.length <= 1 ? [{ description: '', qtyStr: '1', priceStr: '' }] : prev.filter((_, idx) => idx !== index)));
+  const handleAddFromPriceList = (id: string) => {
+    const item = priceList.find((c) => c._id === id);
+    if (!item) return;
+    const line: LineDraft = {
+      ...EMPTY_LINE,
+      description: item.name,
+      qtyStr: String(item.defaultQuantity && item.kind !== 'CHEMICAL' ? item.defaultQuantity : 1),
+      priceStr: (item.unitPrice ?? 0).toFixed(2),
+      catalogItemId: item._id,
+    };
+    setLines((prev) =>
+      prev.length === 1 && !prev[0].description.trim() && !prev[0].priceStr ? [line] : [...prev, line]
+    );
   };
 
-  const buildItems = () => parsedLines.map((l) => ({ description: l.description, quantity: l.qtyNum, unitPrice: l.priceNum }));
+  const handleDeleteLine = (index: number) => {
+    setLines((prev) => (prev.length <= 1 ? [{ ...EMPTY_LINE }] : prev.filter((_, idx) => idx !== index)));
+  };
+
+  const buildItems = () =>
+    parsedLines.map((l) => ({
+      description: l.description,
+      quantity: l.qtyNum,
+      unitPrice: l.priceNum,
+      ...(l.discountNum ? { discountPercent: l.discountNum } : {}),
+      ...(l.catalogItemId ? { catalogItemId: l.catalogItemId } : {}),
+    }));
 
   const handleSaveForLater = async () => {
     if (anyUnpriced) {
-      toast.error('Please provide a description, quantity and price for every line item.');
+      toast.error(`To save this quote: ${sendBlockedReason}`);
       return;
     }
     const res = await tryCatchWrapper(
@@ -123,6 +214,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
             : undefined,
           message,
           planId: form.getValues('planId') || undefined,
+          title: title.trim() || undefined,
           send: false,
         },
       },
@@ -137,7 +229,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
       return;
     }
     if (anyUnpriced) {
-      toast.error('Please provide a valid price for all line items.');
+      toast.error(`To send this quote: ${sendBlockedReason}`);
       return;
     }
     setMsgError(false);
@@ -155,6 +247,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
             : undefined,
           message,
           planId: form.getValues('planId') || undefined,
+          title: title.trim() || undefined,
           send: true,
         },
       },
@@ -170,22 +263,34 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
           ← Quotes
         </button>
         <span className="text-[#D6D6D0]">/</span>
-        <span className="text-[#9A9CA3]">{quote.title || quote.kind}</span>
+        <span className="text-[#9A9CA3]">{quote.title || QUOTE_KIND_LABEL[quote.kind]}</span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_440px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-6 items-start">
         <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
           <div className="px-6 py-5 border-b border-[#E8E8E4]">
-            <h2 className="text-lg font-semibold text-[#16171A]">{quote.title || quote.kind}</h2>
+            <h2 className="text-lg font-semibold text-[#16171A]">{quote.title || QUOTE_KIND_LABEL[quote.kind]}</h2>
             <div className="text-sm text-[#9A9CA3] mt-1">
               {customerName(quote)} · {poolName(quote)}
             </div>
             <div className="text-sm text-[#9A9CA3] mt-0.5">
-              Reported by {reporterName(quote)}, {quote.waitingDays} day{quote.waitingDays === 1 ? '' : 's'} ago
+              {byTechnician(quote) ? 'Reported by' : 'Created by'} {reporterName(quote)}, {quote.waitingDays} day
+              {quote.waitingDays === 1 ? '' : 's'} ago
             </div>
           </div>
 
           <div className="px-6 py-5 space-y-6">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-medium text-[#9A9CA3] text-xs uppercase tracking-wider">QUOTE TITLE</span>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={200}
+                placeholder="e.g. Balance plan with installation"
+                className="h-10 bg-[#F4F4F2] border border-[#E8E8E4] rounded-lg text-sm shadow-none focus-visible:ring-0 focus-visible:border-[#1668D6]"
+              />
+            </label>
+            {byTechnician(quote) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <div className="font-medium mb-1 text-[#9A9CA3] text-xs uppercase tracking-wider">PART NEEDED</div>
@@ -204,6 +309,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
                 <div className="text-[#16171A] font-medium">{quote.urgency ? (QUOTE_URGENCY_LABEL[quote.urgency] ?? quote.urgency) : '—'}</div>
               </div>
             </div>
+            )}
 
             <PhotosSection photos={quote.photos} />
 
@@ -248,12 +354,13 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse min-w-[340px]">
+              <table className="w-full border-collapse min-w-[500px]">
                 <thead>
                   <tr className="border-b border-[#E8E8E4]">
                     <th className="text-left text-xs font-medium pb-2 text-[#9A9CA3]">Description</th>
                     <th className="text-center text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[54px]">Qty</th>
-                    <th className="text-left text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[105px]">Price</th>
+                    <th className="text-left text-xs font-medium pb-2 pl-2 text-[#9A9CA3] w-[122px]">Price</th>
+                    <th className="text-center text-xs font-medium pb-2 pl-1 text-[#9A9CA3] w-[58px]">Disc. %</th>
                     <th className="text-right text-xs font-medium pb-2 text-[#9A9CA3] w-[85px]">Total</th>
                   </tr>
                 </thead>
@@ -273,27 +380,35 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
                         <Input
                           type="text"
                           value={line.qtyStr}
-                          onChange={(e) =>
-                            updateLine(i, 'qtyStr', e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))
-                          }
+                          onChange={(e) => updateLine(i, 'qtyStr', e.target.value.replace(/[^0-9.,]/g, ''))}
                           className="w-full px-1 h-8 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] text-center tabular-nums outline-none focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors"
                         />
                       </td>
-                      <td className="py-2.5 px-1 w-[105px]">
+                      <td className="py-2.5 px-1 w-[122px]">
                         <div className="flex items-center h-8 rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] overflow-hidden focus-within:border-[#1668D6] transition-colors">
                           <span className="pl-2.5 pr-1 text-sm text-[#9A9CA3] select-none">€</span>
                           <Input
                             type="text"
                             value={line.priceStr}
                             placeholder="0.00"
-                            onChange={(e) => updateLine(i, 'priceStr', e.target.value.replace(/[^0-9.]/g, ''))}
+                            onChange={(e) => updateLine(i, 'priceStr', e.target.value.replace(/[^0-9.,]/g, ''))}
                             onBlur={(e) => {
-                              const n = parseFloat(e.target.value);
-                              if (!isNaN(n)) updateLine(i, 'priceStr', n.toFixed(2));
+                              const n = parseAmount(e.target.value);
+                              if (Number.isFinite(n)) updateLine(i, 'priceStr', n.toFixed(2));
                             }}
-                            className="w-full h-full border-none pr-2 text-sm text-[#16171A] tabular-nums outline-none bg-transparent shadow-none focus-visible:ring-0"
+                            className="w-full h-full border-none pl-0 pr-2 text-sm text-right text-[#16171A] tabular-nums outline-none bg-transparent shadow-none focus-visible:ring-0"
                           />
                         </div>
+                      </td>
+                      <td className="py-2.5 px-1 w-[58px]">
+                        <Input
+                          type="text"
+                          value={line.discountStr}
+                          placeholder="0"
+                          title="Discount in percent"
+                          onChange={(e) => updateLine(i, 'discountStr', e.target.value.replace(/[^0-9.,]/g, ''))}
+                          className="w-full px-1 h-8 text-sm rounded-lg bg-[#F4F4F2] border border-[#E8E8E4] text-[#16171A] text-center tabular-nums outline-none focus-visible:ring-0 focus-visible:border-[#1668D6] shadow-none transition-colors"
+                        />
                       </td>
                       <td className="py-2.5 text-right text-sm font-medium tabular-nums pl-1 w-[85px] text-[#16171A]">
                         €{line.rowTotal.toFixed(2)}
@@ -318,10 +433,24 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
               </table>
             </div>
 
-            <div>
+            <div className="flex flex-wrap items-center gap-4">
               <button type="button" onClick={handleAddLine} className="text-xs font-medium text-[#1668D6] hover:underline cursor-pointer">
                 + Add line item
               </button>
+              {priceList.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => handleAddFromPriceList(e.target.value)}
+                  className="h-8 max-w-[240px] rounded-lg border border-[#E8E8E4] bg-white px-2 text-xs text-[#1668D6] font-medium cursor-pointer"
+                >
+                  <option value="">+ Add from the price list…</option>
+                  {priceList.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name} — €{(c.unitPrice ?? 0).toFixed(2)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="space-y-1.5 pt-3 border-t border-[#E8E8E4]">
@@ -391,6 +520,11 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
               )}
             </div>
 
+            {sendBlockedReason && (
+              <div className="text-xs text-[#B54708] bg-[#FFF4E5] rounded-lg px-3 py-2">
+                To send this quote: {sendBlockedReason}
+              </div>
+            )}
             <div className="flex gap-3 pt-2">
               <button
                 type="button"

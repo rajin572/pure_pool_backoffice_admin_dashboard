@@ -7,7 +7,9 @@ import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 import { cn } from '@/lib/utils';
 import { IPendingCharge, PendingChargeStatus } from '@/types';
 import { useGetPendingChargesQuery, useInvoicePendingChargeMutation } from '@/redux/features/pendingCharges/pendingChargesApi';
-import ReviewPendingChargeModal from '@/Components/PendingCharges/ReviewPendingChargeModal';
+import ReviewPendingChargeModal, { CHARGE_KIND_LABEL } from '@/Components/PendingCharges/ReviewPendingChargeModal';
+import AddChargeModal from '@/Components/PendingCharges/AddChargeModal';
+import { Button } from '@/Components/ui/button';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
 const TABS: { key: PendingChargeStatus; label: string }[] = [
@@ -30,6 +32,7 @@ const money = (n?: number) => (n != null ? new Intl.NumberFormat('en-IE', { styl
 export default function PendingChargesPage() {
   const [tab, setTab] = useState<PendingChargeStatus>('PENDING_REVIEW');
   const [selected, setSelected] = useState<IPendingCharge | null>(null);
+  const [adding, setAdding] = useState(false);
   const [invoiceCharge, { isLoading: isInvoicing }] = useInvoicePendingChargeMutation();
 
   const { data, isFetching, isError, error } = useGetPendingChargesQuery({ status: tab }, { refetchOnMountOrArgChange: true });
@@ -61,14 +64,21 @@ export default function PendingChargesPage() {
       accessorKey: 'kind',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{String(val).replace('_', ' ')}</span>,
+      render: (val) => <span>{CHARGE_KIND_LABEL[val as string] ?? String(val).replace('_', ' ')}</span>,
     },
     {
-      header: 'Reason',
+      header: 'What for',
       accessorKey: 'reason',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75] max-w-[260px]',
-      render: (val) => <span className="line-clamp-2">{String(val || '—')}</span>,
+      render: (_, row) => (
+        <div>
+          <span className="line-clamp-2">{row.description || row.reason || '—'}</span>
+          {row.requestId && typeof row.requestId === 'object' && (
+            <span className="text-[11px] text-[#1668D6]">{row.requestId.number || 'Service request'}</span>
+          )}
+        </div>
+      ),
     },
     {
       header: 'Amount',
@@ -132,7 +142,11 @@ export default function PendingChargesPage() {
   return (
     <div className="space-y-6">
 
-      <PageWraper title="Pending charges" description={<span className="text-[#6B6D75]">Extra visits and chemical excess the customer may be billed for</span>}>
+      <PageWraper
+        title="Pending charges"
+        description={<span className="text-[#6B6D75]">Extra services, extra visits and chemical excess the customer may be billed for</span>}
+        actions={<Button onClick={() => setAdding(true)}>Add charge</Button>}
+      >
         <div className="space-y-4">
           <DraggableTabsWrap className="gap-6 border-b border-[#E8E8E4]">
             {TABS.map((t) => (
@@ -170,6 +184,7 @@ export default function PendingChargesPage() {
       </PageWraper>
 
       <ReviewPendingChargeModal charge={selected} onClose={() => setSelected(null)} />
+      {adding && <AddChargeModal onClose={() => setAdding(false)} />}
     </div>
   );
 }

@@ -5,6 +5,9 @@ import { resolveImageUrl } from '@/helpers/config/envConfig';
 import { formatDateTime } from '@/utils/dateFormet';
 import CancelAssignmentModal from './CancelAssignmentModal';
 import CancelRequestModal from './CancelRequestModal';
+import AddChargeModal from '@/Components/PendingCharges/AddChargeModal';
+import { CHARGE_KIND_LABEL } from '@/Components/PendingCharges/ReviewPendingChargeModal';
+import { useGetPendingChargesQuery } from '@/redux/features/pendingCharges/pendingChargesApi';
 
 interface RequestDetailProps {
   request: IServiceRequestDetail;
@@ -24,6 +27,12 @@ export default function RequestDetail({ request, onBack, onAssign, onReassign }:
   const navigate = useNavigate();
   const [cancelAssignmentOpen, setCancelAssignmentOpen] = useState(false);
   const [cancelRequestOpen, setCancelRequestOpen] = useState(false);
+  const [charging, setCharging] = useState(false);
+  // Billing for this request (client, 23 Dec 2026): what has been charged so far, and "Charge for this".
+  const { data: chargesData, isError: chargesFailed } = useGetPendingChargesQuery({ requestId: request._id });
+  const charges = chargesData?.data ?? [];
+  const idOf = (v: unknown) => (v && typeof v === 'object' ? (v as { _id: string })._id : (v as string | undefined)) || '';
+  const customerRef = request.customerId && typeof request.customerId === 'object' ? request.customerId : null;
 
   const techName = nameOf(request.technicianId);
   const techAvatar = getInitials(techName);
@@ -225,6 +234,34 @@ export default function RequestDetail({ request, onBack, onAssign, onReassign }:
           {request.status === 'CANCELLED' && (
             <p className="text-xs text-[#6B6D75]">This request was cancelled and needs no further action.</p>
           )}
+
+          {request.status !== 'CANCELLED' && (
+            <div className="mt-5 pt-4 border-t border-[#F0F0EE] space-y-2.5">
+              <span className="text-xs uppercase font-medium tracking-wider text-[#9A9CA3] block">BILLING</span>
+              {chargesFailed ? (
+                <p className="text-xs text-[#D6493C]">Could not load the charges of this request.</p>
+              ) : charges.length === 0 ? (
+                <p className="text-xs text-[#6B6D75]">Nothing charged for this request yet.</p>
+              ) : (
+                charges.map((c) => (
+                  <div key={c._id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#16171A] line-clamp-1">{c.description || CHARGE_KIND_LABEL[c.kind] || c.kind}</span>
+                    <span className="shrink-0 text-[#6B6D75] tabular-nums">
+                      €{(c.amount ?? 0).toFixed(2)} · {c.status === 'PENDING_REVIEW' ? 'to review' : c.status === 'INVOICED' ? 'invoiced' : c.status === 'WAIVED' ? 'waived' : 'approved'}
+                    </span>
+                  </div>
+                ))
+              )}
+              {customerRef && (
+                <button
+                  onClick={() => setCharging(true)}
+                  className="w-full py-2 px-3 rounded-lg text-sm font-medium text-[#1668D6] bg-[#EEF4FD] hover:bg-[#E0EEFD] border border-[#D0E3F9] transition-colors cursor-pointer text-center"
+                >
+                  Charge for this
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -233,6 +270,19 @@ export default function RequestDetail({ request, onBack, onAssign, onReassign }:
           open={cancelAssignmentOpen}
           onClose={() => setCancelAssignmentOpen(false)}
           request={request}
+        />
+      )}
+
+      {charging && customerRef && (
+        <AddChargeModal
+          preset={{
+            customer: { _id: customerRef._id, name: customerRef.name },
+            poolId: idOf(request.poolId),
+            requestId: request._id,
+            visitId: idOf(request.visitId) || undefined,
+            description: request.title,
+          }}
+          onClose={() => setCharging(false)}
         />
       )}
 

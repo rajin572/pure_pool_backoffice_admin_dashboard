@@ -22,6 +22,7 @@ import {
   IGenerateScheduleResponse,
   IVisit,
   IRecordExtraVisitAllowanceResponse,
+  IReplanVisitBody,
 } from '@/types';
 
 export const visitsApi = baseApi.injectEndpoints({
@@ -48,6 +49,11 @@ export const visitsApi = baseApi.injectEndpoints({
 
     rescheduleVisit: builder.mutation<IRescheduleVisitResponse, { params: { id: string }; body: IRescheduleVisitBody }>({
       query: (req) => ({ url: `/visits/${req.params.id}/reschedule`, method: 'PATCH', body: req.body }),
+      invalidatesTags: [tagTypes.visits],
+    }),
+
+    replanVisit: builder.mutation<{ success: true; data: IVisit }, { params: { id: string }; body: IReplanVisitBody }>({
+      query: (req) => ({ url: `/visits/${req.params.id}/replan`, method: 'POST', body: req.body }),
       invalidatesTags: [tagTypes.visits],
     }),
 
@@ -122,6 +128,7 @@ export const {
   useGetSchedulesQuery,
   useCreateScheduleMutation,
   useGenerateScheduleMutation,
+  useReplanVisitMutation,
 } = visitsApi;
 
 export default visitsApi;

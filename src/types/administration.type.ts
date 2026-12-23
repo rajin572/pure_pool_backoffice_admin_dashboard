@@ -139,6 +139,17 @@ export interface ICompanyProfile {
   website?: string;
 }
 
+/** "Tarifas por visita" on every plan's terms page (net of VAT). */
+export interface IVisitTariffs {
+  ordinaryVisitEUR: number;
+  emergencyInHoursEUR: number;
+}
+
+/** Prices and services > Costs: the lowest margin to keep (for "maximum discount"). */
+export interface ICostPolicy {
+  minMarginPercent: number;
+}
+
 /** `GET /settings/policies` data / `GET /settings` meta.effectivePolicies — every key merged over its defaults. */
 export interface IAllPolicies {
   repairBillingPolicy: IRepairBillingPolicy;
@@ -151,6 +162,8 @@ export interface IAllPolicies {
   invoiceDefaults: IInvoiceDefaultsPolicy;
   contractDefaults: IContractDefaultsPolicy;
   companyProfile: ICompanyProfile;
+  visitTariffs?: IVisitTariffs;
+  costPolicy?: ICostPolicy;
 }
 
 export type TPolicyKey = keyof IAllPolicies;
@@ -162,6 +175,8 @@ export const COMMERCIAL_POLICY_KEYS: TPolicyKey[] = [
   'chemicalAllowancePolicy',
   'commercialPoolCorrectionPolicy',
   'companyProfile',
+  'visitTariffs',
+  'costPolicy',
 ];
 
 /* ------------------------------- Settings (raw store) ------------------------------- */

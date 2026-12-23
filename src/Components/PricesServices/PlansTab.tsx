@@ -17,6 +17,7 @@ import {
   useUpdatePlanMutation,
 } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import PlanTermsModal from './PlanTermsModal';
 
 const VISIT_FREQUENCIES: { value: TVisitFrequency; label: string }[] = [
   { value: 'WEEKLY', label: 'Weekly' },
@@ -50,6 +51,7 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
   const [updatePlan] = useUpdatePlanMutation();
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [termsPlan, setTermsPlan] = useState<IPlanItem | null>(null);
 
   const addForm = useForm<PlanFormValues>({
     resolver: zodResolver(planSchema),
@@ -204,7 +206,10 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
 
               return (
                 <tr key={plan._id} className="hover:bg-[#F9FAFB]/50 transition-colors">
-                  <td className="py-4 px-4 font-semibold text-[#101828]">{plan.name}</td>
+                  <td className="py-4 px-4 font-semibold text-[#101828]">
+                    {plan.name}
+                    {plan.tagline && <div className="text-xs font-normal text-[#6B6D75]">«{plan.tagline}»</div>}
+                  </td>
                   <td className="py-4 px-4 text-[#101828]">
                     €{plan.annualPrice.toLocaleString()}
                   </td>
@@ -220,7 +225,13 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
                       className="data-[state=checked]:bg-[#1668D6] data-[state=unchecked]:bg-[#E5E7EB]"
                     />
                   </td>
-                  <td className="py-4 px-4 text-right">
+                  <td className="py-4 px-4 text-right whitespace-nowrap">
+                    <button
+                      onClick={() => setTermsPlan(plan)}
+                      className="px-3 py-1 mr-2 text-xs border border-[#E5E7EB] rounded-lg text-[#1F2937] hover:bg-gray-50 font-medium cursor-pointer transition-colors"
+                    >
+                      Terms and costs
+                    </button>
                     <button
                       onClick={() => handleStartEdit(plan)}
                       className="px-3 py-1 text-xs border border-[#E5E7EB] rounded-lg text-[#1F2937] hover:bg-gray-50 font-medium cursor-pointer transition-colors"
@@ -234,6 +245,8 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
           </tbody>
         </table>
       </div>
+
+      {termsPlan && <PlanTermsModal key={termsPlan._id} plan={termsPlan} onClose={() => setTermsPlan(null)} />}
 
       {/* Add Plan Section */}
       {!isAdding ? (

@@ -10,6 +10,7 @@ import { nameOf } from '@/Components/Schedule/visitHelpers';
 import { useGetVisitsQuery } from '@/redux/features/visits/visitsApi';
 import { useOfficeCreateReportMutation } from '@/redux/features/visitReports/visitReportsApi';
 import { uploadFiles } from '@/utils/apiFiles';
+import type { FileWithPreview } from '@/Components/ui/CustomUi/ReuseForm/FileUpload';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
 const CHECKLIST_TASKS = ['Skimmed the surface', 'Brushed the walls', 'Vacuumed the floor', 'Emptied the baskets', 'Checked the filter', 'Chemical top-up'];
@@ -21,8 +22,9 @@ export interface CreateVisitReportFormValues {
   temperature: string;
   customerNote: string;
   officeNote: string;
-  beforePhotos?: File[];
-  afterPhotos?: File[];
+  // FormUpload stores { file, preview } entries, not bare File objects.
+  beforePhotos?: FileWithPreview[];
+  afterPhotos?: FileWithPreview[];
 }
 
 interface CreateVisitReportModalProps {
@@ -59,8 +61,9 @@ export default function CreateVisitReportModal({ open, onClose }: CreateVisitRep
     let beforePhotos: { url: string }[] = [];
     let afterPhotos: { url: string }[] = [];
     try {
-      if (values.beforePhotos?.length) beforePhotos = (await uploadFiles(values.beforePhotos)).map((f) => ({ url: f.url }));
-      if (values.afterPhotos?.length) afterPhotos = (await uploadFiles(values.afterPhotos)).map((f) => ({ url: f.url }));
+      const filesOf = (list?: FileWithPreview[]) => (list ?? []).map((p) => p.file);
+      if (values.beforePhotos?.length) beforePhotos = (await uploadFiles(filesOf(values.beforePhotos))).map((f) => ({ url: f.url }));
+      if (values.afterPhotos?.length) afterPhotos = (await uploadFiles(filesOf(values.afterPhotos))).map((f) => ({ url: f.url }));
     } catch (e) {
       setIsUploading(false);
       toast.error(e instanceof Error ? e.message : 'Photo upload failed');

@@ -12,6 +12,9 @@ import {
   ICancelQuoteResponse,
   IIssueRepairBalanceBody,
   IIssueRepairBalanceResponse,
+  ICreateQuoteBody,
+  ICreateQuoteResponse,
+  IShareQuoteResponse,
 } from '@/types';
 
 export const quotesApi = baseApi.injectEndpoints({
@@ -23,6 +26,13 @@ export const quotesApi = baseApi.injectEndpoints({
     getQuoteById: builder.query<IQuoteDetailResponse, string>({
       query: (id) => ({ url: `/quotes/${id}`, method: 'GET' }),
       providesTags: [tagTypes.quotes],
+    }),
+    createQuote: builder.mutation<ICreateQuoteResponse, { body: ICreateQuoteBody }>({
+      query: (req) => ({ url: '/quotes', method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.quotes],
+    }),
+    shareQuote: builder.mutation<IShareQuoteResponse, { params: { id: string } }>({
+      query: (req) => ({ url: `/quotes/${req.params.id}/share`, method: 'POST' }),
     }),
     priceQuote: builder.mutation<IPriceQuoteResponse, { params: { id: string }; body: IPriceQuoteBody }>({
       query: (req) => ({ url: `/quotes/${req.params.id}/price`, method: 'PATCH', body: req.body }),
@@ -57,6 +67,8 @@ export const quotesApi = baseApi.injectEndpoints({
 export const {
   useGetQuotesQuery,
   useGetQuoteByIdQuery,
+  useCreateQuoteMutation,
+  useShareQuoteMutation,
   usePriceQuoteMutation,
   useSendQuoteMutation,
   useRemindQuoteMutation,

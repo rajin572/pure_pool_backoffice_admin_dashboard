@@ -23,6 +23,23 @@ export interface IPlanItem {
   version: number;
   createdAt: string;
   updatedAt: string;
+  /** Terms page of the quote PDF: «tagline», visit calendar and the plan's own clauses. */
+  tagline?: string;
+  visitCalendar?: IPlanCalendarRow[];
+  extraClauses?: IPlanClause[];
+  /** Office only: own cost per sale (net of VAT) and the stock equipment one sale uses. */
+  costPrice?: number;
+  equipment?: { stockItemId: string; quantity: number }[];
+}
+
+export interface IPlanCalendarRow {
+  period: string;
+  visits: number;
+}
+
+export interface IPlanClause {
+  title: string;
+  text: string;
 }
 
 export interface ICreatePlanPayload {
@@ -47,6 +64,11 @@ export interface IUpdatePlanPayload {
   inclusions?: string[];
   taxRate?: number;
   active?: boolean;
+  tagline?: string;
+  visitCalendar?: IPlanCalendarRow[];
+  extraClauses?: IPlanClause[];
+  costPrice?: number;
+  equipment?: { stockItemId: string; quantity: number }[];
 }
 
 export type TCatalogItemKind =
@@ -70,6 +92,8 @@ export interface ICatalogItem {
   sku?: string;
   unit?: string;
   unitPrice?: number;
+  /** Office only: what one unit costs us (Prices and services > Costs). */
+  costPrice?: number;
   defaultQuantity?: number;
   minValue?: number;
   goodFrom?: number;
@@ -99,6 +123,7 @@ export interface IUpdateCatalogItemPayload {
   sku?: string;
   unit?: string;
   unitPrice?: number;
+  costPrice?: number;
   defaultQuantity?: number;
   /** Water ranges (kind WATER_RANGE): lowest <= goodFrom <= goodTo <= highest. */
   minValue?: number;
@@ -148,3 +173,66 @@ export type IUpdateLabourRateResponse = IApiResponse<{
   value: ILabourRatePolicy;
   updatedAt: string;
 }>;
+
+// Inventory and costs (client document, 22 December 2026).
+export interface IStockItem {
+  _id: string;
+  name: string;
+  sku?: string;
+  quantity: number;
+  averageCost: number;
+  stockValue: number;
+  active: boolean;
+}
+
+export interface IStockMovement {
+  _id: string;
+  stockItemId: { _id: string; name: string } | string;
+  type: 'IN' | 'OUT' | 'ADJUST';
+  quantity: number;
+  unitCost: number;
+  note?: string;
+  contractId?: { _id: string; number?: string; customerId?: { name: string } } | string | null;
+  createdBy?: { _id: string; name: string } | string | null;
+  createdAt: string;
+}
+
+export interface IStockMovementBody {
+  type: 'IN' | 'ADJUST';
+  quantity: number;
+  unitCost?: number;
+  note?: string;
+}
+
+export interface ICostProduct {
+  id: string;
+  kind: 'PLAN' | 'SERVICE' | 'PART' | 'CHEMICAL';
+  name: string;
+  active: boolean;
+  price: number;
+  ownCost?: number;
+  equipmentCost?: number;
+  cost: number;
+  profit: number;
+  marginPercent: number | null;
+  maxDiscountPercent: number;
+}
+
+export interface ICostSale {
+  name: string;
+  kind: string;
+  units: number;
+  revenue: number;
+  cost: number;
+  profit: number;
+  marginPercent: number | null;
+}
+
+export interface ICostSummary {
+  from: string;
+  to: string;
+  minMarginPercent: number;
+  products: ICostProduct[];
+  sales: ICostSale[];
+  totals: { revenue: number; cost: number; profit: number; marginPercent: number | null };
+}

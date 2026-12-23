@@ -26,29 +26,36 @@ export const FileUpload = ({
 }: FileUploadProps) => {
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
-
+    const addFiles = (files: File[]) => {
+        if (!files.length) return;
         // If files exceed the max limit, show alert
         if (value.length + files.length > maxFiles) {
             alert(`Maximum ${maxFiles} files allowed`);
             return;
         }
-
-        // Map files to include preview and file object
         const newFiles: FileWithPreview[] = files.map(file => ({
-            file, // Ensure file data is included
-            preview: URL.createObjectURL(file), // Create a preview URL for the image
+            file,
+            preview: URL.createObjectURL(file),
         }));
-
-        // Update the form with new files
         onChange([...value, ...newFiles]);
-        console.log([...value, ...newFiles])
+    };
 
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        addFiles(Array.from(e.target.files || []));
         // Reset input value to allow selecting the same file again
         if (inputRef.current) {
             inputRef.current.value = "";
         }
+    };
+
+    // The box says "drag and drop": accept dropped files of the allowed types.
+    const handleDrop = (e: React.DragEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        const allowed = accept.split(",").map((a) => a.trim()).filter(Boolean);
+        const ok = (f: File) =>
+            !allowed.length ||
+            allowed.some((a) => (a.endsWith("/*") ? f.type.startsWith(a.slice(0, -1)) : a.startsWith(".") ? f.name.toLowerCase().endsWith(a.toLowerCase()) : f.type === a));
+        addFiles(Array.from(e.dataTransfer.files || []).filter(ok));
     };
 
     const removeFile = (index: number) => {
@@ -73,6 +80,8 @@ export const FileUpload = ({
             <button
                 type="button"
                 onClick={handleClick}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDrop}
                 className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-secondary-color bg-base-color/5 p-6 cursor-pointer hover:bg-base-color/10 transition-colors"
             >
                 <Upload className="size-8 mb-2 placeholder:text-base-color/50!" />

@@ -40,6 +40,27 @@ export const uploadFiles = async (files: File[], poolId?: string): Promise<IUplo
   return ((await res.json()) as IApiResponse<IUploadedFile[]>).data;
 };
 
+/** Save any backend file (e.g. `GET /leads/export` → .xlsx) under `fileName`. */
+export const downloadFile = async (path: string, fileName: string) => {
+  const res = await authorizedFetch(path);
+  if (!res.ok) throw new Error(await errorMessageOf(res, "Could not download the file"));
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+};
+
+/** Multipart upload of one file in field `file` (e.g. `POST /leads/import`). Returns `data`. */
+export const uploadOneFile = async <T,>(path: string, file: File): Promise<T> => {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await authorizedFetch(path, { method: "POST", body: form });
+  if (!res.ok) throw new Error(await errorMessageOf(res, "Upload failed"));
+  return ((await res.json()) as IApiResponse<T>).data;
+};
+
 /** Map a list response's `meta` onto ReusableTable's pagination props. */
 export const tablePagination = (meta?: IListMeta) => ({
   currentPage: meta?.page ?? 1,

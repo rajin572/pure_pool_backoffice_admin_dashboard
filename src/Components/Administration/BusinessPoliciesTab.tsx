@@ -98,6 +98,29 @@ export default function BusinessPoliciesTab() {
           canEdit={canEdit('companyProfile')}
         />
       )}
+      {policies.visitTariffs && (
+        <PolicyCard
+          policyKey="visitTariffs"
+          title="Visit tariffs"
+          description="“Tarifas por visita” on the terms page of every plan quote. Net of VAT."
+          fields={[
+            { key: 'ordinaryVisitEUR', label: 'Ordinary visit', type: 'number', suffix: '€' },
+            { key: 'emergencyInHoursEUR', label: 'Emergency in working hours', type: 'number', suffix: '€' },
+          ]}
+          value={policies.visitTariffs}
+          canEdit={canEdit('visitTariffs')}
+        />
+      )}
+      {policies.costPolicy && (
+        <PolicyCard
+          policyKey="costPolicy"
+          title="Costs"
+          description="Prices and services > Costs shows the largest discount that keeps at least this margin."
+          fields={[{ key: 'minMarginPercent', label: 'Minimum margin', type: 'percent', suffix: '%' }]}
+          value={policies.costPolicy}
+          canEdit={canEdit('costPolicy')}
+        />
+      )}
       <PolicyCard
         policyKey="repairBillingPolicy"
         title="Repair billing policy"

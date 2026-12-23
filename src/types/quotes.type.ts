@@ -1,6 +1,13 @@
 import { IApiResponse, IApiListResponse } from './api.type';
 
 export type TQuoteKind = 'INSTALLATION' | 'REPAIR' | 'EXTRA' | 'OTHER';
+/** Readable name of a quote kind (for quotes without a title). */
+export const QUOTE_KIND_LABEL: Record<TQuoteKind, string> = {
+  INSTALLATION: 'Plan and installation',
+  REPAIR: 'Repair',
+  EXTRA: 'Extra service',
+  OTHER: 'Other service',
+};
 export type TQuoteStatus = 'TO_PRICE' | 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED';
 export type TQuoteCustomerStatus = 'PREPARING' | 'PENDING' | 'ACCEPTED' | 'PAST';
 
@@ -9,6 +16,11 @@ export interface IQuoteLineItem {
   details?: string;
   quantity: number;
   unitPrice: number;
+  /** Line discount: percent, and the amount it takes off (`total` is after the discount). */
+  discountPercent?: number;
+  discount?: number;
+  /** Set when the line was added from the price list (used by Prices and services > Costs). */
+  catalogItemId?: string;
   total: number;
 }
 
@@ -57,6 +69,8 @@ export interface IQuote {
   repairBillingStatus: string;
   contractId?: string;
   invoiceId?: string;
+  /** Populated on `GET /quotes/:id`; an id on list rows. */
+  planId?: { _id: string; name: string; annualPrice?: number } | string;
   revision: number;
   daysLeft: number | null;
   waitingDays: number;
@@ -77,7 +91,14 @@ export type IGetQuotesResponse = IApiListResponse<IQuote>;
 export type IQuoteDetailResponse = IApiResponse<IQuote>;
 
 export interface IPriceQuoteBody {
-  items: { description: string; details?: string; quantity: number; unitPrice: number }[];
+  items: {
+    description: string;
+    details?: string;
+    quantity: number;
+    unitPrice: number;
+    discountPercent?: number;
+    catalogItemId?: string;
+  }[];
   taxRate?: number;
   validForDays?: number;
   proposedStartAt?: string;
@@ -98,3 +119,14 @@ export interface IIssueRepairBalanceBody {
   repairVisitId: string;
 }
 export type IIssueRepairBalanceResponse = IApiResponse<{ _id: string; number?: string; total: number }>;
+
+/** `POST /quotes` from the office ("New quote"): a quote for any service, priced next. */
+export interface ICreateQuoteBody {
+  poolId: string;
+  kind: TQuoteKind;
+  title?: string;
+}
+export type ICreateQuoteResponse = IApiResponse<IQuote>;
+
+/** `POST /quotes/:id/share`: the link the customer opens from WhatsApp. */
+export type IShareQuoteResponse = IApiResponse<{ url: string; customerName?: string; customerPhone?: string }>;

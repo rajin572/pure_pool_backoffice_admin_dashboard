@@ -6,6 +6,8 @@ import EquipmentTab from '@/Components/PricesServices/EquipmentTab';
 import ChemicalsTab from '@/Components/PricesServices/ChemicalsTab';
 import WaterRangesTab from '@/Components/PricesServices/WaterRangesTab';
 import VisitChecklistTab from '@/Components/PricesServices/VisitChecklistTab';
+import CostsTab from '@/Components/PricesServices/CostsTab';
+import InventoryTab from '@/Components/PricesServices/InventoryTab';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 type PricesTab =
@@ -14,7 +16,9 @@ type PricesTab =
   | 'equipment'
   | 'chemicals'
   | 'water-ranges'
-  | 'visit-checklist';
+  | 'visit-checklist'
+  | 'costs'
+  | 'inventory';
 
 interface TabItem {
   id: PricesTab;
@@ -28,6 +32,8 @@ const TABS: TabItem[] = [
   { id: 'chemicals', label: 'Chemicals' },
   { id: 'water-ranges', label: 'Water ranges' },
   { id: 'visit-checklist', label: 'Visit checklist' },
+  { id: 'costs', label: 'Costs' },
+  { id: 'inventory', label: 'Inventory' },
 ];
 
 export default function PricesServicesPage() {
@@ -77,6 +83,8 @@ export default function PricesServicesPage() {
           {activeTab === 'chemicals' && <ChemicalsTab />}
           {activeTab === 'water-ranges' && <WaterRangesTab />}
           {activeTab === 'visit-checklist' && <VisitChecklistTab />}
+          {activeTab === 'costs' && <CostsTab />}
+          {activeTab === 'inventory' && <InventoryTab />}
         </div>
       </PageWraper>
     </div>

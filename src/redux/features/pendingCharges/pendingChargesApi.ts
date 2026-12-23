@@ -7,6 +7,8 @@ import {
   IReviewPendingChargeBody,
   IInvoicePendingChargeResponse,
   IInvoicePendingChargeBody,
+  ICreatePendingChargeBody,
+  ICreatePendingChargeResponse,
 } from '@/types';
 
 export const pendingChargesApi = baseApi.injectEndpoints({
@@ -14,6 +16,11 @@ export const pendingChargesApi = baseApi.injectEndpoints({
     getPendingCharges: builder.query<IGetPendingChargesResponse, IGetPendingChargesParams | void>({
       query: (params) => ({ url: '/pending-charges', method: 'GET', params: params || undefined }),
       providesTags: [tagTypes.pendingCharges],
+    }),
+
+    createPendingCharge: builder.mutation<ICreatePendingChargeResponse, { body: ICreatePendingChargeBody }>({
+      query: (req) => ({ url: '/pending-charges', method: 'POST', body: req.body }),
+      invalidatesTags: [tagTypes.pendingCharges, tagTypes.invoices],
     }),
 
     reviewPendingCharge: builder.mutation<
@@ -36,6 +43,7 @@ export const pendingChargesApi = baseApi.injectEndpoints({
 
 export const {
   useGetPendingChargesQuery,
+  useCreatePendingChargeMutation,
   useReviewPendingChargeMutation,
   useInvoicePendingChargeMutation,
 } = pendingChargesApi;

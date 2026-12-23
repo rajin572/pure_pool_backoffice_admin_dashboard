@@ -128,7 +128,7 @@ export interface IVoidInvoiceBody {
 
 /* --------------------------- Pending charges --------------------------- */
 
-export type PendingChargeKind = 'CHEMICAL_EXCESS' | 'EXTRA_VISIT' | 'OTHER';
+export type PendingChargeKind = 'CHEMICAL_EXCESS' | 'EXTRA_VISIT' | 'SERVICE' | 'OTHER';
 export type PendingChargeStatus =
   | 'PENDING_REVIEW'
   | 'APPROVED_FOR_QUOTE'
@@ -140,6 +140,11 @@ export interface IPendingCharge {
   _id: string;
   poolId: { _id: string; name: string; customerId: { _id: string; name: string } | null } | string;
   visitId?: { _id: string; scheduledAt: string; type: string; technicianId?: { _id: string; name: string } | null } | string | null;
+  /** Charges added by the office: the customer's service request they bill (populated in the list). */
+  requestId?: { _id: string; number?: string; kind?: string; description?: string; status?: string } | string | null;
+  description?: string;
+  unitPrice?: number;
+  catalogItemId?: string | null;
   reportId?: string | null;
   contractId?: string | null;
   kind: PendingChargeKind;
@@ -161,7 +166,24 @@ export interface IPendingCharge {
 export interface IGetPendingChargesParams {
   status?: PendingChargeStatus;
   kind?: PendingChargeKind;
+  requestId?: string;
+  visitId?: string;
 }
+
+/** `POST /pending-charges` (`workflow-validation.js` `createCharge`): a charge the office adds by hand. */
+export interface ICreatePendingChargeBody {
+  poolId?: string;
+  requestId?: string;
+  visitId?: string;
+  description: string;
+  quantity?: number;
+  unitPrice: number;
+  catalogItemId?: string;
+  notes?: string;
+  invoiceNow?: boolean;
+}
+
+export type ICreatePendingChargeResponse = IApiResponse<IPendingCharge & { invoice?: IInvoice }>;
 
 export type IGetPendingChargesResponse = IApiResponse<IPendingCharge[]>;
 

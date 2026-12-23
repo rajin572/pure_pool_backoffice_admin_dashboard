@@ -7,10 +7,13 @@ export type TLeadKind = 'QUOTE' | 'CONTACT';
 export interface ILead {
   _id: string;
   name: string;
-  email: string;
+  /** Leads added or imported by the office may have only a phone. */
+  email?: string;
   phone?: string;
   kind: TLeadKind;
   status: TLeadStatus;
+  /** WEBSITE = public form; MANUAL / IMPORT = entered by the office (absent on old leads = WEBSITE). */
+  source?: 'WEBSITE' | 'MANUAL' | 'IMPORT';
   selectedPlanCode?: string;
   poolLocation?: string;
   poolSize?: string;
@@ -39,3 +42,23 @@ export interface IUpdateLeadBody {
 }
 
 export type IUpdateLeadResponse = IApiResponse<ILead>;
+
+/** `POST /leads` body (`workflow-validation.js` `createLead`): name and an email or phone. */
+export interface ICreateLeadBody {
+  name: string;
+  email?: string;
+  phone?: string;
+  poolLocation?: string;
+  poolSize?: string;
+  selectedPlanCode?: string;
+  message?: string;
+  notes?: string;
+  status?: TLeadStatus;
+}
+
+/** `POST /leads/import` result. `errors[].row` is the spreadsheet row number. */
+export interface IImportLeadsResult {
+  created: number;
+  skipped: number;
+  errors: { row: number; message: string }[];
+}

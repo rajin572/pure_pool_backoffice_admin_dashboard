@@ -40,6 +40,13 @@ export const customersApi = baseApi.injectEndpoints({
       query: (req) => ({ url: `/customers/${req.params.id}`, method: 'DELETE' }),
       invalidatesTags: [tagTypes.customers],
     }),
+    // Admin / manager sets a new password (it can never read the old one); the customer is signed out.
+    setCustomerPassword: builder.mutation<
+      IApiResponse<{ message: string }>,
+      { params: { id: string }; body: { password: string } }
+    >({
+      query: (req) => ({ url: `/customers/${req.params.id}/password`, method: 'POST', body: req.body }),
+    }),
     getCustomerNotes: builder.query<ICustomerNotesResponse, string>({
       query: (customerId) => ({
         url: `/customers/${customerId}/notes`,
@@ -77,6 +84,7 @@ export const {
   useCreateCustomerNoteMutation,
   useGlobalSearchQuery,
   useLazyGlobalSearchQuery,
+  useSetCustomerPasswordMutation,
 } = customersApi;
 
 export default customersApi;

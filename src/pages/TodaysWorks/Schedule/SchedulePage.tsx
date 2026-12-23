@@ -13,6 +13,7 @@ import { nameOf, STATUS_BADGE, STATUS_LABEL } from '@/Components/Schedule/visitH
 import ReuseSearchInput from '@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput'
 import { DatePicker } from '@/Components/ui/CustomUi/ReuseForm/ReuseDatePicker'
 import ChangeVisitTimeModal from '@/Components/Schedule/ChangeVisitTimeModal'
+import ReplanVisitModal from '@/Components/Schedule/ReplanVisitModal'
 import CancelVisitModal from '@/Components/Schedule/CancelVisitModal'
 import { useGetScheduleBoardQuery, useBulkAssignVisitsMutation } from '@/redux/features/visits/visitsApi'
 import tryCatchWrapper from '@/utils/tryCatchWrapper'
@@ -29,6 +30,7 @@ export default function SchedulePage() {
   const [assignVisit, setAssignVisit] = useState<IVisit | null>(null)
   const [changeTimeVisit, setChangeTimeVisit] = useState<IVisit | null>(null)
   const [cancelVisit, setCancelVisit] = useState<IVisit | null>(null)
+  const [replanVisit, setReplanVisit] = useState<IVisit | null>(null)
 
   const { data, isFetching } = useGetScheduleBoardQuery({ date: toISODate(selectedDate), search: search || undefined }, { refetchOnMountOrArgChange: true })
   const board = data?.data
@@ -257,6 +259,7 @@ export default function SchedulePage() {
           onReassign={setAssignVisit}
           onChangeTime={setChangeTimeVisit}
           onCancelVisit={setCancelVisit}
+          onCouldNotGoAhead={setReplanVisit}
         />
       )}
 
@@ -265,6 +268,8 @@ export default function SchedulePage() {
       {assignVisit && <AssignJobModal open={!!assignVisit} visit={assignVisit} onClose={() => setAssignVisit(null)} />}
 
       {changeTimeVisit && <ChangeVisitTimeModal open={!!changeTimeVisit} visit={changeTimeVisit} onClose={() => setChangeTimeVisit(null)} />}
+
+      {replanVisit && <ReplanVisitModal visit={replanVisit} onClose={() => setReplanVisit(null)} />}
 
       {cancelVisit && <CancelVisitModal open={!!cancelVisit} visit={cancelVisit} onClose={() => setCancelVisit(null)} />}
     </>

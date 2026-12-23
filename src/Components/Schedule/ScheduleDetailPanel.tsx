@@ -7,6 +7,7 @@ import { nameOf, STATUS_BADGE, STATUS_LABEL } from './visitHelpers'
 import { useGetVisitByIdQuery, useRecordExtraVisitAllowanceMutation, useRestoreVisitMutation } from '@/redux/features/visits/visitsApi'
 import tryCatchWrapper from '@/utils/tryCatchWrapper'
 import { toast } from 'sonner'
+import { REPLAN_REASONS } from './ReplanVisitModal'
 
 interface Props {
   visitId: string
@@ -14,9 +15,10 @@ interface Props {
   onReassign: (visit: IVisit) => void
   onChangeTime: (visit: IVisit) => void
   onCancelVisit: (visit: IVisit) => void
+  onCouldNotGoAhead: (visit: IVisit) => void
 }
 
-export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onChangeTime, onCancelVisit }: Props) {
+export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onChangeTime, onCancelVisit, onCouldNotGoAhead }: Props) {
   const { data, isFetching } = useGetVisitByIdQuery(visitId)
   const [restoreVisit, { isLoading: isRestoring }] = useRestoreVisitMutation()
   const [recordAllowance, { isLoading: isRecording }] = useRecordExtraVisitAllowanceMutation()
@@ -93,6 +95,9 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
           <button onClick={() => { onChangeTime(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#F4F4F2', color: '#3A3B40' }}>
             Change time
           </button>
+          <button onClick={() => { onCouldNotGoAhead(visit); onClose() }} className="text-sm font-medium px-4 rounded-lg cursor-pointer" style={{ height: 36, backgroundColor: '#FEF6E7', color: '#C77A0A' }}>
+            Could not go ahead
+          </button>
         </>
       )}
       {canCancel && (
@@ -116,6 +121,17 @@ export default function ScheduleDetailPanel({ visitId, onClose, onReassign, onCh
   return (
     <ReusableSheet open onOpenChange={(open) => !open && onClose()} title={titleNode} description={descNode} side="right" width="sm:max-w-[400px]" footer={footerNode}>
       <div className="space-y-5 -mx-1">
+        {(visit.replans?.length ?? 0) > 0 && (
+          <div className="rounded-xl px-3 py-2.5 text-sm" style={{ backgroundColor: '#FEF6E7', color: '#7A5B14' }}>
+            <div className="text-xs font-semibold uppercase tracking-wide mb-1">Could not go ahead</div>
+            {visit.replans!.map((r, i) => (
+              <div key={i}>
+                {new Date(r.at).toLocaleDateString()}: {REPLAN_REASONS.find((x) => x.code === r.reasonCode)?.label || r.reasonCode}
+                {r.reason ? ` — ${r.reason}` : ''}
+              </div>
+            ))}
+          </div>
+        )}
         {isReportable && (
           <>
             <div className="text-sm" style={{ color: '#6B6D75' }}>

@@ -72,6 +72,34 @@ export interface IVisit {
   cancelReasonCode?: TCancelReasonCode;
   cancelledAt?: string | null;
   rescheduledFrom?: string | null;
+  /** "Could not go ahead" history, oldest first. */
+  replans?: IVisitReplan[];
+}
+
+export type TReplanReasonCode =
+  | 'TECHNICIAN_SICK'
+  | 'TECHNICIAN_HOLIDAY'
+  | 'TECHNICIAN_UNAVAILABLE'
+  | 'WEATHER'
+  | 'NO_ACCESS'
+  | 'OTHER';
+
+export interface IVisitReplan {
+  at: string;
+  by?: string;
+  reasonCode: TReplanReasonCode;
+  reason?: string;
+  fromTechnicianId?: string;
+  fromScheduledAt?: string;
+}
+
+/** `POST /visits/:id/replan` body. */
+export interface IReplanVisitBody {
+  reasonCode: TReplanReasonCode;
+  reason?: string;
+  technicianId?: string;
+  scheduledAt?: string;
+  force?: boolean;
 }
 
 export interface IGetVisitsParams {
