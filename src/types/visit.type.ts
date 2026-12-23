@@ -171,6 +171,8 @@ export type IBulkAssignResponse = IApiResponse<{ results: IBulkAssignResultRow[]
 export interface ITechnicianSuggestion {
   technicianId: string;
   profileId: string;
+  /** Installers get installation jobs only; technicians the regular visits. */
+  kind?: 'TECHNICIAN' | 'INSTALLER';
   name: string;
   avatarUrl?: string;
   area?: string;

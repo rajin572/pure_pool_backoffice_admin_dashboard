@@ -7,6 +7,7 @@ export type InvoiceKind =
   | 'REPAIR_BALANCE'
   | 'EXTRA'
   | 'RENEWAL'
+  | 'INSTALMENT'
   | 'MANUAL';
 
 export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'VOID';
@@ -44,6 +45,9 @@ export interface IInvoice {
   quoteId?: string | null;
   pendingChargeId?: string | null;
   kind: InvoiceKind;
+  /** Payment n of N of a plan paid in instalments (also on the first payment's INSTALLATION / RENEWAL invoice). */
+  instalmentNumber?: number;
+  instalmentCount?: number;
   whatFor: InvoiceWhatFor;
   status: InvoiceStatus;
   displayStatus: InvoiceDisplayStatus;

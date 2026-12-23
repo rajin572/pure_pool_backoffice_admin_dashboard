@@ -18,6 +18,7 @@ import { downloadPdf } from '@/utils/apiFiles';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { IInvoice } from '@/types';
+import { invoiceWhatFor, invoicePaymentLabel } from '@/utils/invoiceLabels';
 
 const nameOf = (v: { name: string } | string | null) => (v && typeof v === 'object' ? v.name : v || '—');
 const money = (n: number, currency = 'EUR') =>
@@ -152,7 +153,8 @@ export default function InvoiceDetailView() {
                 </Tag>
               </div>
               <p className="text-sm text-[#6B6D75] mt-1">
-                {nameOf(invoice.customerId)} · {invoice.whatFor.replace('_', ' ')}
+                {nameOf(invoice.customerId)} · {invoiceWhatFor(invoice)}
+                {invoice.instalmentNumber ? ` · ${invoicePaymentLabel(invoice)}` : ''}
                 {invoice.poolId ? ` · ${nameOf(invoice.poolId)}` : ''}
               </p>
             </div>

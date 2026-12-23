@@ -99,6 +99,7 @@ export default function SetUpScheduleModal({ detail, open, onClose }: Props) {
             {technicians.map((t) => (
               <SelectItem key={t._id} value={t.userId?._id || ''}>
                 {t.userId?.name}
+                {t.kind === 'INSTALLER' ? ' (Installer)' : ''}
               </SelectItem>
             ))}
           </FormSelect>

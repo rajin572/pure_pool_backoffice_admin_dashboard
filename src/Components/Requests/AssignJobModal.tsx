@@ -301,7 +301,7 @@ function TechCard({ tech, isSelected, onSelect, featured }: {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium" style={{ color: '#16171A' }}>{tech.name}</span>
+            <span className="text-sm font-medium" style={{ color: '#16171A' }}>{tech.name}{tech.kind === 'INSTALLER' ? ' (Installer)' : ''}</span>
             {disabled && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: '#FDF6EA', color: '#C77A0A' }}>Not available</span>}
             {!disabled && tech.outsideShift && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: '#FDF6EA', color: '#C77A0A' }}>Off shift</span>}
           </div>

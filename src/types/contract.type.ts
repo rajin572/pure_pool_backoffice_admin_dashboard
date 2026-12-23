@@ -1,8 +1,31 @@
 import { IApiResponse } from './api.type';
+import type { TPaymentPlan } from './quotes.type';
 
 export type TContractKind = 'INSTALLATION' | 'RENEWAL' | 'OTHER';
 export type TContractRecordStatus = 'DRAFT' | 'AWAITING_SIGNATURE' | 'SIGNED' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 export type TContractDisplayStatus = TContractRecordStatus | 'ENDING_SOON';
+
+/** Invoice of one instalment, as populated on `GET /contracts/:id`. */
+export interface IContractInstalmentInvoice {
+  _id: string;
+  number?: string;
+  status: 'DRAFT' | 'ISSUED' | 'PAID' | 'VOID';
+  total: number;
+  dueAt?: string;
+  paidAt?: string;
+}
+
+/** One payment of a contract paid in instalments. `amount` includes VAT, `net` excludes it. */
+export interface IContractInstalment {
+  number: number;
+  percent: number;
+  amount: number;
+  net: number;
+  /** Payment 1 is invoiced at signing; due dates of the others are set when payment 1 is paid. */
+  dueAt?: string;
+  invoiceId?: IContractInstalmentInvoice | string | null;
+  issuedAt?: string;
+}
 
 export interface IContract {
   _id: string;
@@ -15,6 +38,8 @@ export interface IContract {
   status: TContractRecordStatus;
   displayStatus: TContractDisplayStatus;
   lockedPrice: number;
+  paymentPlan?: TPaymentPlan;
+  instalments?: IContractInstalment[];
   currency: string;
   signedBy?: string;
   expectedSignerName?: string;
@@ -56,6 +81,7 @@ export interface ICreateContractPayload {
   customerId: string;
   poolId: string;
   planId: string;
+  paymentPlan?: TPaymentPlan;
   kind?: TContractKind;
   annualValue?: number;
   visitsIncluded?: number;
@@ -82,6 +108,7 @@ export type IUpdateContractResponse = IApiResponse<IContract>;
 export interface ICreateRenewalPayload {
   previousContractId: string;
   planId?: string;
+  paymentPlan?: TPaymentPlan;
   total: number;
   visitsIncluded?: number;
   terms?: string;

@@ -8,6 +8,7 @@ import Tag from '@/Components/ui/CustomUi/ReuseTag';
 import ConfirmModal from '@/Components/ui/CustomUi/Modal/ConfirmModal';
 import { useRemindQuoteMutation, useCancelQuoteMutation } from '@/redux/features/quotes/quotesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { euro } from '@/utils/instalments';
 
 interface SentQuoteViewProps {
   quote: IQuote;
@@ -118,7 +119,7 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider mb-2 text-[#9A9CA3]">MESSAGE TO CUSTOMER</div>
               <div className="text-sm p-4 rounded-xl bg-[#FAFAF9] border border-[#E8E8E4] text-[#3A3B40] leading-relaxed">
-                "{quote.message || '—'}"
+                {quote.message ? `"${quote.message}"` : 'No message'}
               </div>
             </div>
 
@@ -182,6 +183,34 @@ export function SentQuoteView({ quote, onBack, onChangeAndResend }: SentQuoteVie
                 <span className="tabular-nums text-[#16171A]">€{total.toFixed(2)}</span>
               </div>
             </div>
+
+            {quote.paymentPlan === 'INSTALMENTS' && (quote.instalments?.length ?? 0) > 0 && (
+              <div className="mb-6 rounded-xl bg-[#F4F4F2] px-4 py-3" translate="no">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#9A9CA3] mb-2">
+                  Payment: in {quote.instalments?.length} payments
+                </div>
+                <table className="w-full text-sm">
+                  <tbody>
+                    {quote.instalments?.map((i) => (
+                      <tr key={i.number} className="border-b border-[#E8E8E4]/70 last:border-0">
+                        <td className="py-1.5 text-[#3A3B40]">
+                          Payment {i.number} of {quote.instalments?.length}
+                          {i.number === 1 ? <span className="text-[#9A9CA3]"> · at signing</span> : ''}
+                        </td>
+                        <td className="py-1.5 text-right text-[#6B6D75] tabular-nums w-16">{i.percent} %</td>
+                        <td className="py-1.5 text-right font-medium text-[#16171A] tabular-nums w-24">{euro(i.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="text-[11px] text-[#9A9CA3] mt-1">VAT included.</div>
+              </div>
+            )}
+            {quote.kind === 'INSTALLATION' && quote.paymentPlan !== 'INSTALMENTS' && (
+              <div className="mb-6 text-sm text-[#6B6D75]">
+                Payment: <span className="font-medium text-[#16171A]">Single payment</span>
+              </div>
+            )}
 
             {['SENT', 'ACCEPTED'].includes(quote.status) && (
               <div className="mb-2.5">

@@ -121,6 +121,31 @@ export default function BusinessPoliciesTab() {
           canEdit={canEdit('costPolicy')}
         />
       )}
+      {policies.warrantyPolicy && (
+        <PolicyCard
+          policyKey="warrantyPolicy"
+          title="Warranty"
+          description="How long the machines sold with a plan are under warranty, counted from the installation day."
+          fields={[{ key: 'years', label: 'Warranty period', type: 'int', suffix: 'years' }]}
+          value={policies.warrantyPolicy}
+          canEdit={canEdit('warrantyPolicy')}
+        />
+      )}
+      {policies.instalmentPolicy && (
+        <PolicyCard
+          policyKey="instalmentPolicy"
+          title="Payment in instalments"
+          description="A plan paid in instalments: the first payment when the contract is signed, then equal payments. Applies to new quotes and contracts."
+          fields={[
+            { key: 'count', label: 'Number of payments (2 to 24)', type: 'int' },
+            { key: 'firstPercent', label: 'First payment', type: 'percent', suffix: '%' },
+            { key: 'intervalMonths', label: 'Months between payments', type: 'int', suffix: 'months' },
+            { key: 'issueDaysBefore', label: 'Invoice each payment', type: 'int', suffix: 'days before it is due' },
+          ]}
+          value={policies.instalmentPolicy}
+          canEdit={canEdit('instalmentPolicy')}
+        />
+      )}
       <PolicyCard
         policyKey="repairBillingPolicy"
         title="Repair billing policy"

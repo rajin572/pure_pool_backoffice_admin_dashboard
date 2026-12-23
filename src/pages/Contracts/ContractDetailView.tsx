@@ -10,7 +10,22 @@ import { downloadPdf } from '@/utils/apiFiles';
 import { toast } from 'sonner';
 import EditContractModal from '@/Components/Contracts/EditContractModal';
 import CreateRenewalModal from '@/Components/Contracts/CreateRenewalModal';
-import { IContract } from '@/types';
+import { IContract, IContractInstalment } from '@/types';
+import { euro } from '@/utils/instalments';
+
+/** Where one payment of a contract in instalments stands, from its invoice. */
+function instalmentStatus(i: IContractInstalment): { label: string; className: string } {
+  const inv = i.invoiceId && typeof i.invoiceId === 'object' ? i.invoiceId : null;
+  if (!inv) return { label: 'Upcoming', className: 'bg-[#F2F4F7] text-[#344054]' };
+  if (inv.status === 'PAID') return { label: 'Paid', className: 'bg-[#EDFDF5] text-[#027A48]' };
+  if (inv.status === 'VOID') return { label: 'Invoice voided', className: 'bg-[#F2F4F7] text-[#344054]' };
+  const due = inv.dueAt ?? i.dueAt;
+  if (inv.status === 'ISSUED' && due && new Date(due) < new Date()) return { label: 'Overdue', className: 'bg-[#FDECEC] text-[#D6493C]' };
+  return {
+    label: due ? `Invoiced, due ${new Date(due).toLocaleDateString()}` : 'Invoiced',
+    className: 'bg-[#FEF6EE] text-[#B54708]',
+  };
+}
 
 const nameOf = (v: { name: string } | string | null | undefined) => (v && typeof v === 'object' ? v.name : '—');
 
@@ -59,6 +74,8 @@ export default function ContractDetailView() {
     }
   };
 
+  const instalments = contract.paymentPlan === 'INSTALMENTS' ? (contract.instalments ?? []) : [];
+  const paidCount = instalments.filter((i) => typeof i.invoiceId === 'object' && i.invoiceId?.status === 'PAID').length;
   const canRenew = ['ACTIVE', 'EXPIRED'].includes(contract.status);
 
   const keyDates = [
@@ -140,6 +157,66 @@ export default function ContractDetailView() {
               </div>
             </div>
 
+            {instalments.length > 0 && (
+              <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
+                <h3 className="text-base font-semibold text-[#1A1A1E]">Payments</h3>
+                <p className="text-xs text-[#6B6D75] mt-0.5">
+                  Payment 1 is invoiced when the contract is signed. The other due dates are set when payment 1 is paid, and each one is
+                  invoiced automatically a few days before it is due. Amounts include VAT.
+                </p>
+                <div className="border-t border-[#E8E8E4] my-5" />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm min-w-[560px]">
+                    <thead>
+                      <tr className="text-[#6B6D75] text-xs">
+                        <th className="pb-2 font-medium">Payment</th>
+                        <th className="pb-2 font-medium text-right">%</th>
+                        <th className="pb-2 font-medium text-right">Amount</th>
+                        <th className="pb-2 font-medium pl-4">Due date</th>
+                        <th className="pb-2 font-medium">Invoice</th>
+                        <th className="pb-2 font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8E8E4]">
+                      {instalments.map((i) => {
+                        const inv = i.invoiceId && typeof i.invoiceId === 'object' ? i.invoiceId : null;
+                        const due = i.dueAt ?? inv?.dueAt;
+                        const status = instalmentStatus(i);
+                        return (
+                          <tr key={i.number}>
+                            <td className="py-3 font-medium text-[#1A1A1E]">
+                              Payment {i.number} of {instalments.length}
+                            </td>
+                            <td className="py-3 text-right tabular-nums text-[#6B6D75]">{i.percent} %</td>
+                            <td className="py-3 text-right tabular-nums font-medium text-[#1A1A1E]">{euro(i.amount)}</td>
+                            <td className="py-3 pl-4 text-[#1A1A1E]">
+                              {due ? (
+                                new Date(due).toLocaleDateString()
+                              ) : (
+                                <span className="text-[#6B6D75]">{i.number === 1 ? 'At signing' : 'Set when payment 1 is paid'}</span>
+                              )}
+                            </td>
+                            <td className="py-3">
+                              {inv ? (
+                                <Link to={`/admin/invoices/${inv._id}`} className="text-[#1668D6] hover:underline" translate="no">
+                                  {inv.number ?? 'Invoice'}
+                                </Link>
+                              ) : (
+                                <span className="text-[#6B6D75]">—</span>
+                              )}
+                            </td>
+                            <td className="py-3">
+                              <Tag className={`${status.className} font-medium text-xs rounded-full px-2.5 py-0.5 border-0`}>{status.label}</Tag>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
               <div>
                 <h3 className="text-base font-semibold text-[#1A1A1E]">What's included</h3>
@@ -195,9 +272,20 @@ export default function ContractDetailView() {
 
             <div className="bg-white rounded-2xl border border-[#E8E8E4] p-6 shadow-xs">
               <h3 className="text-base font-semibold text-[#1A1A1E]">Payment</h3>
+              <p className="text-sm text-[#6B6D75] mt-2">
+                Payment:{' '}
+                <span className="font-medium text-[#1A1A1E]">
+                  {instalments.length > 0 ? `In ${instalments.length} payments` : 'Single payment'}
+                </span>
+              </p>
 
               <div className="mt-4">
-                {contract.invoiceId && typeof contract.invoiceId === 'object' ? (
+                {instalments.length > 0 ? (
+                  <p className="text-sm text-[#1A1A1E]">
+                    {paidCount} of {instalments.length} paid
+                    <span className="block text-xs text-[#6B6D75] mt-1">See the payments table for the invoices.</span>
+                  </p>
+                ) : contract.invoiceId && typeof contract.invoiceId === 'object' ? (
                   <>
                     <div
                       className={`flex items-center gap-2 font-semibold text-sm ${

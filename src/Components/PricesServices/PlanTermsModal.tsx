@@ -5,11 +5,17 @@ import { Button } from '@/Components/ui/button';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 import { parseAmount } from '@/utils/parseAmount';
 import { useGetStockItemsQuery, useUpdatePlanMutation } from '@/redux/features/pricesServices/pricesServicesApi';
+import { MONTH_LABELS, monthsBetween, monthsFromLabel } from '@/utils/visitCalendar';
 import type { IPlanItem } from '@/types';
 
 // The client's own pages (22 December 2026) use these three periods.
-const DEFAULT_PERIODS = ['Enero a junio', 'Julio y agosto', 'Septiembre a diciembre'];
+const DEFAULT_PERIODS = [
+  { period: 'Enero a junio', fromMonth: 1, toMonth: 6 },
+  { period: 'Julio y agosto', fromMonth: 7, toMonth: 8 },
+  { period: 'Septiembre a diciembre', fromMonth: 9, toMonth: 12 },
+];
 const input = 'h-9 rounded-lg border border-[#E8E8E4] bg-white px-3 text-sm text-[#1A1A1E] outline-none focus:border-[#1668D6]';
+type CalendarRow = { period: string; visits: string; fromMonth: string; toMonth: string };
 const label = 'text-xs font-semibold uppercase tracking-wider text-[#6B6D75]';
 
 /**
@@ -19,10 +25,17 @@ const label = 'text-xs font-semibold uppercase tracking-wider text-[#6B6D75]';
  */
 export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onClose: () => void }) {
   const [tagline, setTagline] = useState(plan.tagline ?? '');
-  const [calendar, setCalendar] = useState(
-    (plan.visitCalendar?.length ? plan.visitCalendar : DEFAULT_PERIODS.map((period) => ({ period, visits: 0 }))).map(
-      (r) => ({ period: r.period, visits: String(r.visits || '') })
-    )
+  // Months of each row: the saved ones, else read from the label ("Enero a junio"), else empty.
+  const [calendar, setCalendar] = useState<CalendarRow[]>(
+    (plan.visitCalendar?.length ? plan.visitCalendar : DEFAULT_PERIODS.map((p) => ({ ...p, visits: 0 }))).map((r) => {
+      const months = r.fromMonth && r.toMonth ? { fromMonth: r.fromMonth, toMonth: r.toMonth } : monthsFromLabel(r.period);
+      return {
+        period: r.period,
+        visits: String(r.visits || ''),
+        fromMonth: months ? String(months.fromMonth) : '',
+        toMonth: months ? String(months.toMonth) : '',
+      };
+    })
   );
   const [clauses, setClauses] = useState(plan.extraClauses ?? []);
   const [costPrice, setCostPrice] = useState(plan.costPrice ? String(plan.costPrice) : '');
@@ -47,6 +60,27 @@ export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onC
       }, {})
   );
 
+  // Same rule as the server: rows with visits need their months (one row alone may be the whole year)
+  // and no month may be in two rows.
+  const calendarProblem = (() => {
+    const withVisits = rows.filter((r) => (parseInt(r.visits, 10) || 0) > 0);
+    const used = new Map<number, string>();
+    for (const r of withVisits) {
+      const name = `"${r.period.trim()}"`;
+      if (!r.fromMonth && !r.toMonth) {
+        if (withVisits.length === 1) continue;
+        return `Visit calendar: choose the From and To months of ${name}.`;
+      }
+      if (!r.fromMonth || !r.toMonth) return `Visit calendar: choose both the From and the To month of ${name}.`;
+      for (const m of monthsBetween(Number(r.fromMonth), Number(r.toMonth))) {
+        const other = used.get(m);
+        if (other) return `Visit calendar: ${MONTH_LABELS[m - 1]} is in both ${other} and ${name}. Do not put a month in two periods.`;
+        used.set(m, name);
+      }
+    }
+    return null;
+  })();
+
   const costValue = costPrice.trim() ? parseAmount(costPrice) : 0;
   const costInvalid = !Number.isFinite(costValue) || costValue < 0;
 
@@ -57,7 +91,13 @@ export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onC
         params: { id: plan._id },
         body: {
           tagline: tagline.trim(),
-          visitCalendar: total ? rows.map((r) => ({ period: r.period.trim(), visits: parseInt(r.visits, 10) || 0 })) : [],
+          visitCalendar: total
+            ? rows.map((r) => ({
+                period: r.period.trim(),
+                visits: parseInt(r.visits, 10) || 0,
+                ...(r.fromMonth && r.toMonth ? { fromMonth: Number(r.fromMonth), toMonth: Number(r.toMonth) } : {}),
+              }))
+            : [],
           extraClauses: cleanClauses.map((c) => ({ title: c.title.trim(), text: c.text.trim() })),
           costPrice: costValue,
           equipment: cleanEquipment.map((e) => ({ stockItemId: e.stockItemId, quantity: Number(e.quantity) })),
@@ -82,7 +122,7 @@ export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onC
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isLoading || costInvalid}>
+          <Button onClick={handleSave} disabled={isLoading || costInvalid || !!calendarProblem}>
             Save
           </Button>
         </>
@@ -100,13 +140,39 @@ export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onC
         <div className="flex flex-col gap-2">
           <span className={label}>Visit calendar (Plan de control y mantenimiento)</span>
           {calendar.map((row, i) => (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="flex flex-wrap items-center gap-2">
               <input
                 value={row.period}
                 onChange={(e) => setCalendar((c) => c.map((r, j) => (j === i ? { ...r, period: e.target.value } : r)))}
                 placeholder="Period"
                 className={`${input} flex-1`}
               />
+              <select
+                value={row.fromMonth}
+                onChange={(e) => setCalendar((c) => c.map((r, j) => (j === i ? { ...r, fromMonth: e.target.value } : r)))}
+                aria-label="From month"
+                className={`${input} w-32`}
+              >
+                <option value="">From</option>
+                {MONTH_LABELS.map((m, k) => (
+                  <option key={m} value={String(k + 1)}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={row.toMonth}
+                onChange={(e) => setCalendar((c) => c.map((r, j) => (j === i ? { ...r, toMonth: e.target.value } : r)))}
+                aria-label="To month"
+                className={`${input} w-32`}
+              >
+                <option value="">To</option>
+                {MONTH_LABELS.map((m, k) => (
+                  <option key={m} value={String(k + 1)}>
+                    {m}
+                  </option>
+                ))}
+              </select>
               <input
                 value={row.visits}
                 onChange={(e) => setCalendar((c) => c.map((r, j) => (j === i ? { ...r, visits: e.target.value.replace(/\D/g, '') } : r)))}
@@ -119,11 +185,15 @@ export default function PlanTermsModal({ plan, onClose }: { plan: IPlanItem; onC
             </div>
           ))}
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setCalendar((c) => [...c, { period: '', visits: '' }])} className="text-xs font-medium text-[#1668D6] cursor-pointer">
+            <button type="button" onClick={() => setCalendar((c) => [...c, { period: '', visits: '', fromMonth: '', toMonth: '' }])} className="text-xs font-medium text-[#1668D6] cursor-pointer">
               + Add period
             </button>
             <span className="text-sm text-[#16171A]">Total: {total} visits a year</span>
           </div>
+          {calendarProblem && <div className="text-xs text-[#B54708] bg-[#FFF4E5] rounded-lg px-3 py-2">{calendarProblem}</div>}
+          <span className="text-xs text-[#9A9CA3]">
+            Each period needs its months; a period may run over the new year (November to February). One period alone with no months counts as the whole year.
+          </span>
         </div>
 
         <div className="flex flex-col gap-2">

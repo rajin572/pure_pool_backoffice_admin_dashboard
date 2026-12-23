@@ -62,6 +62,11 @@ export default function TechniciansPage() {
             {initialsOf(row.userId?.name || '?')}
           </div>
           <span className="font-semibold text-xs text-[#1A1A1E]">{row.userId?.name}</span>
+          {row.kind === 'INSTALLER' && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E8F1FC] text-[#1668D6]">
+              Installer
+            </span>
+          )}
           {!row.workingToday && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF4ED] text-[#B93815]">
               Off

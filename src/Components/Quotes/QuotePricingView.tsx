@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { IQuote, QUOTE_KIND_LABEL } from '@/types';
+import { IQuote, IPlanItem, QUOTE_KIND_LABEL, TPaymentPlan } from '@/types';
 import { PhotosSection } from './PhotosSection';
 import {
   FormDatePicker,
@@ -10,15 +10,17 @@ import {
   ReuseableForm,
 } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Input } from '@/Components/ui/input';
-import { SelectItem } from '@/Components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import QuoteSuccessModal from './QuoteSuccessModal';
 import { toast } from 'sonner';
 import { Minus } from 'lucide-react';
 import { usePriceQuoteMutation } from '@/redux/features/quotes/quotesApi';
+import { useGetSettingsQuery } from '@/redux/features/administration/administrationApi';
 import { useGetCatalogItemsQuery, useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 import { parseAmount } from '@/utils/parseAmount';
 import { toDateOnly } from '@/utils/dateOnly';
+import { euro, instalmentsOptionLabel, previewInstalments } from '@/utils/instalments';
 
 // Quote urgency is its own value set (Q-24); unknown codes fall back to the raw value.
 const QUOTE_URGENCY_LABEL: Record<string, string> = {
@@ -45,6 +47,15 @@ interface QuotePricingViewProps {
   onBack: () => void;
 }
 
+// The plan's price for the way it is paid: the instalment price when split (if the plan has one).
+const planPrice = (plan: IPlanItem, paymentPlan: TPaymentPlan) =>
+  paymentPlan === 'INSTALMENTS' && (plan.instalmentPrice ?? 0) > 0 ? (plan.instalmentPrice as number) : plan.annualPrice;
+// The plan line says how it is paid: "Plan · pago único" or "Plan · pago fraccionado".
+const planLineDescription = (plan: IPlanItem, paymentPlan: TPaymentPlan = 'SINGLE') =>
+  `${plan.name} · ${paymentPlan === 'INSTALMENTS' ? 'pago fraccionado' : 'pago único'}`;
+const isPlanLine = (plan: IPlanItem, description: string) =>
+  description === planLineDescription(plan, 'SINGLE') || description === planLineDescription(plan, 'INSTALMENTS');
+
 const customerName = (q: IQuote) => (q.customerId && typeof q.customerId === 'object' ? q.customerId.name : '—');
 const poolName = (q: IQuote) => (q.poolId && typeof q.poolId === 'object' ? q.poolId.name : '—');
 const reporterName = (q: IQuote) => (q.createdBy && typeof q.createdBy === 'object' ? q.createdBy.name : '—');
@@ -60,6 +71,11 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
     (c) => c.active && PRICE_LIST_KINDS.includes(c.kind) && (c.unitPrice ?? 0) > 0
   );
   const [title, setTitle] = useState(quote.title ?? '');
+  // Paid at once or in instalments (a plan quote only); the split follows Administration > Business policies.
+  const isPlanQuote = quote.kind === 'INSTALLATION';
+  const [paymentPlan, setPaymentPlan] = useState<TPaymentPlan>(isPlanQuote && quote.paymentPlan === 'INSTALMENTS' ? 'INSTALMENTS' : 'SINGLE');
+  const { data: settingsData } = useGetSettingsQuery(undefined, { skip: !isPlanQuote });
+  const instalmentPolicy = settingsData?.meta?.effectivePolicies?.instalmentPolicy;
 
   const [lines, setLines] = useState<LineDraft[]>(() =>
     quote.items.length > 0
@@ -97,7 +113,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const message = watch('message');
   const planId = watch('planId');
 
-  // Choosing a plan puts its yearly price on the quote (once), as "Plan · pago único". The plan the
+  // Choosing a plan puts its price on the quote (once), as "Plan · pago único" (or "pago fraccionado"). The plan the
   // quote already had does not add a line again; switching plans replaces the previous plan's line.
   const initialPlanId = useRef(planId);
   useEffect(() => {
@@ -106,19 +122,41 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
     if (planId && !plan) return; // plans still loading: try again when they arrive
     const previous = plans.find((p) => p._id === initialPlanId.current);
     initialPlanId.current = planId;
-    const previousLine = previous ? `${previous.name} · pago único` : null;
     setLines((prev) => {
-      const kept = previousLine ? prev.filter((l) => l.description !== previousLine) : prev;
+      const kept = previous ? prev.filter((l) => !isPlanLine(previous, l.description)) : prev;
       const base = kept.length ? kept : [{ ...EMPTY_LINE }];
       if (!plan) return base;
-      const description = `${plan.name} · pago único`;
-      if (base.some((l) => l.description === description)) return base;
-      const line = { ...EMPTY_LINE, description, priceStr: plan.annualPrice.toFixed(2) };
+      const description = planLineDescription(plan, paymentPlan);
+      if (base.some((l) => isPlanLine(plan, l.description))) return base;
+      const line = { ...EMPTY_LINE, description, priceStr: planPrice(plan, paymentPlan).toFixed(2) };
       return base.length === 1 && !base[0].description.trim() && !base[0].priceStr ? [line] : [line, ...base];
     });
     if (plan && (!title.trim() || (previous && title.trim() === previous.name))) setTitle(plan.name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planId, plansData]);
+
+  // Switching how it is paid swaps the plan line between the plan's yearly and instalment price, but
+  // only while the line still has the plan's list price (a price the office typed is left alone).
+  const changePaymentPlan = (next: TPaymentPlan) => {
+    const plan = plans.find((p) => p._id === planId);
+    const from = plan ? planPrice(plan, paymentPlan) : 0;
+    const to = plan ? planPrice(plan, next) : 0;
+    setPaymentPlan(next);
+    if (!plan) return;
+    const swapPrice = from > 0 && to > 0 && from !== to;
+    setLines((prev) =>
+      prev.map((l) =>
+        isPlanLine(plan, l.description)
+          ? {
+              ...l,
+              description: planLineDescription(plan, next),
+              priceStr:
+                swapPrice && Math.abs(parseAmount(l.priceStr) - from) < 0.005 ? to.toFixed(2) : l.priceStr,
+            }
+          : l
+      )
+    );
+  };
   const startDate = watch('startDate');
   const startTime = watch('startTime');
 
@@ -161,6 +199,9 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
   const subtotal = parsedLines.reduce((s, l) => s + l.rowTotal, 0);
   const vat = subtotal * 0.21;
   const total = subtotal + vat;
+  const selectedPlan = plans.find((p) => p._id === planId);
+  const instalmentRows =
+    paymentPlan === 'INSTALMENTS' && instalmentPolicy && total > 0 ? previewInstalments(Math.round(total * 100) / 100, instalmentPolicy) : [];
 
   const updateLine = (i: number, field: keyof LineDraft, value: string) => {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)));
@@ -214,6 +255,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
             : undefined,
           message,
           planId: form.getValues('planId') || undefined,
+          ...(isPlanQuote ? { paymentPlan } : {}),
           title: title.trim() || undefined,
           send: false,
         },
@@ -247,6 +289,7 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
             : undefined,
           message,
           planId: form.getValues('planId') || undefined,
+          ...(isPlanQuote ? { paymentPlan } : {}),
           title: title.trim() || undefined,
           send: true,
         },
@@ -348,9 +391,30 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
                 {plans.map((p) => (
                   <SelectItem key={p._id} value={p._id}>
                     {p.name} — €{p.annualPrice.toLocaleString()}/year
+                    {(p.instalmentPrice ?? 0) > 0 ? ` · instalments €${(p.instalmentPrice as number).toLocaleString()}` : ''}
                   </SelectItem>
                 ))}
               </FormSelect>
+            )}
+
+            {isPlanQuote && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-[#6B6D75]">Payment</span>
+                <Select value={paymentPlan} onValueChange={(v) => changePaymentPlan(v as TPaymentPlan)}>
+                  <SelectTrigger className="w-full h-10 bg-[#F4F4F2] border border-[#E8E8E4] rounded-lg text-sm text-[#16171A] shadow-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="SINGLE">Single payment</SelectItem>
+                    <SelectItem value="INSTALMENTS">{instalmentsOptionLabel(instalmentPolicy)}</SelectItem>
+                  </SelectContent>
+                </Select>
+                {paymentPlan === 'INSTALMENTS' && selectedPlan && !((selectedPlan.instalmentPrice ?? 0) > 0) && (
+                  <span className="text-xs text-[#B54708]">
+                    {selectedPlan.name} has no instalment price yet, so its yearly price is used. Set one in Prices and services.
+                  </span>
+                )}
+              </div>
             )}
 
             <div className="overflow-x-auto">
@@ -466,6 +530,28 @@ export function QuotePricingView({ quote, onBack }: QuotePricingViewProps) {
                 <span className="text-[#16171A]">Total</span>
                 <span className="tabular-nums text-[#16171A]">€{total.toFixed(2)}</span>
               </div>
+              {paymentPlan === 'INSTALMENTS' && (
+                <div className="mt-2 rounded-lg bg-[#EEF4FD] border border-[#D0E3F9] px-3 py-2.5 text-xs text-[#1A1A1E]" translate="no">
+                  {instalmentRows.length ? (
+                    <>
+                      <div className="font-semibold text-[#1668D6]">Payment in instalments</div>
+                      <div className="mt-1">
+                        1st payment {instalmentRows[0].percent} % = <span className="font-semibold tabular-nums">{euro(instalmentRows[0].amount)}</span>, then{' '}
+                        {instalmentRows.length - 1} monthly payments of{' '}
+                        <span className="font-semibold tabular-nums">{euro(instalmentRows[1].amount)}</span>
+                        {instalmentRows[instalmentRows.length - 1].amount !== instalmentRows[1].amount && (
+                          <> (the last one {euro(instalmentRows[instalmentRows.length - 1].amount)})</>
+                        )}
+                        . VAT included.
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-[#6B6D75]">
+                      {instalmentPolicy ? 'The payments show once the quote has a price.' : 'Loading the instalment rules...'}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

@@ -150,6 +150,19 @@ export interface ICostPolicy {
   minMarginPercent: number;
 }
 
+/** Warranty of the machines sold with a plan, counted from the installation day. */
+export interface IWarrantyPolicy {
+  years: number;
+}
+
+/** A plan paid in instalments: `firstPercent` at signing, the rest in equal payments every `intervalMonths`. */
+export interface IInstalmentPolicy {
+  count: number;
+  firstPercent: number;
+  intervalMonths: number;
+  issueDaysBefore: number;
+}
+
 /** `GET /settings/policies` data / `GET /settings` meta.effectivePolicies — every key merged over its defaults. */
 export interface IAllPolicies {
   repairBillingPolicy: IRepairBillingPolicy;
@@ -164,6 +177,8 @@ export interface IAllPolicies {
   companyProfile: ICompanyProfile;
   visitTariffs?: IVisitTariffs;
   costPolicy?: ICostPolicy;
+  warrantyPolicy?: IWarrantyPolicy;
+  instalmentPolicy?: IInstalmentPolicy;
 }
 
 export type TPolicyKey = keyof IAllPolicies;
@@ -177,6 +192,8 @@ export const COMMERCIAL_POLICY_KEYS: TPolicyKey[] = [
   'companyProfile',
   'visitTariffs',
   'costPolicy',
+  'warrantyPolicy',
+  'instalmentPolicy',
 ];
 
 /* ------------------------------- Settings (raw store) ------------------------------- */

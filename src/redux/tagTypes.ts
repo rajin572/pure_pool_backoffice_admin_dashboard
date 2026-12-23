@@ -35,6 +35,7 @@ export const tagTypes = {
   auditLogs: "AuditLogs",
   leads: "Leads",
   notifications: "Notifications",
+  warrantyClaims: "WarrantyClaims",
 };
 
 export const tagTypesList = [
@@ -74,5 +75,6 @@ export const tagTypesList = [
   tagTypes.auditLogs,
   tagTypes.leads,
   tagTypes.notifications,
+  tagTypes.warrantyClaims,
 ];
 

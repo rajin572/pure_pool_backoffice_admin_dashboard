@@ -244,7 +244,7 @@ function TechRow({ tech, isSelected, onSelect }: { tech: ITechnicianSuggestion; 
         <div className="w-10 h-10 rounded-full bg-white border border-[#E8E8E4] flex items-center justify-center text-sm font-medium text-[#1668D6] shrink-0">{initials}</div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-[#16171A]">{tech.name}</span>
+            <span className="text-sm font-medium text-[#16171A]">{tech.name}{tech.kind === 'INSTALLER' ? ' (Installer)' : ''}</span>
             {disabled && <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Not available</span>}
             {!disabled && tech.outsideShift && <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Off shift</span>}
           </div>

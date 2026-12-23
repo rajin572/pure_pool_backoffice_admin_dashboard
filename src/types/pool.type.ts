@@ -29,6 +29,8 @@ export interface IPoolEquipmentItem {
   serialNumber?: string;
   installedAt?: string;
   warrantyEndsAt?: string;
+  /** Contract of the installation the machine came with. */
+  contractId?: string;
   status: 'ACTIVE' | 'REPAIR_NEEDED' | 'REPLACED' | 'REMOVED';
   condition: 'GOOD' | 'AGEING' | 'POOR';
   notes?: string;

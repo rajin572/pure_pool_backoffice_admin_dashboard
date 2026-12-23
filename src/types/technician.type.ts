@@ -20,10 +20,14 @@ export interface ITechnicianLeave {
   createdBy?: string;
 }
 
+export type TTechnicianKind = 'TECHNICIAN' | 'INSTALLER';
+
 /** `TechnicianProfile`, as returned by `GET /technicians` and `GET /technicians/:id`. */
 export interface ITechnicianProfile {
   _id: string;
   userId: ITechnicianUser | null;
+  /** Installers get installation jobs only; technicians the regular visits. Missing = TECHNICIAN. */
+  kind?: TTechnicianKind;
   employeeCode?: string;
   jobTitle?: string;
   specialties?: string[];
@@ -116,6 +120,7 @@ export interface ICreateTechnicianPayload {
   area?: string;
   notes?: string;
   startDate?: string;
+  kind?: TTechnicianKind;
   dailyCapacity?: number;
   workingDays?: number[];
   shiftStart?: string;
@@ -144,6 +149,7 @@ export interface IUpdateTechnicianPayload {
   shiftStart?: string;
   shiftEnd?: string;
   employeeCode?: string;
+  kind?: TTechnicianKind;
   active?: boolean;
 }
 

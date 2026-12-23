@@ -20,3 +20,4 @@ export * from "./pricesServices.type";
 export * from "./profile.type";
 export * from "./pool.type";
 export * from "./administration.type";
+export * from "./warranty.type";

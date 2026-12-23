@@ -10,6 +10,7 @@ import { IInvoice } from '@/types';
 import { useGetInvoicesQuery, useGetInvoiceSummaryQuery } from '@/redux/features/invoices/invoicesApi';
 import CreateInvoiceModal from '@/Components/Invoices/CreateInvoiceModal';
 import { cn } from '@/lib/utils';
+import { invoiceWhatFor, invoicePaymentLabel } from '@/utils/invoiceLabels';
 import DraggableTabsWrap from '@/Components/ui/CustomUi/DraggableTabsWrap';
 
 type TabFilter = 'All' | 'Draft' | 'Paid' | 'Waiting' | 'Overdue';
@@ -75,7 +76,12 @@ export default function InvoicesPage() {
       accessorKey: 'whatFor',
       headerClassName: '!text-xs !font-medium !text-[#6B6D75] !bg-white py-3.5',
       cellClassName: 'py-4 text-xs text-[#6B6D75]',
-      render: (val) => <span>{String(val).replace('_', ' ')}</span>,
+      render: (_, row) => (
+        <span>
+          {invoiceWhatFor(row)}
+          {row.instalmentNumber ? <span className="block text-[11px] text-[#8E8F96]">{invoicePaymentLabel(row)}</span> : null}
+        </span>
+      ),
     },
     {
       header: 'SENT',

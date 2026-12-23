@@ -129,6 +129,11 @@ export default function TechnicianDetailView() {
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
                   <h1 className="text-xl font-bold text-[#1A1A1E]">{profile.userId?.name}</h1>
+                  {profile.kind === 'INSTALLER' && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E8F1FC] text-[#1668D6]">
+                      Installer
+                    </span>
+                  )}
                   {activeLeave && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF4ED] text-[#B93815]">
                       Not available

@@ -17,6 +17,7 @@ import PricesServicesPage from "@/pages/PricesServices/PricesServicesPage";
 import EmergencyPage from "@/pages/TodaysWorks/Emergency/EmergencyPage";
 import ProfilePage from "@/pages/Profile/ProfilePage";
 import AdministrationPage from "@/pages/Administration/AdministrationPage";
+import WarrantyPage from "@/pages/Warranty/WarrantyPage";
 
 import {
   LayoutGrid,
@@ -34,6 +35,7 @@ import {
   ClipboardCheck,
   ReceiptText,
   ShieldCheck,
+  ShieldAlert,
   Megaphone,
 } from "lucide-react";
 
@@ -69,6 +71,12 @@ export const adminRoutes = [
         url: "requests",
         icon: Inbox,
         element: <RequestsPage />,
+      },
+      {
+        title: "Warranty",
+        url: "warranty",
+        icon: ShieldAlert,
+        element: <WarrantyPage />,
       },
       {
         title: "Quotes",

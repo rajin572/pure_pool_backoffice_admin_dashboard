@@ -1,8 +1,9 @@
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import { ReuseableForm, FormInput, FormPassword, FormDatePicker, FormTextarea } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput, FormPassword, FormDatePicker, FormTextarea, FormSelect, SelectItem } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
 import { useCreateTechnicianMutation } from '@/redux/features/technicians/techniciansApi';
+import { TTechnicianKind } from '@/types';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
 export interface CreateTechnicianFormValues {
@@ -15,6 +16,7 @@ export interface CreateTechnicianFormValues {
   area: string;
   startDate?: Date;
   notes?: string;
+  kind: TTechnicianKind;
 }
 
 interface CreateTechnicianModalProps {
@@ -26,7 +28,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
   const [createTechnician, { isLoading }] = useCreateTechnicianMutation();
 
   const form = useForm<CreateTechnicianFormValues>({
-    defaultValues: { name: '', email: '', password: '', phone: '', speciality: '', employeeNumber: '', area: '', notes: '' },
+    defaultValues: { name: '', email: '', password: '', phone: '', speciality: '', employeeNumber: '', area: '', notes: '', kind: 'TECHNICIAN' },
   });
 
   const { control, reset } = form;
@@ -51,6 +53,7 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
             : undefined,
           employeeCode: values.employeeNumber.trim() || undefined,
           area: values.area.trim() || undefined,
+          kind: values.kind,
           startDate: values.startDate ? values.startDate.toISOString() : undefined,
           notes: values.notes?.trim() || undefined,
         },
@@ -99,6 +102,11 @@ export default function CreateTechnicianModal({ open, onClose }: CreateTechnicia
               inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
             />
           </div>
+
+          <FormSelect control={control} name="kind" label="Role" triggerClassName="h-10 text-xs border-[#E4E4E7] rounded-lg">
+            <SelectItem value="TECHNICIAN">Technician — regular visits</SelectItem>
+            <SelectItem value="INSTALLER">Installer — installations</SelectItem>
+          </FormSelect>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormInput

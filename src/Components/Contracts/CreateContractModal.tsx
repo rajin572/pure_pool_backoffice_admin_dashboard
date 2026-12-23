@@ -7,12 +7,16 @@ import { useGetCustomersQuery, useGetCustomerByIdQuery } from '@/redux/features/
 import { useGetPlansQuery } from '@/redux/features/pricesServices/pricesServicesApi';
 import { useCreateContractMutation } from '@/redux/features/contracts/contractsApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { useGetSettingsQuery } from '@/redux/features/administration/administrationApi';
+import { instalmentsOptionLabel } from '@/utils/instalments';
+import { TPaymentPlan } from '@/types';
 import { toDateOnly } from '@/utils/dateOnly';
 
 export interface CreateContractFormValues {
   customerId: string;
   poolId: string;
   planId: string;
+  paymentPlan: TPaymentPlan;
   startDate?: Date;
   signerName: string;
   signerTitle: string;
@@ -34,10 +38,15 @@ export default function CreateContractModal({ open, onClose }: CreateContractMod
   const plans = (plansData?.data ?? []).filter((p) => p.active);
 
   const form = useForm<CreateContractFormValues>({
-    defaultValues: { customerId: '', poolId: '', planId: '', signerName: '', signerTitle: '', notes: '' },
+    defaultValues: { customerId: '', poolId: '', planId: '', paymentPlan: 'SINGLE', signerName: '', signerTitle: '', notes: '' },
   });
   const { control, reset, watch } = form;
   const selectedCustomerId = watch('customerId');
+  const selectedPlanId = watch('planId');
+  const selectedPaymentPlan = watch('paymentPlan');
+  const selectedPlan = plans.find((p) => p._id === selectedPlanId);
+  const { data: settingsData } = useGetSettingsQuery(undefined, { skip: !open });
+  const instalmentPolicy = settingsData?.meta?.effectivePolicies?.instalmentPolicy;
 
   const { data: customerDetail } = useGetCustomerByIdQuery(selectedCustomerId, { skip: !selectedCustomerId });
   const pools = customerDetail?.data?.pools ?? [];
@@ -56,6 +65,7 @@ export default function CreateContractModal({ open, onClose }: CreateContractMod
           customerId: values.customerId,
           poolId: values.poolId,
           planId: values.planId,
+          paymentPlan: values.paymentPlan,
           startsAt: values.startDate ? toDateOnly(values.startDate) : undefined,
           signerName: values.signerName || undefined,
           signerTitle: values.signerTitle || undefined,
@@ -116,6 +126,20 @@ export default function CreateContractModal({ open, onClose }: CreateContractMod
             </SelectItem>
           ))}
         </FormSelect>
+
+        <div>
+          <FormSelect control={control} name="paymentPlan" label="Payment" triggerClassName="h-10 text-sm">
+            <SelectItem value="SINGLE">Single payment</SelectItem>
+            <SelectItem value="INSTALMENTS">{instalmentsOptionLabel(instalmentPolicy)}</SelectItem>
+          </FormSelect>
+          {selectedPaymentPlan === 'INSTALMENTS' && selectedPlan && (
+            <p className="text-xs text-[#6B6D75] mt-1.5">
+              {(selectedPlan.instalmentPrice ?? 0) > 0
+                ? `Uses the instalment price of €${(selectedPlan.instalmentPrice as number).toLocaleString()} (net of VAT).`
+                : `${selectedPlan.name} has no instalment price, so its yearly price is split.`}
+            </p>
+          )}
+        </div>
 
         <FormDatePicker control={control} name="startDate" label="Contract Start Date (optional, defaults to today)" placeholder="Select start date" />
 

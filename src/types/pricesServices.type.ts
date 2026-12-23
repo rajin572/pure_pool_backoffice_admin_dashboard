@@ -12,6 +12,8 @@ export interface IPlanItem {
   name: string;
   code: string;
   annualPrice: number;
+  /** Price when paid in instalments, net of VAT. 0 = not offered in instalments. */
+  instalmentPrice?: number;
   currency: string;
   description?: string;
   visitFrequency: TVisitFrequency;
@@ -35,6 +37,9 @@ export interface IPlanItem {
 export interface IPlanCalendarRow {
   period: string;
   visits: number;
+  /** 1-12. A period may wrap the year (11 to 2). */
+  fromMonth?: number;
+  toMonth?: number;
 }
 
 export interface IPlanClause {
@@ -46,6 +51,7 @@ export interface ICreatePlanPayload {
   name: string;
   code?: string;
   annualPrice: number;
+  instalmentPrice?: number;
   visitsPerYear: number;
   description?: string;
   visitFrequency?: TVisitFrequency;
@@ -58,6 +64,7 @@ export interface IUpdatePlanPayload {
   name?: string;
   description?: string;
   annualPrice?: number;
+  instalmentPrice?: number;
   visitFrequency?: TVisitFrequency;
   visitsPerYear?: number;
   priorityResponse?: boolean;

@@ -11,6 +11,17 @@ export const QUOTE_KIND_LABEL: Record<TQuoteKind, string> = {
 export type TQuoteStatus = 'TO_PRICE' | 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED';
 export type TQuoteCustomerStatus = 'PREPARING' | 'PENDING' | 'ACCEPTED' | 'PAST';
 
+/** Paid at once, or split (a plan quote or contract only): the first payment at signing, then monthly. */
+export type TPaymentPlan = 'SINGLE' | 'INSTALMENTS';
+
+/** One payment of a plan paid in instalments. `amount` includes VAT, `net` excludes it. */
+export interface IInstalment {
+  number: number;
+  percent: number;
+  amount: number;
+  net: number;
+}
+
 export interface IQuoteLineItem {
   description: string;
   details?: string;
@@ -48,6 +59,8 @@ export interface IQuote {
   taxRate?: number;
   taxAmount?: number;
   total?: number;
+  paymentPlan?: TPaymentPlan;
+  instalments?: IInstalment[];
   currency: string;
   validUntil?: string;
   proposedStartAt?: string;
@@ -105,6 +118,8 @@ export interface IPriceQuoteBody {
   preferredStartTime?: string;
   message?: string;
   planId?: string;
+  /** INSTALMENTS only for a plan (INSTALLATION) quote. */
+  paymentPlan?: TPaymentPlan;
   title?: string;
   send?: boolean;
 }

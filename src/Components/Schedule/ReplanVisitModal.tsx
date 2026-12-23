@@ -167,6 +167,7 @@ export default function ReplanVisitModal({ visit, onClose }: { visit: IVisit; on
                   <div className="flex items-center justify-between gap-2">
                     <span className={cn('text-sm font-medium', techId === t.technicianId ? 'text-[#1668D6]' : 'text-[#16171A]')}>
                       {t.name}
+                      {t.kind === 'INSTALLER' ? ' (Installer)' : ''}
                       {t.technicianId === currentTech ? ' (now)' : ''}
                     </span>
                     <span className={cn('text-xs', t.available && t.load.hasRoom ? 'text-[#0F9F6E]' : 'text-[#C77A0A]')}>

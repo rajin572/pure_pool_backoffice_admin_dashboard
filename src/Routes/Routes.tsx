@@ -28,6 +28,7 @@ import VisitReportDetailView from "@/pages/VisitReports/VisitReportDetailView";
 import TechnicianDetailView from "@/pages/Technicians/TechnicianDetailView";
 import InvoiceDetailView from "@/pages/Invoices/InvoiceDetailView";
 import ContractDetailView from "@/pages/Contracts/ContractDetailView";
+import WarrantyDetailView from "@/pages/Warranty/WarrantyDetailView";
 
 function ContractRedirect() {
   const { id } = useParams();
@@ -152,6 +153,10 @@ const router: RouteObject[] = [
       {
         path: "contracts/:id",
         element: <ContractDetailView />,
+      },
+      {
+        path: "warranty/:id",
+        element: <WarrantyDetailView />,
       },
     ],
   },

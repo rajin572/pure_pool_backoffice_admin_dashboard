@@ -25,6 +25,7 @@ const RESOURCE_PATH: Record<string, (id?: string) => string | null> = {
   Lead: () => '/admin/leads',
   PendingCharge: () => '/admin/pending-charges',
   Visit: () => '/admin/schedule',
+  WarrantyClaim: (id) => (id ? `/admin/warranty/${id}` : '/admin/warranty'),
 };
 
 const timeAgo = (iso: string) => {

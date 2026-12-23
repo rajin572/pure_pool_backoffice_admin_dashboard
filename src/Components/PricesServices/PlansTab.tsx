@@ -17,6 +17,7 @@ import {
   useUpdatePlanMutation,
 } from '@/redux/features/pricesServices/pricesServicesApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
+import { parseAmount } from '@/utils/parseAmount';
 import PlanTermsModal from './PlanTermsModal';
 
 const VISIT_FREQUENCIES: { value: TVisitFrequency; label: string }[] = [
@@ -25,11 +26,20 @@ const VISIT_FREQUENCIES: { value: TVisitFrequency; label: string }[] = [
   { value: 'CUSTOM', label: 'Custom' },
 ];
 
+// Prices are typed as the office writes them ("3.793,39" or "3793.39"); empty instalment price = not offered.
+const priceOk = (v: string | number, optional: boolean) => {
+  const t = String(v ?? '').trim();
+  if (!t) return optional;
+  const n = parseAmount(t);
+  return Number.isFinite(n) && n >= 0;
+};
+
 const planSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   visitFrequency: z.enum(['WEEKLY', 'FORTNIGHTLY', 'CUSTOM']),
   visitsPerYear: z.union([z.string(), z.number()]),
-  annualPrice: z.union([z.string(), z.number()]),
+  annualPrice: z.union([z.string(), z.number()]).refine((v) => priceOk(v, false), 'Enter the price, e.g. 3793.39'),
+  instalmentPrice: z.union([z.string(), z.number()]).refine((v) => priceOk(v, true), 'Enter a price, or leave empty'),
 });
 
 interface PlanFormValues {
@@ -37,13 +47,18 @@ interface PlanFormValues {
   visitFrequency: TVisitFrequency;
   visitsPerYear: string | number;
   annualPrice: string | number;
+  instalmentPrice: string | number;
 }
+
+const money = (n: number) => `€${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const amountOf = (v: string | number) => (String(v ?? '').trim() ? parseAmount(String(v)) : 0);
 
 const valuesOf = (plan: IPlanItem): PlanFormValues => ({
   name: plan.name,
   visitFrequency: plan.visitFrequency,
   visitsPerYear: plan.visitsPerYear,
   annualPrice: plan.annualPrice,
+  instalmentPrice: plan.instalmentPrice || '',
 });
 
 function PlansTable({ plans }: { plans: IPlanItem[] }) {
@@ -55,7 +70,7 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
 
   const addForm = useForm<PlanFormValues>({
     resolver: zodResolver(planSchema),
-    defaultValues: { name: '', visitFrequency: 'WEEKLY', visitsPerYear: '', annualPrice: '' },
+    defaultValues: { name: '', visitFrequency: 'WEEKLY', visitsPerYear: '', annualPrice: '', instalmentPrice: '' },
   });
 
   const editForm = useForm<PlanFormValues>({
@@ -77,7 +92,8 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
           name: values.name,
           visitFrequency: values.visitFrequency,
           visitsPerYear: Number(values.visitsPerYear),
-          annualPrice: Number(values.annualPrice),
+          annualPrice: amountOf(values.annualPrice),
+          instalmentPrice: amountOf(values.instalmentPrice),
         },
       },
       { toastLoadingMessage: 'Saving plan...', toastSuccessMessage: 'Plan updated' },
@@ -101,7 +117,8 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
           name: values.name,
           visitFrequency: values.visitFrequency,
           visitsPerYear: Number(values.visitsPerYear),
-          annualPrice: Number(values.annualPrice),
+          annualPrice: amountOf(values.annualPrice),
+          instalmentPrice: amountOf(values.instalmentPrice),
         },
       },
       { toastLoadingMessage: 'Creating plan...', toastSuccessMessage: 'Plan created' },
@@ -119,7 +136,7 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
           <thead>
             <tr className="border-b border-[#E8E8E4] text-[#6B6D75] text-xs uppercase tracking-wider">
               <th className="py-3 px-4 font-medium w-1/4">NAME</th>
-              <th className="py-3 px-4 font-medium w-1/4">PRICE PER YEAR</th>
+              <th className="py-3 px-4 font-medium w-1/4">PRICE PER YEAR (NET OF VAT)</th>
               <th className="py-3 px-4 font-medium w-1/3">VISITS INCLUDED</th>
               <th className="py-3 px-4 font-medium">ACTIVE</th>
               <th className="py-3 px-4 font-medium text-right"></th>
@@ -141,22 +158,32 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
                   <tr key={plan._id} className="bg-[#F8F9FA]/60">
                     <td colSpan={5} className="py-3 px-4">
                       <ReuseableForm form={editForm} onSubmit={handleSaveEdit}>
-                        <div className="flex flex-wrap items-center gap-4">
+                        <div className="flex flex-wrap items-start gap-4">
                           <div className="w-48">
                             <FormInput
                               control={editForm.control}
                               name="name"
+                              label="Name"
                               placeholder="Plan Name"
-                              className="h-9 bg-white"
+                              inputClassName="h-9"
                             />
                           </div>
                           <div className="w-36">
                             <FormInput
                               control={editForm.control}
                               name="annualPrice"
-                              type="number"
+                              label="Price per year"
                               placeholder="Price"
-                              className="h-9 bg-white"
+                              inputClassName="h-9"
+                            />
+                          </div>
+                          <div className="w-44">
+                            <FormInput
+                              control={editForm.control}
+                              name="instalmentPrice"
+                              label="Price in instalments (net of VAT)"
+                              placeholder="Empty = no instalments"
+                              inputClassName="h-9"
                             />
                           </div>
                           <div className="w-32">
@@ -164,14 +191,16 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
                               control={editForm.control}
                               name="visitsPerYear"
                               type="number"
+                              label="Visits per year"
                               placeholder="Visits/year"
-                              className="h-9 bg-white"
+                              inputClassName="h-9"
                             />
                           </div>
                           <div className="w-40">
                             <FormSelect
                               control={editForm.control}
                               name="visitFrequency"
+                              label="Visit frequency"
                               placeholder="Frequency"
                               triggerClassName="h-9 bg-white"
                             >
@@ -182,7 +211,7 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
                               ))}
                             </FormSelect>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 pt-7">
                             <button
                               type="submit"
                               className="bg-[#1668D6] hover:bg-[#1255b0] text-white px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
@@ -211,7 +240,10 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
                     {plan.tagline && <div className="text-xs font-normal text-[#6B6D75]">«{plan.tagline}»</div>}
                   </td>
                   <td className="py-4 px-4 text-[#101828]">
-                    €{plan.annualPrice.toLocaleString()}
+                    <div className="whitespace-nowrap">{money(plan.annualPrice)}</div>
+                    <span className="block whitespace-nowrap text-xs text-[#6B6D75]" translate="no">
+                      {plan.instalmentPrice && plan.instalmentPrice > 0 ? `instalments ${money(plan.instalmentPrice)}` : 'instalments —'}
+                    </span>
                   </td>
                   <td className="py-4 px-4 text-[#101828]">
                     {plan.visitsPerYear} visits/year ·{' '}
@@ -304,18 +336,27 @@ function PlansTable({ plans }: { plans: IPlanItem[] }) {
               </div>
               <div className="w-full sm:w-40">
                 <label className="block text-xs font-medium text-[#4B5563] mb-1">
-                  Price per year
+                  Price per year (net of VAT)
                 </label>
-                <div className="relative flex items-center">
-                  <span className="absolute left-3 text-sm text-[#6B6D75]">€</span>
-                  <FormInput
-                    control={addForm.control}
-                    name="annualPrice"
-                    type="number"
-                    placeholder="0"
-                    className="h-10 pl-7 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
-                  />
-                </div>
+                <FormInput
+                  control={addForm.control}
+                  name="annualPrice"
+                  placeholder="0"
+                  prefix={<span className="text-sm text-[#6B6D75]">€</span>}
+                  inputClassName="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
+                />
+              </div>
+              <div className="w-full sm:w-48">
+                <label className="block text-xs font-medium text-[#4B5563] mb-1">
+                  Price in instalments (net of VAT)
+                </label>
+                <FormInput
+                  control={addForm.control}
+                  name="instalmentPrice"
+                  placeholder="Empty = no instalments"
+                  prefix={<span className="text-sm text-[#6B6D75]">€</span>}
+                  inputClassName="h-10 bg-[#F8F9FA] border-[#E5E7EB] rounded-lg focus:bg-white"
+                />
               </div>
               <div className="flex items-center gap-2 pb-0.5">
                 <button

@@ -11,6 +11,12 @@ export default function TechnicianDetailsTab({ profile, onEditClick }: Technicia
     <div className="bg-white rounded-2xl border border-[#EBEBEF] p-6 shadow-sm space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
         <div className="space-y-1">
+          <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">ROLE</p>
+          <p className="text-sm font-medium text-[#1A1A1E]">
+            {profile.kind === 'INSTALLER' ? 'Installer — installations' : 'Technician — regular visits'}
+          </p>
+        </div>
+        <div className="space-y-1">
           <p className="text-[11px] font-semibold text-[#8E8F96] tracking-wider uppercase">AREA</p>
           <p className="text-sm font-medium text-[#1A1A1E]">{profile.area || '—'}</p>
         </div>

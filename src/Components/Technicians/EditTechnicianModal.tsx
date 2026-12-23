@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import ReusableModal from '@/Components/ui/CustomUi/ReuseableModal';
-import { ReuseableForm, FormInput } from '@/Components/ui/CustomUi/ReuseForm/Form';
+import { ReuseableForm, FormInput, FormSelect, SelectItem } from '@/Components/ui/CustomUi/ReuseForm/Form';
 import { Button } from '@/Components/ui/button';
-import { ITechnicianProfile } from '@/types';
+import { ITechnicianProfile, TTechnicianKind } from '@/types';
 import { useUpdateTechnicianMutation } from '@/redux/features/technicians/techniciansApi';
 import tryCatchWrapper from '@/utils/tryCatchWrapper';
 
@@ -14,6 +14,7 @@ export interface EditTechnicianFormValues {
   speciality: string;
   employeeNumber: string;
   area: string;
+  kind: TTechnicianKind;
 }
 
 interface EditTechnicianModalProps {
@@ -32,6 +33,7 @@ export default function EditTechnicianModal({ open, onClose, technician }: EditT
     speciality: t.specialties?.join(', ') || '',
     employeeNumber: t.employeeCode || '',
     area: t.area || '',
+    kind: t.kind || 'TECHNICIAN',
   });
 
   const form = useForm<EditTechnicianFormValues>({ defaultValues: defaults(technician) });
@@ -56,6 +58,7 @@ export default function EditTechnicianModal({ open, onClose, technician }: EditT
             : undefined,
           employeeCode: values.employeeNumber.trim() || undefined,
           area: values.area.trim() || undefined,
+          kind: values.kind,
         },
       },
       { toastLoadingMessage: 'Saving changes...', toastSuccessMessage: 'Technician updated successfully' }
@@ -97,6 +100,11 @@ export default function EditTechnicianModal({ open, onClose, technician }: EditT
             placeholder="e.g. +34 611 234 567"
             inputClassName="h-10 text-xs border-[#E4E4E7] rounded-lg"
           />
+
+          <FormSelect control={control} name="kind" label="Role" triggerClassName="h-10 text-xs border-[#E4E4E7] rounded-lg">
+            <SelectItem value="TECHNICIAN">Technician — regular visits</SelectItem>
+            <SelectItem value="INSTALLER">Installer — installations</SelectItem>
+          </FormSelect>
 
           <FormInput
             control={control}
